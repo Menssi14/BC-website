@@ -1302,6 +1302,53 @@
     .office-category h2{ font-size:22px; }
   }
 </style>
+
+<style id="invoice-editor-contrast">
+  /* Invoice editor only: PDF rendering and the rest of Office keep their styles. */
+  #invoiceOverlay .hist-head{ background:#173D32; color:#FFF9EC; border-color:#173D32; padding:16px 20px; }
+  #invoiceOverlay .hist-head .hist-title,#invoiceOverlay .hist-head .ivm-cloud,
+  #invoiceOverlay .hist-head .icon-btn{ color:#FFF9EC; }
+  #invoiceOverlay .ivm-tabs{ padding-top:14px; }
+  #ivmEditPane{ gap:14px; background:#EEE9DE; }
+  #ivmEditPane .ivm-group{ display:grid; gap:10px; margin:0; padding:16px; border-radius:15px; min-width:0; }
+  #ivmEditPane .ivm-customer{ background:#D5E1D8; border:1px solid #9EBAA7; border-left:5px solid #285442; }
+  #ivmEditPane .ivm-meta{ background:#E4DED2; border:1px solid #B7AB97; }
+  #ivmEditPane .ivm-sec{ color:#173D32; border-color:#AAB2A4; font-size:18px; font-weight:600; }
+  #ivmEditPane .ivm-group .ivm-sec{ border:0; margin:0 0 2px; padding:0; }
+  #ivmEditPane .ivm-lbl{ color:#4E493E; font-weight:600; }
+  #ivmEditPane .email-to,#ivmEditPane .ivm-sel{ background:#FFFCF5; border-color:#AFA596; color:#30291F; }
+  #ivmEditPane input::placeholder,#ivmEditPane textarea::placeholder{ color:#70685C; opacity:1; }
+  #ivmEditPane .ivm-item{ background:#204A3C; border:1px solid #173D32; border-left:5px solid #3C765C;
+    padding:14px; border-radius:15px; gap:10px; box-shadow:0 2px 5px rgba(23,61,50,.12); }
+  #ivmEditPane .ivm-item-heading{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+    color:#F5EFDF; font:600 17px/1.2 'Teko',sans-serif; letter-spacing:.07em; text-transform:uppercase; }
+  #ivmEditPane .ivm-item .ivm-lbl{ color:#F1EBDD; }
+  #ivmEditPane .ivm-item .ivm-amt{ color:#FFF9EC; font-size:27px; font-weight:600; }
+  #ivmEditPane .ivm-item .ivm-x{ background:rgba(255,255,255,.08); color:#FFF9EC; border-color:#789B88; min-width:40px; min-height:40px; }
+  #ivmEditPane .ivm-item .ivm-x:hover{ background:#7A3430; border-color:#E0ABA4; }
+  #ivmEditPane .ivm-item-fresh{ background:#364735; border-color:#B98C35; border-left-color:#E1B557; }
+  #ivmEditPane .ivm-new-badge{ background:#F0CA78; color:#382A13; padding:4px 9px 2px; border-radius:6px; font-size:14px; }
+  #ivmEditPane .ivm-item:focus-within{ outline:2px solid #C89C49; outline-offset:2px; }
+  #ivmEditPane .ivm-add-panel{ background:#E9DDC2; border:2px dashed #A48143; padding:15px; border-radius:15px; }
+  #ivmEditPane .ivm-add-title{ font:600 18px/1.2 'Teko',sans-serif; color:#58401C; letter-spacing:.06em; text-transform:uppercase; }
+  #ivmEditPane .ivm-add-other{ background:#644B28; color:#FFFCF5; }
+  #ivmEditPane .ivm-preset{ background:#FFFCF5; border-color:#AC9770; color:#3F3422; }
+  #ivmEditPane .ivm-preset:hover{ background:#F8EDCF; border-color:#644B28; }
+  #ivmEditPane .ivm-fees{ border-color:#B7A47F; }
+  #ivmEditPane .ivm-fees-label{ color:#58401C; }
+  #ivmEditPane .ivm-fee{ background:#F9F1DE; color:#47361B; border-color:#AC9770; }
+  #ivmEditPane .ivm-tot{ background:#173D32; border-color:#173D32; padding:14px 16px; }
+  #ivmEditPane .ivm-tot div,#ivmEditPane .ivm-tot .ivm-strong,#ivmEditPane .ivm-tot .ivm-due{ color:#FFF9EC; }
+  #ivmEditPane .ivm-tot .ivm-strong{ border-color:#6F8F7C; }
+  #ivmEditPane .ivm-tot .ivm-due{ color:#F0CA78; }
+  #ivmEditPane .ivm-empty{ padding:15px; border:1px solid #B7AB97; border-radius:12px; color:#4E493E; background:#FFFCF5; }
+  #ivmEditPane .email-to:focus,#ivmEditPane .ivm-sel:focus{ outline:2px solid #A47727; outline-offset:1px; }
+  @media(max-width:520px){
+    #ivmEditPane{ padding:12px; }
+    #ivmEditPane .ivm-group,#ivmEditPane .ivm-item,#ivmEditPane .ivm-add-panel{ padding:12px; }
+    #ivmEditPane .ivm-nums{ grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(72px,1fr); }
+  }
+</style>
 </head>
 <body class="sales-app">
 
@@ -1471,7 +1518,8 @@
       </div>
       <select class="wz-sel ivm-sel" id="ivmFromOrder" aria-label="Fill from an order"></select>
 
-      <div class="ivm-sec first">Bill To</div>
+      <section class="ivm-group ivm-customer" aria-label="Customer information">
+      <div class="ivm-sec first">Customer</div>
       <input class="email-to" id="ivmName" placeholder="Customer name" autocomplete="off">
       <input class="email-to" id="ivmCompany" placeholder="Company, school or team (optional)" autocomplete="off">
       <div class="ivm-two">
@@ -1480,6 +1528,9 @@
       </div>
       <input class="email-to" id="ivmAddr" placeholder="Address (optional)" autocomplete="off">
 
+      </section>
+
+      <section class="ivm-group ivm-meta" aria-label="Invoice details">
       <div class="ivm-sec">Invoice</div>
       <label class="ivm-f"><span class="ivm-lbl">Invoice number</span><input class="email-to" id="ivmNo" autocomplete="off"></label>
       <div class="ivm-two">
@@ -1494,9 +1545,12 @@
         </label>
       </div>
 
+      </section>
+
       <div class="ivm-sec">Items</div>
       <div class="ivm-items" id="ivmItems"></div>
       <div class="ivm-add-panel" aria-label="Add invoice item">
+        <div class="ivm-add-title">+ Add an item</div>
         <div class="ivm-add-main">
           <button type="button" class="ivm-add-other" id="ivmAddOther">+ Other</button>
           <div class="ivm-presets" aria-label="Service presets">
@@ -5918,7 +5972,7 @@
      list comes from the same "what we work on" lists as new orders. */
   var IVM_DRAFT='bc-invoice-draft-v1', IVM_RECENT='bc-invoices-v1', IVM_PRICES='bc-invoice-prices-v1';
   var IVM_TAX=0.0825, IVM_W=850, IVM_H=1100, IVM_M=60, IVM_R=790, IVM_EXPORT=2.4, IVM_LIMIT=1004;
-  var IVM_SHOP={ city:'Edinburg, Texas', phone:'(956) 225-5859', email:'brochcustom@gmail.com', web:'brochcustom.com' };
+  var IVM_SHOP={ city:'Rio Grande Valley, Texas', phone:'(956) 225-5859', email:'brochcustom@gmail.com', web:'brochcustom.com' };
   var IVM_SERVICES='ENGRAVING · PRINTING · EMBROIDERY';
   var IVM_PAY=[['Check','Pay to: Carlos Broch'],['Card','Credit or debit'],['Cash App','$BrochCustom'],['Zelle','(956) 225-5859']];
   var IVM_SVC={ DTF:'Printing', Embroidery:'Embroidery', Engraving:'Engraving', Sublimation:'Sublimation', Vinyl:'Vinyl' };
@@ -6122,11 +6176,13 @@
     $('ivmFromOrder').innerHTML=ivmOrderHTML();
     ivmItemsUI(); ivmTotUI();
   }
+  var ivmFreshItem=null;
   function ivmItemsUI(){
     var box=$('ivmItems');
     if(!ivm.items.length){ box.innerHTML='<div class="ivm-empty">No items yet — add one below, or fill from an order.</div>'; return; }
     box.innerHTML=ivm.items.map(function(it,i){
-      return '<div class="ivm-item" data-i="'+i+'">'+
+      return '<div class="ivm-item'+(it===ivmFreshItem?' ivm-item-fresh':'')+'" data-i="'+i+'">'+
+        '<div class="ivm-item-heading"><span>Item '+(i+1)+'</span>'+(it===ivmFreshItem?'<span class="ivm-new-badge">New item</span>':'')+'</div>'+
         '<div class="ivm-item-top"><input class="email-to" data-k="desc" placeholder="Description" autocomplete="off" value="'+esc(it.desc||'')+'">'+
         '<button type="button" class="ivm-x" data-x="'+i+'" aria-label="Remove item" title="Remove item">'+IVM_X+'</button></div>'+
         '<input class="email-to ivm-detail" data-k="detail" placeholder="Details — sizes, color, placement (optional)" autocomplete="off" value="'+esc(it.detail||'')+'">'+
@@ -6340,7 +6396,6 @@
     var C=IVM_C, F=IVM_F, M=IVM_M, R=IVM_R;
     ctx.strokeStyle=C.sand; ctx.lineWidth=1; ivmLine(ctx,M,1034,R,1034);
     ctx.fillStyle=C.caramel; ctx.font='500 11.5px '+F.label;
-    ivmSpaced(ctx,'BROCH CUSTOM  ·  EDINBURG, TEXAS  ·  BROCHCUSTOM.COM',IVM_W/2,1058,2,'center');
     if(n>1){ ivmSpaced(ctx,String(x.no||''),M,1058,1.4); ivmSpaced(ctx,'PAGE '+(pi+1)+' OF '+n,R,1058,1.6,'right'); }
   }
   function ivmDraw(x,plan,i,k){
@@ -6469,7 +6524,8 @@
   });
   function ivmAddLine(desc,price,focusDesc){
     desc=String(desc||'');
-    ivm.items.push({ desc:desc, detail:'', qty:'1', price:price==null?'':String(price), base:desc });
+    ivmFreshItem={ desc:desc, detail:'', qty:'1', price:price==null?'':String(price), base:desc };
+    ivm.items.push(ivmFreshItem);
     ivmItemsUI(); ivmChanged();
     var cards=$('ivmItems').querySelectorAll('.ivm-item'), last=cards[cards.length-1];
     if(last){
