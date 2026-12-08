@@ -3062,7 +3062,8 @@
   function lifeBatches(list,work){
     var chain=Promise.resolve();for(var i=0;i<list.length;i+=8)(function(batch){chain=chain.then(function(){return Promise.all(batch.map(work));});})(list.slice(i,i+8));return chain;
   }
-  function lifeFlush(){
+  function lifeFlush(){return historyFlush().then(lifeFlushJournal);}
+  function lifeFlushJournal(){
     lifeLocalRead();var pending=Object.keys(_lifePending).map(function(k){return _lifePending[k];});
     if(!pending.length)return Promise.resolve();
     if(!sb)return Promise.reject(new Error('Cloud unavailable'));
@@ -3354,6 +3355,7 @@
   }
   function purgeOld(){
     var now=Date.now(), b=state.orders.length, fixed=false;
+    state.orders.forEach(function(o){if(o.trashed&&o.trashedAt)historyQueue(o,o.trashReason,o.trashedAt);});
     state.orders.forEach(function(o){
       // A trash date in the future (a device with the wrong date) made the
       // countdown read past 10 days. It counts from today instead.
@@ -3365,6 +3367,7 @@
       // has touched it for 10 minutes, so an order someone is still typing
       // on another device is left alone.
       if(!kill && orderIsEmpty(o) && !(editing&&editing.id===o.id) && now-Math.max(o.updatedAt||0,o.createdAt||0)>10*60000) kill=true;
+      if(kill && o.trashed && !historyCanExpire(o))kill=false;
       if(kill){ lifeAction(o.id,'delete'); queueOrderPhotos(o); } return !kill; });
     if(state.orders.length!==b||fixed)persist();
   }
@@ -3888,7 +3891,8 @@
 
   function toTrash(id,reason){
     var o=getOrder(id);if(!o)return;
-    o.trashed=true;o.trashedAt=Date.now();o.trashReason=reason;o.updatedAt=Date.now();
+    var historyAt=Date.now();if(!historyQueue(o,reason,historyAt)){toast('Could not back up order history — order kept on the board');return;}
+    o.trashed=true;o.trashedAt=historyAt;o.trashReason=reason;o.updatedAt=Date.now();
     lifeAction(id,'trash',o);render();persist();
     toast(reason==='done'?'Marked done — moved to trash':'Moved to trash',function(){restore(id);});
   }
@@ -3898,7 +3902,7 @@
   }
   function forever(id){
     var idx=-1,rm=null;for(var i=0;i<state.orders.length;i++)if(state.orders[i].id===id){idx=i;rm=state.orders[i];break;}
-    if(idx<0)return;state.orders.splice(idx,1);lifeAction(id,'delete');render();persist();
+    if(idx<0)return;if(!historyQueue(rm,rm.trashReason,rm.trashedAt||Date.now())){toast('Could not back up order history — order kept in Trash');return;}state.orders.splice(idx,1);lifeAction(id,'delete');render();persist();
     toast('Deleted forever',function(){
       if(!getOrder(id))state.orders.splice(Math.min(idx,state.orders.length),0,rm);
       lifeAction(id,rm.trashed?'trash':'restore',rm);rm.updatedAt=Date.now();render();persist();
@@ -6684,6 +6688,69 @@
   $('invoiceOpen').addEventListener('click',ivmOpen);
   $('ivmClose').addEventListener('click',ivmHide);
   $('invoiceOverlay').addEventListener('click',function(e){ if(e.target===$('invoiceOverlay')) ivmHide(); });
+
+  // Permanent text snapshots. These objects are independent of expiring Trash.
+  var HISTORY_DIR='_orders/text-history-v1',HISTORY_LOCAL='bc-order-text-history-v1';
+  var historyRecords={},historyPending={},historyAck={},historyBusy=null,historyTimer=null,historyStatus='';
+  function historyText(v){return String(v==null?'':v).replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g,'[image omitted]');}
+  function historyKey(o,at){return encodeURIComponent(String(o.id))+'--'+String(Math.trunc(at))+'.json';}
+  function historySnapshot(o,reason,at){
+    var fields=['size','color','surface','material','placement','name'];
+    return {v:1,key:historyKey(o,at),id:historyText(o.id),orderId:historyText(o.smartId||o.id),title:historyText(autoTitle(o)),type:historyText(o.type),name:historyText(o.custName),phone:historyText(o.custPhone||o.contact),email:historyText(o.custEmail),notes:historyText(o.body),due:historyText(o.due),payment:historyText(o.payStatus),balance:historyText(o.balanceDue),createdAt:Number(o.createdAt)||at,archivedAt:at,status:reason==='done'?'Completed':'Deleted',items:(o.items||[]).filter(itemHas).map(function(it){var row={};fields.forEach(function(k){row[k]=historyText(it[k]);});return row;})};
+  }
+  function historyCache(){try{localStorage.setItem(HISTORY_LOCAL,JSON.stringify({records:historyRecords,pending:historyPending,ack:historyAck}));return true;}catch(_){historyStatus='History backup is full. Keep the app open and retry saving.';return false;}}
+  try{var historySaved=JSON.parse(localStorage.getItem(HISTORY_LOCAL)||'null');if(historySaved){historyRecords=historySaved.records||{};historyPending=historySaved.pending||{};historyAck=historySaved.ack||{};}}catch(_){}
+  function historyQueue(o,reason,at){
+    if(!o||!o.id||orderIsEmpty(o))return true;
+    at=Number(at||o.trashedAt)||Date.now();var key=historyKey(o,at);
+    if(historyAck[key])return true;if(historyPending[key])return historyCache();
+    var record=historySnapshot(o,reason||o.trashReason,at);historyRecords[key]=record;historyPending[key]=record;
+    var cached=historyCache();clearTimeout(historyTimer);historyTimer=setTimeout(function(){historyFlush().then(function(){purgeOld();render();}).catch(function(){historyStatus='History not synced — saved on this device; retry when online';historyPaint();});},250);
+    historyPaint();return cached;
+  }
+  function historyCanExpire(o){
+    if(!o||!o.trashed||orderIsEmpty(o))return true;
+    historyQueue(o,o.trashReason,o.trashedAt);return !!historyAck[historyKey(o,o.trashedAt)];
+  }
+  function historyFlush(){
+    if(historyBusy)return historyBusy.then(function(){return Object.keys(historyPending).length?historyFlush():undefined;});
+    var keys=Object.keys(historyPending);if(!keys.length)return Promise.resolve();
+    if(!sb)return Promise.reject(new Error('History cloud unavailable'));
+    historyBusy=lifeBatches(keys,function(key){var row=historyPending[key];return sb.storage.from(BUCKET).upload(HISTORY_DIR+'/'+key,new Blob([JSON.stringify(row)],{type:'application/json'}),{upsert:false,cacheControl:'0'}).then(function(r){if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw new Error('History save failed');historyAck[key]=true;delete historyPending[key];historyCache();});}).then(function(){historyStatus='Saved permanently';}).finally(function(){historyBusy=null;historyPaint();});
+    return historyBusy;
+  }
+  async function historyRead(){
+    if(!sb){historyStatus='Showing this device’s history — cloud unavailable';historyPaint();return;}
+    historyStatus='Loading history…';historyPaint();
+    try{var files=[],offset=0;
+      while(true){var page=await sb.storage.from(BUCKET).list(HISTORY_DIR,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw new Error('History list failed');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
+      var wanted=files.filter(function(f){return typeof f.name==='string'&&/--\d+\.json$/.test(f.name)&&!historyRecords[f.name];});
+      await lifeBatches(wanted,async function(f){var r=await sb.storage.from(BUCKET).download(HISTORY_DIR+'/'+f.name);if(!r||r.error||!r.data)throw new Error('History download failed');var row=JSON.parse(await r.data.text());if(row&&row.v===1&&row.key===f.name&&row.id&&Array.isArray(row.items)){historyRecords[f.name]=row;historyAck[f.name]=true;}});
+      await historyFlush();historyCache();historyStatus='Permanent text records';
+    }catch(_){historyStatus='Cloud unavailable — showing history saved on this device';}
+    historyPaint();
+  }
+  function historyPaint(){
+    var list=$('orderHistoryList');if(!list||!$('orderHistoryOverlay').classList.contains('show'))return;
+    var q=$('orderHistorySearch').value.trim().toLowerCase(),rows=Object.keys(historyRecords).map(function(k){return historyRecords[k];}).sort(function(a,b){return b.archivedAt-a.archivedAt;});
+    rows=rows.filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q)>=0;});
+    $('orderHistoryStatus').textContent=rows.length+' record'+(rows.length===1?'':'s')+' · '+historyStatus;list.innerHTML='';
+    if(!rows.length){var empty=document.createElement('p');empty.textContent=q?'No matching orders.':'Completed orders will be kept here permanently as text.';list.appendChild(empty);return;}
+    rows.forEach(function(r){var details=document.createElement('details');details.className='history-record';var summary=document.createElement('summary');summary.textContent=(r.title||r.name||'Order')+' · '+r.status+' · '+new Date(r.archivedAt).toLocaleDateString();details.appendChild(summary);
+      var text=document.createElement('pre');var parts=[r.orderId?'Order: '+r.orderId:'',r.type?'Service: '+r.type:'',r.name?'Customer: '+r.name:'',r.phone?'Phone: '+r.phone:'',r.email?'Email: '+r.email:'','Started: '+new Date(r.createdAt).toLocaleString(),r.status+': '+new Date(r.archivedAt).toLocaleString(),r.due?'Due: '+r.due:'',r.payment?'Payment: '+r.payment:'',r.balance?'Balance: $'+r.balance:''];
+      if(r.items.length){var grouped={};r.items.forEach(function(it){var line=[it.size,it.color,it.material,it.surface,it.placement,it.name].filter(Boolean).join(' · ')||'Item';grouped[line]=(grouped[line]||0)+1;});parts.push('\nItems:');Object.keys(grouped).forEach(function(k){parts.push(grouped[k]+' × '+k);});}
+      if(r.notes)parts.push('\nNotes:\n'+r.notes);text.textContent=parts.filter(Boolean).join('\n');details.appendChild(text);list.appendChild(details);
+    });
+  }
+  if($('orderHistoryOpen')){
+    $('orderHistoryOpen').addEventListener('click',function(){$('orderHistoryOverlay').classList.add('show');historyPaint();historyRead();$('orderHistorySearch').focus();});
+    $('orderHistoryClose').addEventListener('click',function(){$('orderHistoryOverlay').classList.remove('show');$('orderHistoryOpen').focus();});
+    $('orderHistoryOverlay').addEventListener('click',function(e){if(e.target===this)$('orderHistoryClose').click();});
+    $('orderHistorySearch').addEventListener('input',historyPaint);
+    $('orderHistoryRefresh').addEventListener('click',historyRead);
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('orderHistoryOverlay').classList.contains('show'))$('orderHistoryClose').click();});
+  }
+  window.addEventListener('online',function(){historyFlush().catch(function(){});});
 
   load(); checkHash();
 })();

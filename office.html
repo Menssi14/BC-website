@@ -1361,7 +1361,32 @@
   .heat-table tbody th span{ display:block; font-size:17px; }
   .heat-table tbody tr:nth-child(even) td{ background:rgba(31,77,62,.035); }
 </style>
-</head>
+
+<style id="customer-contacts-styles">
+ .contacts-box{max-width:850px;}
+ .contacts-toolbar{display:flex;gap:10px;padding:16px 16px 8px;}
+ .contacts-toolbar input{flex:1;min-width:0;margin:0;}
+ #contactsRefresh{border:1px solid var(--line-strong);border-radius:12px;background:var(--green);color:var(--cream);padding:8px 15px;font:19px 'Teko',sans-serif;cursor:pointer;}
+ .contacts-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 18px 12px;font:16px/1.3 'Teko',sans-serif;color:var(--burgundy);}
+ #contactsCount{font-weight:600;}#contactsStatus{max-width:100%;}
+ .contacts-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;padding:4px 16px 18px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+ .contact-card{padding:15px;border:1px solid var(--line-strong);border-left:4px solid var(--green);border-radius:13px;background:var(--note);min-width:0;}
+ .contact-card h3{margin:0 0 12px;font:400 23px/1.15 'Schadow','Teko',sans-serif;color:var(--green);overflow-wrap:anywhere;}
+ .contact-field{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;margin:6px 0;font:19px/1.3 'Teko',sans-serif;color:var(--burgundy);}
+ .contact-field>span{font-size:15px;text-transform:uppercase;opacity:.75;}.contact-field a{display:block;color:var(--green);text-underline-offset:3px;overflow-wrap:anywhere;}
+ .contacts-empty{grid-column:1/-1;margin:12px 0;font:19px 'Teko',sans-serif;color:var(--burgundy);}
+ @media(max-width:560px){.contacts-body{grid-template-columns:1fr;}.contacts-toolbar{gap:8px;}}
+</style>
+
+<style id="text-composer-styles">
+ .text-compose-box{max-width:560px;}
+ .text-compose-body{display:grid;gap:12px;padding:18px;overflow-y:auto;min-height:0;}
+ .text-compose-body .email-to{box-sizing:border-box;width:100%;margin:0;}
+ .text-compose-note{margin:0;padding:12px;border:1px solid var(--line-strong);border-radius:12px;font:18px/1.35 'Teko',sans-serif;color:var(--burgundy);}
+ .text-compose-count{font:16px/1.3 'Teko',sans-serif;color:var(--burgundy);}
+ .text-compose-body .btn-wide:disabled{opacity:.5;cursor:not-allowed;}
+</style>
+<style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}.office-settings{grid-column:1/-1}</style></head>
 <body class="sales-app">
 
 <!-- top bar removed; everything it held is in the bottom bar -->
@@ -1394,70 +1419,51 @@
           <div><h1 class="sales-title">Office</h1></div>
         </div>
       </div>
-      <section class="office-category" aria-labelledby="office-category-0">
-        <h2 id="office-category-0">Design</h2>
-        <div class="office-tools">
-<button class="edit-opt" id="colorCodesOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.2 2.2 0 0 0 0-4.4h-.8a1.7 1.7 0 0 1 0-3.4H15a6 6 0 0 0 6-6C21 4.9 17 3 12 3z"/><circle cx="7.5" cy="9" r="1"/><circle cx="10.3" cy="6.8" r="1"/><circle cx="14" cy="6.4" r="1"/><circle cx="17" cy="8.4" r="1"/></svg></span>
-        <span class="eo-t">Color Codes</span>
-      </button>
-<button class="edit-opt" id="sizesOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M7 8v3M12 8v4M17 8v3"/></svg></span>
-        <span class="eo-t">Sizes</span>
-      </button>
-<button class="edit-opt" id="heatSettingsOpen" type="button">
-  <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h16v5H4zM6 12h12M9 12V5h8l3 7M5 3v5M2 6h6"/></svg></span>
-  <span class="eo-t">Heat-Press Settings</span>
-</button>
-        </div>
-      </section>
-      <section class="office-category" aria-labelledby="office-category-1">
-        <h2 id="office-category-1">Admin</h2>
-        <div class="office-tools">
-<button class="edit-opt" id="healthOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
-        <span class="eo-t">Health Check</span>
-      </button>
-        </div>
-      </section>
-      <section class="office-category" aria-labelledby="office-category-2">
-        <h2 id="office-category-2">Order Fulfillment</h2>
-        <div class="office-tools">
-<button class="edit-opt" id="dueCalendarOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3M8 18h3"/></svg></span>
-        <span class="eo-t">Due Dates</span>
-      </button>
-<button class="edit-opt" id="linkEmail" type="button">
+<section class="office-category" aria-labelledby="sales-category-0"><h2 id="sales-category-0">Customers</h2><div class="office-tools"><button class="edit-opt" id="contactsOpen" type="button">
+            <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4"/><circle cx="12.5" cy="9" r="2"/><path d="M9 17v-1a3.5 3.5 0 0 1 7 0v1"/></svg></span>
+            <span class="eo-t">Contact List</span>
+          </button><button class="edit-opt" id="linkEmail" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
-        <span class="eo-t">Email</span>
-      </button>
-<button class="edit-opt" id="needBuyOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20.5 8H6"/></svg></span>
-        <span class="eo-t">Need to Buy</span>
-      </button>
-<button class="edit-opt" id="invOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"></path><path d="M3 7l9 4 9-4M12 11v10"></path></svg></span>
-        <span class="eo-t">Shirt Stock <span id="invCount" style="opacity:.55;text-transform:none;letter-spacing:0"></span></span>
-      </button>
-        </div>
-      </section>
-      <section class="office-category" aria-labelledby="office-category-3">
-        <h2 id="office-category-3">Money</h2>
-        <div class="office-tools">
-<button class="edit-opt" id="invoiceOpen" type="button">
+        <span class="eo-t">Send Email</span>
+      </button><button class="edit-opt" id="sendTextOpen" type="button">
+            <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 9h10M7 13h7"/></svg></span>
+            <span class="eo-t">Send Text</span>
+          </button></div></section>
+<section class="office-category" aria-labelledby="sales-category-1"><h2 id="sales-category-1">Money</h2><div class="office-tools"><button class="edit-opt" id="invoiceOpen" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h8.6L19 7.2V21.2H6z"/><path d="M14.4 2.8v4.6H19"/><path d="M9 12h7M9 15.5h7M9 19h4.2"/></svg></span>
         <span class="eo-t">Invoice</span>
-      </button>
-<button class="edit-opt" id="takePayOpen" type="button">
+      </button><button class="edit-opt" id="takePayOpen" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M7 15h3"/></svg></span>
         <span class="eo-t">Payment</span>
-      </button>
-<button class="edit-opt" id="histOpen" type="button">
+      </button><button class="edit-opt" id="histOpen" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>
         <span class="eo-t">Payment History</span>
-      </button>
-        </div>
-      </section>
+      </button></div></section>
+<section class="office-category" aria-labelledby="sales-category-2"><h2 id="sales-category-2">Inventory</h2><div class="office-tools"><button class="edit-opt" id="invOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"></path><path d="M3 7l9 4 9-4M12 11v10"></path></svg></span>
+        <span class="eo-t">Shirt Stock <span id="invCount" style="opacity:.55;text-transform:none;letter-spacing:0"></span></span>
+      </button><button class="edit-opt" id="needBuyOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20.5 8H6"/></svg></span>
+        <span class="eo-t">Need to Buy</span>
+      </button></div></section>
+<section class="office-category" aria-labelledby="sales-category-3"><h2 id="sales-category-3">Sales</h2><div class="office-tools"><button class="edit-opt" id="salesOrdersOpen" type="button"><span class="eo-ico">&#9776;</span><span class="eo-t">Orders</span></button><button class="edit-opt" id="dueCalendarOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3M8 18h3"/></svg></span>
+        <span class="eo-t">Due Dates</span>
+      </button><button class="edit-opt" id="orderHistoryOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6M12 7v5l3 2"/></svg></span><span class="eo-t">Order History</span></button></div></section>
+<section class="office-category" aria-labelledby="sales-category-4"><h2 id="sales-category-4">Production</h2><div class="office-tools"><button class="edit-opt" id="sizesOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M7 8v3M12 8v4M17 8v3"/></svg></span>
+        <span class="eo-t">Sizes</span>
+      </button><button class="edit-opt" id="colorCodesOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.2 2.2 0 0 0 0-4.4h-.8a1.7 1.7 0 0 1 0-3.4H15a6 6 0 0 0 6-6C21 4.9 17 3 12 3z"/><circle cx="7.5" cy="9" r="1"/><circle cx="10.3" cy="6.8" r="1"/><circle cx="14" cy="6.4" r="1"/><circle cx="17" cy="8.4" r="1"/></svg></span>
+        <span class="eo-t">Color Codes</span>
+      </button><button class="edit-opt" id="heatSettingsOpen" type="button">
+  <span class="eo-ico" style="color:#C66A2A"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4-2 5-2 8 0 1.4.9 2.5 2 3 0-2 1-3.2 2.5-4.5C17 12 20 14 20 17a8 8 0 0 1-16 0c0-5 4-8 8-14Z"/><path d="M9 20c-1.5-2 .2-4 2-5 .1 1.6 1.5 2.3 2 3.3.4.8.1 1.7-.5 2.7"/></svg></span>
+  <span class="eo-t">Heat-Press Settings</span>
+</button></div></section>
+<section class="office-category office-settings" aria-labelledby="sales-settings"><h2 id="sales-settings">Settings</h2><div class="office-tools"><button class="edit-opt" id="healthOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
+        <span class="eo-t">Health Check</span>
+      </button></div></section>
       <div hidden><button class="edit-opt" id="linkLabel" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7h13v10H3zM16 10h3.2l1.8 3v4h-5"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg></span>
         <span class="eo-t">Shipping label</span>
@@ -1751,6 +1757,32 @@
   </div>
 </div>
 
+
+
+
+<div class="overlay" id="orderHistoryOverlay"><div class="hist-box history-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="orderHistoryTitle"><div class="hist-head"><span class="hist-title" id="orderHistoryTitle">Order History</span><button class="icon-btn" type="button" id="orderHistoryClose" aria-label="Close order history">&times;</button></div><div class="history-search"><input class="email-to" id="orderHistorySearch" type="search" placeholder="Search customer, order or notes" aria-label="Search order history"><button id="orderHistoryRefresh" type="button">Refresh</button></div><div id="orderHistoryStatus" role="status" aria-live="polite"></div><div id="orderHistoryList"></div></div></div>
+<div class="overlay" id="sendTextOverlay">
+  <div class="hist-box text-compose-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="sendTextTitle">
+    <div class="hist-head"><span class="hist-title" id="sendTextTitle">Send Text</span><button class="icon-btn" id="sendTextClose" type="button" aria-label="Close text composer">&times;</button></div>
+    <div class="text-compose-body">
+      <label class="ivm-f"><span class="ivm-lbl">Phone number</span><input class="email-to" id="sendTextPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(956) 555-0123"></label>
+      <label class="ivm-f"><span class="ivm-lbl">Message</span><textarea class="email-to email-msg" id="sendTextMessage" maxlength="1600" rows="6" placeholder="Write your message…"></textarea></label>
+      <span id="sendTextCount" class="text-compose-count">0 characters</span>
+      <p class="text-compose-note">Send a text through your shop’s connected Android phone.</p>
+      <span id="sendTextDraftStatus" role="status" aria-live="polite" class="text-compose-count"></span>
+      <button class="btn-wide" id="sendTextSubmit" type="button">Send Text</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="contactsOverlay">
+  <div class="hist-box contacts-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="contactsTitle">
+    <div class="hist-head"><span class="hist-title" id="contactsTitle">Contact List</span><button class="icon-btn" id="contactsClose" type="button" aria-label="Close contact list">&times;</button></div>
+    <div class="contacts-toolbar"><input id="contactsSearch" class="email-to" type="search" placeholder="Search name, phone or email" aria-label="Search contacts"><button id="contactsRefresh" type="button">Refresh</button></div>
+    <div class="contacts-meta"><span id="contactsCount"></span><span id="contactsStatus" role="status" aria-live="polite"></span></div>
+    <div class="contacts-body" id="contactsList"></div>
+  </div>
+</div>
 
 <!-- HEAT-PRESS SETTINGS -->
 <div class="overlay" id="heatSettingsOverlay">
@@ -2991,7 +3023,8 @@
   function lifeBatches(list,work){
     var chain=Promise.resolve();for(var i=0;i<list.length;i+=8)(function(batch){chain=chain.then(function(){return Promise.all(batch.map(work));});})(list.slice(i,i+8));return chain;
   }
-  function lifeFlush(){
+  function lifeFlush(){return historyFlush().then(lifeFlushJournal);}
+  function lifeFlushJournal(){
     lifeLocalRead();var pending=Object.keys(_lifePending).map(function(k){return _lifePending[k];});
     if(!pending.length)return Promise.resolve();
     if(!sb)return Promise.reject(new Error('Cloud unavailable'));
@@ -3190,6 +3223,7 @@
         try{
           var s=JSON.parse(t);
           if(!(s&&Array.isArray(s.orders)))throw new Error('Invalid orders file');
+          contactsObserveOrders(s.orders);
           state.orders=s.orders.map(migrate); lifeApplyState();
           state.daily=normalizeDaily(s.daily);
           state.inv=normalizeInv(s.inv);
@@ -3234,6 +3268,7 @@
         try{ var s=JSON.parse(t);
           if(s&&Array.isArray(s.orders)){
             _loadOk=true;
+            contactsObserveOrders(s.orders);
             var incoming=JSON.stringify(s.orders);
             if(incoming!==JSON.stringify(state.orders)){ state.orders=s.orders.map(migrate); lifeApplyState(); purgeOld(); render(); if($('dueCalendarOverlay').classList.contains('show'))dcRender(); }
             if(lifeApplyState())render();
@@ -3278,6 +3313,7 @@
   }
   function purgeOld(){
     var now=Date.now(), b=state.orders.length, fixed=false;
+    state.orders.forEach(function(o){if(o.trashed&&o.trashedAt)historyQueue(o,o.trashReason,o.trashedAt);});
     state.orders.forEach(function(o){
       // A trash date in the future (a device with the wrong date) made the
       // countdown read past 10 days. It counts from today instead.
@@ -3289,6 +3325,7 @@
       // has touched it for 10 minutes, so an order someone is still typing
       // on another device is left alone.
       if(!kill && orderIsEmpty(o) && !(editing&&editing.id===o.id) && now-Math.max(o.updatedAt||0,o.createdAt||0)>10*60000) kill=true;
+      if(kill && o.trashed && !historyCanExpire(o))kill=false;
       if(kill){ lifeAction(o.id,'delete'); queueOrderPhotos(o); } return !kill; });
     if(state.orders.length!==b||fixed)persist();
   }
@@ -3662,7 +3699,8 @@
 
   function toTrash(id,reason){
     var o=getOrder(id);if(!o)return;
-    o.trashed=true;o.trashedAt=Date.now();o.trashReason=reason;o.updatedAt=Date.now();
+    var historyAt=Date.now();if(!historyQueue(o,reason,historyAt)){toast('Could not back up order history — order kept on the board');return;}
+    o.trashed=true;o.trashedAt=historyAt;o.trashReason=reason;o.updatedAt=Date.now();
     lifeAction(id,'trash',o);render();persist();
     toast(reason==='done'?'Marked done — moved to trash':'Moved to trash',function(){restore(id);});
   }
@@ -3672,7 +3710,7 @@
   }
   function forever(id){
     var idx=-1,rm=null;for(var i=0;i<state.orders.length;i++)if(state.orders[i].id===id){idx=i;rm=state.orders[i];break;}
-    if(idx<0)return;state.orders.splice(idx,1);lifeAction(id,'delete');render();persist();
+    if(idx<0)return;if(!historyQueue(rm,rm.trashReason,rm.trashedAt||Date.now())){toast('Could not back up order history — order kept in Trash');return;}state.orders.splice(idx,1);lifeAction(id,'delete');render();persist();
     toast('Deleted forever',function(){
       if(!getOrder(id))state.orders.splice(Math.min(idx,state.orders.length),0,rm);
       lifeAction(id,rm.trashed?'trash':'restore',rm);rm.updatedAt=Date.now();render();persist();
@@ -6121,6 +6159,7 @@
     return ivmCloudRead().then(function(remote){
       _ivmCloud=ivmMergeLists(remote,ivmLocalRecent()); _ivmCloudReady=true;
       ivmCloudStatus('Cloud ready','ok');
+      contactsObserveInvoices(_ivmCloud);
       if($('ivmRecent')) $('ivmRecent').innerHTML=ivmRecentHTML();
       if(ivmLocalRecent().length){ _ivmCloudPending=ivmMergeLists(_ivmCloudPending,ivmLocalRecent()); ivmCloudQueue(true,null); } // migrate this device's existing invoices
       return _ivmCloud;
@@ -6146,6 +6185,7 @@
         _ivmCloud=merged; _ivmCloudReady=true;
         ivmLS(IVM_RECENT,merged.slice(0,25));
         if($('ivmRecent')) $('ivmRecent').innerHTML=ivmRecentHTML();
+        contactsObserveInvoices(_ivmCloud);
         ivmCloudStatus('Saved to cloud','ok'); return true;
       });
     }).catch(function(){
@@ -6171,6 +6211,7 @@
   function ivmKeep(){
     if(!ivm||!ivmHasContent(ivm)) return;
     var stamp=Date.now(); ivm.updatedAt=stamp;
+    contactCapture({name:ivm.cust.name,phone:ivm.cust.phone,email:ivm.cust.email,at:stamp});
     var list=ivmMergeLists(ivmLocalRecent(),[ivmEntry(ivm,stamp)]);
     ivmLS(IVM_RECENT,list.slice(0,25));
     _ivmCloud=ivmMergeLists(_ivmCloud,list); ivmCloudQueue(true,JSON.parse(JSON.stringify(ivm)));
@@ -6682,6 +6723,254 @@
   $('invoiceOpen').addEventListener('click',ivmOpen);
   $('ivmClose').addEventListener('click',ivmHide);
   $('invoiceOverlay').addEventListener('click',function(e){ if(e.target===$('invoiceOverlay')) ivmHide(); });
+
+  // Customer contacts are retained separately from orders and invoices.
+  // Immutable observation files avoid one device overwriting another's contacts.
+  var CONTACT_DIR='_office/contact-observations-v1',CONTACT_LOCAL='bc-customer-contacts-v1';
+  var contactRecords={},contactPending={},contactJob=null,contactTimer=null,contactSeen={},contactCollectJobs=Promise.resolve(),contactStatus='Loading contacts…';
+  function contactText(v,max){ return String(v==null?'':v).trim().replace(/\s+/g,' ').slice(0,max||200); }
+  function contactName(v){ return contactText(v).normalize('NFKC').toLocaleLowerCase(); }
+  function contactPhone(v){ var p=String(v||'').replace(/\D/g,''); if(p.length===11&&p[0]==='1')p=p.slice(1);return p.length>=7&&p.length<=15?p:''; }
+  function contactEmail(v){ var e=contactText(v,254).toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''; }
+  function contactClean(r){
+    r=r||{};var n=contactText(r.name),p=contactPhone(r.phone),e=contactEmail(r.email);
+    if(!n&&!p&&!e)return null;
+    return {name:n,phone:p?contactText(r.phone,60):'',email:e,at:Math.max(0,Math.min(Number(r.at)||0,Date.now()))};
+  }
+  function contactCache(){
+    try{localStorage.setItem(CONTACT_LOCAL,JSON.stringify({records:contactRecords,pending:contactPending}));return true;}
+    catch(_){contactStatus='Device backup unavailable — keep Office open until cloud save finishes';return false;}
+  }
+  try{var contactSaved=JSON.parse(localStorage.getItem(CONTACT_LOCAL)||'null');
+    if(contactSaved){Object.keys(contactSaved.records||{}).forEach(function(k){if(/^[a-f0-9]{64}$/.test(k)){var r=contactClean(contactSaved.records[k]);if(r)contactRecords[k]=r;}});
+    Object.keys(contactSaved.pending||{}).forEach(function(k){if(contactRecords[k])contactPending[k]=contactRecords[k];});}
+  }catch(_){}
+  function contactCapture(raw){
+    var r=contactClean(raw);if(!r)return Promise.resolve();
+    var text=JSON.stringify([contactName(r.name),contactPhone(r.phone),r.email]);
+    if(contactSeen[text])return Promise.resolve();contactSeen[text]=true;
+    var work=async function(){
+      var hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+      var key=Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+      if(!contactRecords[key]){contactRecords[key]=r;contactPending[key]=r;contactCache();contactPaint();contactQueue();}
+    };
+    contactCollectJobs=contactCollectJobs.then(work).catch(function(){delete contactSeen[text];contactStatus='Could not collect contacts — reopen Contact List to retry';contactPaint();});
+    return contactCollectJobs;
+  }
+  function contactsObserveOrders(orders){
+    (orders||[]).forEach(function(o){
+      if(!o||o.drafting||o.isNew)return;
+      // Never use order titles or free-form notes as customer names.
+      var customer=o.customer&&typeof o.customer==='object'?o.customer:{};
+      contactCapture({name:o.custName||customer.name||(typeof o.customer==='string'?o.customer:''),phone:o.custPhone||customer.phone||o.contact||o.phone,email:o.custEmail||customer.email||o.email,at:o.updatedAt||o.createdAt});
+    });
+  }
+  function contactsObserveInvoices(list){
+    (list||[]).forEach(function(entry){var x=entry&&entry.data;if(!x||!x.cust)return;
+      if(ivm&&x.no===ivm.no&&$('invoiceOverlay').classList.contains('show'))return;
+      contactCapture({name:x.cust.name,phone:x.cust.phone,email:x.cust.email,at:x.updatedAt||entry.at});
+    });
+  }
+  function contactGroups(records){
+    var groups=[];
+    function vals(g,k){return g.rows.map(function(r){return k==='phone'?contactPhone(r.phone):k==='email'?r.email:contactName(r.name);}).filter(Boolean);}
+    function overlap(a,b){return a.some(function(v){return b.indexOf(v)>=0;});}
+    var rows=Object.keys(records).sort().map(function(k){return records[k];}).filter(Boolean);
+    rows.sort(function(a,b){var sa=!!a.phone+!!a.email,sb=!!b.phone+!!b.email;return sb-sa||(a.at||0)-(b.at||0);});
+    rows.forEach(function(r){
+      var p=contactPhone(r.phone),e=r.email,n=contactName(r.name);
+      var matches=groups.filter(function(g){
+        if(e&&vals(g,'email').indexOf(e)>=0)return true;
+        if(p&&vals(g,'phone').indexOf(p)>=0){var names=vals(g,'name');return !n||!names.length||names.indexOf(n)>=0;}
+        return false;
+      });
+      if(!matches.length&&n){
+        var byName=groups.filter(function(g){
+          if(vals(g,'name').indexOf(n)<0)return false;
+          var ps=vals(g,'phone'),es=vals(g,'email');
+          return !(p&&ps.length&&ps.indexOf(p)<0)&&!(e&&es.length&&es.indexOf(e)<0);
+        });
+        // A name-only observation cannot choose between two people with that name.
+        if(byName.length===1)matches=byName;
+      }
+      if(!matches.length){groups.push({rows:[r]});return;}
+      var target=matches[0];target.rows.push(r);
+      matches.slice(1).forEach(function(g){target.rows=target.rows.concat(g.rows);groups.splice(groups.indexOf(g),1);});
+    });
+    return groups.map(function(g){
+      var rows=g.rows.slice().sort(function(a,b){return (b.at||0)-(a.at||0);});
+      function unique(k){var seen={},out=[];rows.forEach(function(r){var v=r[k],key=k==='phone'?contactPhone(v):k==='name'?contactName(v):v;if(key&&!seen[key]){seen[key]=1;out.push(v);}});return out;}
+      return {name:unique('name')[0]||'Unnamed customer',phones:unique('phone'),emails:unique('email')};
+    }).sort(function(a,b){return a.name.localeCompare(b.name);});
+  }
+  var contactPaintTimer=null;
+  function contactPaint(){
+    if(!$('contactsOverlay').classList.contains('show'))return;
+    clearTimeout(contactPaintTimer);contactPaintTimer=setTimeout(contactPaintNow,80);
+  }
+  function contactPaintNow(){
+    var list=$('contactsList');if(!list)return;
+    var groups=contactGroups(contactRecords),query=contactText($('contactsSearch').value).toLowerCase();
+    var digits=query.replace(/\D/g,'');
+    var shown=groups.filter(function(c){return !query||[c.name].concat(c.phones,c.emails).join(' ').toLowerCase().indexOf(query)>=0||(digits.length>=3&&c.phones.some(function(p){return contactPhone(p).indexOf(digits)>=0;}));});
+    $('contactsCount').textContent=groups.length+' customer'+(groups.length===1?'':'s')+(query?' · '+shown.length+' found':'');
+    $('contactsStatus').textContent=contactStatus;
+    list.innerHTML='';
+    if(!shown.length){var empty=document.createElement('p');empty.className='contacts-empty';empty.textContent=query?'No matching customers.':'Customers will appear here automatically from saved orders and invoices.';list.appendChild(empty);return;}
+    shown.forEach(function(c){
+      var card=document.createElement('article');card.className='contact-card';
+      var name=document.createElement('h3');name.textContent=c.name;card.appendChild(name);
+      function field(label,values,prefix){
+        var row=document.createElement('div');row.className='contact-field';var key=document.createElement('span');key.textContent=label;row.appendChild(key);
+        var value=document.createElement('div');if(!values.length)value.textContent='—';
+        values.forEach(function(v){var a=document.createElement('a');a.textContent=v;a.href=prefix+(prefix==='tel:'?contactPhone(v):v);value.appendChild(a);});row.appendChild(value);card.appendChild(row);
+      }
+      field('Phone',c.phones,'tel:');field('Email',c.emails,'mailto:');list.appendChild(card);
+    });
+  }
+  function contactQueue(){clearTimeout(contactTimer);contactTimer=setTimeout(function(){contactSync(false);},1200);}
+  function contactSync(readRemote){
+    if(contactJob)return contactJob.then(function(){return readRemote?contactSync(true):undefined;});
+    if(!sb){contactStatus='Saved on this device — cloud unavailable';contactPaint();return Promise.resolve();}
+    contactStatus='Syncing contacts…';contactPaint();
+    var job=contactCollectJobs.then(async function(){
+      var store=sb.storage.from(BUCKET);
+      if(readRemote){
+        var files=[],offset=0;
+        while(true){var page=await store.list(CONTACT_DIR,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw new Error('Contact read failed');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
+        var wanted=files.filter(function(f){return /^[a-f0-9]{64}\.json$/.test(f.name)&&!contactRecords[f.name.slice(0,-5)];});
+        await lifeBatches(wanted,async function(f){var r=await store.download(CONTACT_DIR+'/'+f.name);if(!r||r.error||!r.data)throw new Error('Contact download failed');var value=contactClean(JSON.parse(await r.data.text()));if(value)contactRecords[f.name.slice(0,-5)]=value;});
+        // Existing immutable records are already safely retained remotely.
+        files.forEach(function(f){if(/^[a-f0-9]{64}\.json$/.test(f.name))delete contactPending[f.name.slice(0,-5)];});
+      }
+      var keys=Object.keys(contactPending);
+      await lifeBatches(keys,async function(key){var record=contactPending[key];if(!record)return;var r=await store.upload(CONTACT_DIR+'/'+key+'.json',new Blob([JSON.stringify(record)],{type:'application/json'}),{upsert:false,cacheControl:'0'});
+        if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw new Error('Contact save failed');delete contactPending[key];contactCache();});
+      contactStatus=Object.keys(contactPending).length?'More contacts waiting to sync':'Saved to cloud';contactCache();
+    }).catch(function(){contactStatus='Cloud unavailable — contacts kept on this device; tap Refresh to retry';contactCache();}).finally(function(){contactJob=null;contactPaint();});
+    contactJob=job;return job;
+  }
+  function contactsRefresh(){
+    contactsObserveInvoices(ivmRecent());
+    return ivmCloudRead().then(function(list){contactsObserveInvoices(list);return contactSync(true);}).catch(function(){return contactSync(true);});
+  }
+  $('contactsOpen').addEventListener('click',function(){ $('contactsOverlay').classList.add('show');contactPaint();contactsRefresh();$('contactsSearch').focus(); });
+  $('contactsClose').addEventListener('click',function(){ $('contactsOverlay').classList.remove('show');$('contactsOpen').focus(); });
+  $('contactsOverlay').addEventListener('click',function(e){if(e.target===this)$('contactsClose').click();});
+  $('contactsSearch').addEventListener('input',contactPaint);
+  $('contactsRefresh').addEventListener('click',function(){refresh(true);contactsRefresh();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('contactsOverlay').classList.contains('show'))$('contactsClose').click();});
+  window.addEventListener('online',function(){contactsRefresh();});
+  setInterval(function(){if(!document.hidden)contactsRefresh();},60000);
+  contactPaint();contactSync(true);
+
+
+  // SMS composer and saved drafts.
+  var TEXT_DRAFT_KEY='bc-customer-text-draft-v1',textSending=false,textRequestId='',textRequestFingerprint='',TEXT_SEND_KEY="e8da5309c4bbdc927f0b80443f85950b70ecfca2b60c4ba5";
+  function textDraftCount(){var n=$('sendTextMessage').value.length;$('sendTextCount').textContent=n+' character'+(n===1?'':'s');}
+  function textDraftSave(){
+    textDraftCount();
+    try{localStorage.setItem(TEXT_DRAFT_KEY,JSON.stringify({phone:$('sendTextPhone').value,message:$('sendTextMessage').value,requestId:textRequestId,fingerprint:textRequestFingerprint}));$('sendTextDraftStatus').textContent='Draft saved on this device';}
+    catch(_){$('sendTextDraftStatus').textContent='Could not save this draft on this device';}
+  }
+  function textDraftOpen(){
+    var d={};try{d=JSON.parse(localStorage.getItem(TEXT_DRAFT_KEY)||'{}')||{};}catch(_){}
+    $('sendTextPhone').value=typeof d.phone==='string'?d.phone:'';
+    $('sendTextMessage').value=typeof d.message==='string'?d.message:'';
+    textRequestId=typeof d.requestId==='string'?d.requestId:'';textRequestFingerprint=typeof d.fingerprint==='string'?d.fingerprint:'';
+    $('sendTextDraftStatus').textContent='';textDraftCount();
+    $('sendTextOverlay').classList.add('show');$('sendTextPhone').focus();
+  }
+  function textDraftClose(){if(textSending)return;textDraftSave();$('sendTextOverlay').classList.remove('show');$('sendTextOpen').focus();}
+  $('sendTextOpen').addEventListener('click',textDraftOpen);
+  $('sendTextClose').addEventListener('click',textDraftClose);
+  $('sendTextOverlay').addEventListener('click',function(e){if(e.target===this)textDraftClose();});
+  $('sendTextPhone').addEventListener('input',textDraftSave);
+  $('sendTextMessage').addEventListener('input',textDraftSave);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('sendTextOverlay').classList.contains('show'))textDraftClose();});
+
+  // Permanent text snapshots. These objects are independent of expiring Trash.
+  var HISTORY_DIR='_orders/text-history-v1',HISTORY_LOCAL='bc-order-text-history-v1';
+  var historyRecords={},historyPending={},historyAck={},historyBusy=null,historyTimer=null,historyStatus='';
+  function historyText(v){return String(v==null?'':v).replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g,'[image omitted]');}
+  function historyKey(o,at){return encodeURIComponent(String(o.id))+'--'+String(Math.trunc(at))+'.json';}
+  function historySnapshot(o,reason,at){
+    var fields=['size','color','surface','material','placement','name'];
+    return {v:1,key:historyKey(o,at),id:historyText(o.id),orderId:historyText(o.smartId||o.id),title:historyText(autoTitle(o)),type:historyText(o.type),name:historyText(o.custName),phone:historyText(o.custPhone||o.contact),email:historyText(o.custEmail),notes:historyText(o.body),due:historyText(o.due),payment:historyText(o.payStatus),balance:historyText(o.balanceDue),createdAt:Number(o.createdAt)||at,archivedAt:at,status:reason==='done'?'Completed':'Deleted',items:(o.items||[]).filter(itemHas).map(function(it){var row={};fields.forEach(function(k){row[k]=historyText(it[k]);});return row;})};
+  }
+  function historyCache(){try{localStorage.setItem(HISTORY_LOCAL,JSON.stringify({records:historyRecords,pending:historyPending,ack:historyAck}));return true;}catch(_){historyStatus='History backup is full. Keep the app open and retry saving.';return false;}}
+  try{var historySaved=JSON.parse(localStorage.getItem(HISTORY_LOCAL)||'null');if(historySaved){historyRecords=historySaved.records||{};historyPending=historySaved.pending||{};historyAck=historySaved.ack||{};}}catch(_){}
+  function historyQueue(o,reason,at){
+    if(!o||!o.id||orderIsEmpty(o))return true;
+    at=Number(at||o.trashedAt)||Date.now();var key=historyKey(o,at);
+    if(historyAck[key])return true;if(historyPending[key])return historyCache();
+    var record=historySnapshot(o,reason||o.trashReason,at);historyRecords[key]=record;historyPending[key]=record;
+    var cached=historyCache();clearTimeout(historyTimer);historyTimer=setTimeout(function(){historyFlush().then(function(){purgeOld();render();}).catch(function(){historyStatus='History not synced — saved on this device; retry when online';historyPaint();});},250);
+    historyPaint();return cached;
+  }
+  function historyCanExpire(o){
+    if(!o||!o.trashed||orderIsEmpty(o))return true;
+    historyQueue(o,o.trashReason,o.trashedAt);return !!historyAck[historyKey(o,o.trashedAt)];
+  }
+  function historyFlush(){
+    if(historyBusy)return historyBusy.then(function(){return Object.keys(historyPending).length?historyFlush():undefined;});
+    var keys=Object.keys(historyPending);if(!keys.length)return Promise.resolve();
+    if(!sb)return Promise.reject(new Error('History cloud unavailable'));
+    historyBusy=lifeBatches(keys,function(key){var row=historyPending[key];return sb.storage.from(BUCKET).upload(HISTORY_DIR+'/'+key,new Blob([JSON.stringify(row)],{type:'application/json'}),{upsert:false,cacheControl:'0'}).then(function(r){if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw new Error('History save failed');historyAck[key]=true;delete historyPending[key];historyCache();});}).then(function(){historyStatus='Saved permanently';}).finally(function(){historyBusy=null;historyPaint();});
+    return historyBusy;
+  }
+  async function historyRead(){
+    if(!sb){historyStatus='Showing this device’s history — cloud unavailable';historyPaint();return;}
+    historyStatus='Loading history…';historyPaint();
+    try{var files=[],offset=0;
+      while(true){var page=await sb.storage.from(BUCKET).list(HISTORY_DIR,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw new Error('History list failed');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
+      var wanted=files.filter(function(f){return typeof f.name==='string'&&/--\d+\.json$/.test(f.name)&&!historyRecords[f.name];});
+      await lifeBatches(wanted,async function(f){var r=await sb.storage.from(BUCKET).download(HISTORY_DIR+'/'+f.name);if(!r||r.error||!r.data)throw new Error('History download failed');var row=JSON.parse(await r.data.text());if(row&&row.v===1&&row.key===f.name&&row.id&&Array.isArray(row.items)){historyRecords[f.name]=row;historyAck[f.name]=true;}});
+      await historyFlush();historyCache();historyStatus='Permanent text records';
+    }catch(_){historyStatus='Cloud unavailable — showing history saved on this device';}
+    historyPaint();
+  }
+  function historyPaint(){
+    var list=$('orderHistoryList');if(!list||!$('orderHistoryOverlay').classList.contains('show'))return;
+    var q=$('orderHistorySearch').value.trim().toLowerCase(),rows=Object.keys(historyRecords).map(function(k){return historyRecords[k];}).sort(function(a,b){return b.archivedAt-a.archivedAt;});
+    rows=rows.filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q)>=0;});
+    $('orderHistoryStatus').textContent=rows.length+' record'+(rows.length===1?'':'s')+' · '+historyStatus;list.innerHTML='';
+    if(!rows.length){var empty=document.createElement('p');empty.textContent=q?'No matching orders.':'Completed orders will be kept here permanently as text.';list.appendChild(empty);return;}
+    rows.forEach(function(r){var details=document.createElement('details');details.className='history-record';var summary=document.createElement('summary');summary.textContent=(r.title||r.name||'Order')+' · '+r.status+' · '+new Date(r.archivedAt).toLocaleDateString();details.appendChild(summary);
+      var text=document.createElement('pre');var parts=[r.orderId?'Order: '+r.orderId:'',r.type?'Service: '+r.type:'',r.name?'Customer: '+r.name:'',r.phone?'Phone: '+r.phone:'',r.email?'Email: '+r.email:'','Started: '+new Date(r.createdAt).toLocaleString(),r.status+': '+new Date(r.archivedAt).toLocaleString(),r.due?'Due: '+r.due:'',r.payment?'Payment: '+r.payment:'',r.balance?'Balance: $'+r.balance:''];
+      if(r.items.length){var grouped={};r.items.forEach(function(it){var line=[it.size,it.color,it.material,it.surface,it.placement,it.name].filter(Boolean).join(' · ')||'Item';grouped[line]=(grouped[line]||0)+1;});parts.push('\nItems:');Object.keys(grouped).forEach(function(k){parts.push(grouped[k]+' × '+k);});}
+      if(r.notes)parts.push('\nNotes:\n'+r.notes);text.textContent=parts.filter(Boolean).join('\n');details.appendChild(text);list.appendChild(details);
+    });
+  }
+  if($('orderHistoryOpen')){
+    $('orderHistoryOpen').addEventListener('click',function(){$('orderHistoryOverlay').classList.add('show');historyPaint();historyRead();$('orderHistorySearch').focus();});
+    $('orderHistoryClose').addEventListener('click',function(){$('orderHistoryOverlay').classList.remove('show');$('orderHistoryOpen').focus();});
+    $('orderHistoryOverlay').addEventListener('click',function(e){if(e.target===this)$('orderHistoryClose').click();});
+    $('orderHistorySearch').addEventListener('input',historyPaint);
+    $('orderHistoryRefresh').addEventListener('click',historyRead);
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('orderHistoryOverlay').classList.contains('show'))$('orderHistoryClose').click();});
+  }
+  window.addEventListener('online',function(){historyFlush().catch(function(){});});
+
+  $('salesOrdersOpen').addEventListener('click',function(){window.location.href='/orders';});
+
+  $('sendTextSubmit').addEventListener('click',async function(){
+    if(textSending)return;
+    var phone=$('sendTextPhone').value.trim(),message=$('sendTextMessage').value.trim();
+    var digits=phone.replace(/[^0-9+]/g,'');if(/^\d{10}$/.test(digits))digits='+1'+digits;else if(/^1\d{10}$/.test(digits))digits='+'+digits;
+    if(!/^\+[1-9]\d{6,14}$/.test(digits)||!message){$('sendTextDraftStatus').textContent='Enter a valid phone number and a message';return;}
+    if(!confirm('Send this text to '+digits+'?'))return;
+    var fingerprint=digits+'\n'+message;if(fingerprint!==textRequestFingerprint||!textRequestId){textRequestId=crypto.randomUUID();textRequestFingerprint=fingerprint;}
+    textDraftSave();textSending=true;$('sendTextSubmit').disabled=true;$('sendTextClose').disabled=true;$('sendTextPhone').disabled=true;$('sendTextMessage').disabled=true;
+    $('sendTextDraftStatus').textContent='Sending to gateway…';
+    try{
+      var res=await fetch('/api/send-text',{method:'POST',headers:{'Content-Type':'application/json','X-Broch-SMS-Key':TEXT_SEND_KEY},body:JSON.stringify({phone:digits,message:message,id:textRequestId})});
+      var data;try{data=await res.json();}catch(_){throw new Error('SMS API did not respond. Check that api/send-text.js was deployed.');}
+      if(res.ok&&data.accepted){$('sendTextDraftStatus').textContent='Gateway accepted the message. Delivery depends on your phone connection.';}
+      else $('sendTextDraftStatus').textContent=data.error||'Could not send text';
+    }catch(e){$('sendTextDraftStatus').textContent=e.message||'Could not confirm send. Check your gateway before retrying.';}
+    finally{textSending=false;$('sendTextSubmit').disabled=false;$('sendTextClose').disabled=false;$('sendTextPhone').disabled=false;$('sendTextMessage').disabled=false;}
+  });
 
   load(); checkHash(); ivmCloudInit();
 })();
