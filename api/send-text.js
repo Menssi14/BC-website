@@ -40,6 +40,23 @@ async function accessToken(){
  }finally{await remove(lockPath);}
 }
 function normalizePhone(value){let n=String(value||'').replace(/[^0-9+]/g,'');if(/^\d{10}$/.test(n))n='+1'+n;else if(/^1\d{10}$/.test(n))n='+'+n;return /^\+[1-9]\d{6,14}$/.test(n)?n:null;}
+// Only expose the gateway's explanation, never echoed request credentials.
+async function gatewayError(response){
+ let body;try{body=await response.json();}catch{return '';}
+ const parts=[];
+ function collect(value,depth=0){
+  if(depth>3||parts.length>=8)return;
+  if(typeof value==='string')parts.push(value);
+  else if(Array.isArray(value))value.slice(0,8).forEach(x=>collect(x,depth+1));
+  else if(value&&typeof value==='object'){
+   for(const key of ['message','error','details','errors'])if(value[key]!==undefined)collect(value[key],depth+1);
+  }
+ }
+ collect(body);
+ let detail=[...new Set(parts)].join('; ');
+ for(const secret of [BOOT_REFRESH,UI_KEY,STORE_KEY])if(secret)detail=detail.split(secret).join('[redacted]');
+ return detail.replace(/Bearer\s+[^\s,;]+/gi,'Bearer [redacted]').replace(/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[redacted]').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,500);
+}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Use POST'});}
@@ -48,16 +65,24 @@ export default async function handler(req,res){
  let body;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return res.status(400).json({error:'Invalid request'});}
  const phone=normalizePhone(body?.phone),message=String(body?.message||'').trim(),id=String(body?.id||'');
  if(!phone||!message||message.length>1600||!/^[-a-zA-Z0-9]{16,80}$/.test(id))return res.status(400).json({error:'Enter a valid phone number and a message up to 1,600 characters'});
+ // Keep the gateway ID within its 36-character limit, with stable retry identity.
+ const gatewayId=createHash('sha256').update('broch-sms:'+id).digest('hex').slice(0,32);
  const fingerprint=createHash('sha256').update(phone+'\n'+message).digest('hex'),path=ROOT+'/requests/'+id+'.json';let claimed=false;
  try{
   const claim=await store(path,'POST',{fingerprint,state:'pending',at:Date.now()},false);
   if(claim?.conflict){const old=await store(path);if(old?.fingerprint===fingerprint&&old.state==='accepted')return res.status(200).json({accepted:true,id:old.id,repeated:true});return res.status(409).json({uncertain:true,error:'This send was already attempted. Check your gateway or phone before trying again.'});}
   if(!claim?.ok)throw new Error('Could not record SMS request');claimed=true;
   let token;try{token=await accessToken();}catch(e){await remove(path);claimed=false;throw e;}
-  const r=await fetch(API+'/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id:'broch-'+id,textMessage:{text:message},phoneNumbers:[phone],ttl:3600}),signal:AbortSignal.timeout(18000)});
-  if(!r.ok){if(r.status===409)return res.status(409).json({uncertain:true,error:'Gateway already has this message. Check your phone before sending again.'});if(r.status>=500)throw new Error('Gateway response uncertain');await remove(path);claimed=false;return res.status(r.status===401||r.status===403?502:400).json({error:r.status===401||r.status===403?'Gateway authorization failed. Reconnect SMS.':'Gateway rejected the message ('+r.status+'). Check your phone connection and recipient.'});}
+  const r=await fetch(API+'/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id:gatewayId,textMessage:{text:message},phoneNumbers:[phone],ttl:3600}),signal:AbortSignal.timeout(18000)});
+  if(!r.ok){
+   if(r.status===409)return res.status(409).json({uncertain:true,error:'Gateway already has this message. Check your phone before sending again.'});
+   if(r.status>=500)throw new Error('Gateway response uncertain');
+   const detail=await gatewayError(r);
+   await remove(path);claimed=false;
+   return res.status(r.status===401||r.status===403?502:400).json({gatewayStatus:r.status,error:r.status===401||r.status===403?'Gateway authorization failed. Reconnect SMS.':'Gateway rejected the message ('+r.status+').'+(detail?' '+detail:' No error details were returned.')});
+  }
   let result;try{result=await r.json();}catch{throw new Error('Gateway response uncertain');}
-  const messageId=String(result.id||'broch-'+id);await store(path,'POST',{fingerprint,state:'accepted',id:messageId,at:Date.now()},true);
+  const messageId=String(result.id||gatewayId);await store(path,'POST',{fingerprint,state:'accepted',id:messageId,at:Date.now()},true);
   return res.status(200).json({accepted:true,id:messageId});
  }catch(e){return res.status(claimed?502:503).json({uncertain:claimed,error:claimed?'Could not confirm the send. Check your gateway or phone before retrying.':String(e.message||'SMS connection unavailable')});}
 }
