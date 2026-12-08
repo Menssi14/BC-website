@@ -1436,7 +1436,7 @@
       </div>
 <section class="office-category" aria-labelledby="sales-category-0"><h2 id="sales-category-0">Customers</h2><div class="office-tools"><button class="edit-opt" id="contactsOpen" type="button">
             <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4"/><circle cx="12.5" cy="9" r="2"/><path d="M9 17v-1a3.5 3.5 0 0 1 7 0v1"/></svg></span>
-            <span class="eo-t">Contact List</span>
+            <span class="eo-t">Customers</span>
           </button><button class="edit-opt" id="linkEmail" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
         <span class="eo-t">Send Email</span>
@@ -1792,7 +1792,7 @@
 
 <div class="overlay" id="contactsOverlay">
   <div class="hist-box contacts-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="contactsTitle">
-    <div class="hist-head"><span class="hist-title" id="contactsTitle">Contact List</span><button class="icon-btn" id="contactsClose" type="button" aria-label="Close contact list">&times;</button></div>
+    <div class="hist-head"><span class="hist-title" id="contactsTitle">Customers</span><button class="icon-btn" id="contactsClose" type="button" aria-label="Close contact list">&times;</button></div>
     <div class="contacts-toolbar"><input id="contactsSearch" class="email-to" type="search" placeholder="Search name, phone or email" aria-label="Search contacts"><button id="contactsRefresh" type="button">Refresh</button></div>
     <div class="contacts-meta"><span id="contactsCount"></span><span id="contactsStatus" role="status" aria-live="polite"></span></div>
     <div class="contacts-body" id="contactsList"></div>
@@ -1985,7 +1985,7 @@
     <div class="m-pad">
       <input class="m-title" id="mTitle" placeholder="Title" style="display:none">
       <div class="cust-block" id="custBlock">
-        <input class="cust-name" id="mCustName" placeholder="Customer name (optional)" autocomplete="off">
+        <input class="cust-name" id="mCustName" placeholder="Order title" autocomplete="off">
         <div class="cust-extra" id="custExtra" style="display:none">
           <input class="cust-sub" id="mCustPhone" placeholder="Phone (optional)" inputmode="tel" autocomplete="off">
           <input class="cust-sub" id="mCustEmail" placeholder="Email (optional)" inputmode="email" autocomplete="off">
@@ -2322,7 +2322,7 @@
   function draftHasContent(o){
     if(!o)return false;
     return !!(
-      (o.title||'').trim()||(o.custName||'').trim()||(o.custPhone||'').trim()||
+      o.customerId||(o.title||'').trim()||(o.custName||'').trim()||(o.custPhone||'').trim()||
       (o.custEmail||'').trim()||(o.contact||'').trim()||(o.body||'').trim()||
       (o.balanceDue||'').trim()||(o.due||'')||(o.payStatus||'')||
       (o.images&&o.images.length)||(o.items&&o.items.length)||draftHasBuilder()
@@ -2858,7 +2858,7 @@
     return parts.join(' \u00b7 ');
   }
   function autoTitle(o){
-    if(o.type==='NOTE') return o.title||'';
+    if(o.type==='NOTE'||o.titleSeparated) return o.title||'';
     if(o.custName&&o.custName.trim()) return o.custName.trim();
     var its=(o.items||[]).filter(itemHas);
     if(its.length){ var t=titleText(its[0]); if(t) return t; }
@@ -3317,6 +3317,7 @@
     delete o.sizes; delete o.names; delete o.color; delete o.amount; delete o.varOrder;
     if(o.body===undefined)o.body=''; if(o.duePreset===undefined)o.duePreset=''; if(o.due===undefined)o.due='';
     if(o.urgency===undefined)o.urgency=o.status==='urgent'?'asap':'fcfs';
+    if(!o.titleSeparated){o.title=o.type==='NOTE'?(o.title||''):(o.custName||o.title||'');o.titleSeparated=true;}
     if(o.contact===undefined)o.contact=''; if(o.custName===undefined)o.custName=(o.type!=='NOTE'?(o.title||''):''); if(o.custPhone===undefined)o.custPhone=o.contact||''; if(o.custEmail===undefined)o.custEmail=''; if(o.designReady===undefined)o.designReady=false;
     if(o.urgency==='fcfs')o.urgency='priority';
     if(o.stage===undefined){ o.stage=o.designReady?'Design Ready':'New'; }
@@ -3352,7 +3353,7 @@
     if(!o) return false;
     if((o.images||[]).length) return false;
     if((o.items||[]).some(itemHas)) return false;
-    var txt=['title','custName','custPhone','custEmail','contact','body','customer','phone','notes','details'];
+    var txt=['customerId','title','custName','custPhone','custEmail','contact','body','customer','phone','notes','details'];
     for(var i=0;i<txt.length;i++){ var v=o[txt[i]]; if(v!=null && String(v).trim()) return false; }
     if(o.due && String(o.due).trim()) return false;
     if(o.payStatus==='deposit' || o.payStatus==='paid') return false;
@@ -3556,7 +3557,7 @@
       var _in=(_n?'<span class="h3-n" title="'+_n+(_n===1?' item':' items')+'">'+_n+'</span>':'')+'<span class="h3-t">'+esc(_t)+'</span>';
       h+= o.isQuote ? ('<h3 class="has-n'+_nn+'">'+_in+'</h3>') : ('<h3 class="tinted has-n'+_nn+'" style="background:'+u.color+'" title="'+u.label+'">'+_in+'</h3>'); }
     h+=placeBlockHTML(o);
-    var _ph=(o.custPhone||o.contact||''); var contactH=''; if(_ph) contactH='<a class="contact" href="tel:'+esc(_ph).replace(/[^0-9+]/g,'')+'" data-stop="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.8 19.8 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg>'+esc(o.contact)+'</a>';
+    var _ph=cxOrderPerson(o).phone; var contactH=''; if(_ph) contactH='<a class="contact" href="tel:'+esc(_ph).replace(/[^0-9+]/g,'')+'" data-stop="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.8 19.8 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg>'+esc(_ph)+'</a>';
     var itemsH='', notesH='';
     if(o.type==='NOTE'){ if(o.body) notesH='<div class="ctext">'+esc(o.body)+'</div>'; }
     else { itemsH=cardItemsHTML(o); if(o.body) notesH='<div class="ctext cnotes">'+esc(o.body)+'</div>'; }
@@ -3741,7 +3742,7 @@
   chooser.querySelectorAll('button[data-type]').forEach(function(b){ b.addEventListener('click',function(){ chooser.classList.remove('show'); openEditorNew(b.getAttribute('data-type')); }); });
 
   // the blank order every new order starts from (editor and phone screen alike)
-  function newOrderObject(type){ return { id:uid(),type:type,title:'',custName:'',custPhone:'',custEmail:'',contact:'',body:'',urgency:'norush',designReady:false,stage:'New',payStatus:'',balanceDue:'',items:[],images:[],due:'',duePreset:'',trashed:false,trashedAt:null,source:'manual',createdAt:Date.now(),updatedAt:Date.now(),isNew:true,drafting:true }; }
+  function newOrderObject(type){ return { id:uid(),type:type,title:'',titleSeparated:true,customerId:'',custName:'',custPhone:'',custEmail:'',contact:'',body:'',urgency:'norush',designReady:false,stage:'New',payStatus:'',balanceDue:'',items:[],images:[],due:'',duePreset:'',trashed:false,trashedAt:null,source:'manual',createdAt:Date.now(),updatedAt:Date.now(),isNew:true,drafting:true }; }
   function openEditorNew(type){
     editing=newOrderObject(type);
     builder={size:'',color:'',surface:'',material:'',placement:'',qty:1};
@@ -3804,7 +3805,7 @@
     var e=editing||{};
     if(key==='items') return (e.items||[]).some(itemHas)||itemHas(wzItem());
     if(wz.type==='NOTE') return !!((e.title||'').trim()||(e.body||'').trim());
-    return !!((e.custName||'').trim()||(e.custPhone||'').trim()||(e.custEmail||'').trim()||e.payStatus||e.due||(e.images||[]).length||(e.body||'').trim());
+    return !!(e.customerId||(e.title||'').trim()||(e.custName||'').trim()||(e.custPhone||'').trim()||(e.custEmail||'').trim()||e.payStatus||e.due||(e.images||[]).length||(e.body||'').trim());
   }
 
 
@@ -3857,13 +3858,14 @@
       f.appendChild(wzEl('span','k',label)); f.appendChild(wzEl('span','v',value));
       b.appendChild(f);
     }
-    fact('Customer', o.custName||(o.type==='NOTE'?o.title:'')||'\u2014');
+    fact('Customer',cxLabel(cxForOrder(o)));
+    var customerAction=wzEl('button','cx-button','Choose / view customer');customerAction.type='button';customerAction.onclick=function(){cxOpen(o.customerId,function(p){cxAttachOrder(o,p);openView(o);});};b.appendChild(customerAction);
     if(o.custPhone||o.contact){
       var f=wzEl('div','vw-fact'); f.appendChild(wzEl('span','k','Phone'));
       var tel=document.createElement('a'); tel.className='v tel'; tel.href='tel:'+String(o.custPhone||o.contact).replace(/[^0-9+]/g,'');
       tel.textContent=(o.custPhone||o.contact); f.appendChild(tel); b.appendChild(f);
     }
-    if(o.custEmail) fact('Email', o.custEmail);
+    if(o.custEmail) fact('Email', cxOrderPerson(o).email);
     fact('Kind', o.type==='NOTE'?'Note':o.type);
     fact('Stage', o.stage||'New');
     var di=dueInfo(o); if(di) fact('Due', di.txt, di.over?'warn':'');
@@ -4173,24 +4175,10 @@
         });
         p.appendChild(wzRow('Note Title', ti)); p.appendChild(cap);
       } else {
-        var n=wzEl('input','wz-in'); n.placeholder=wz.edit?'Title':'Two words, like "Quality Home"'; n.autocapitalize='words'; n.autocomplete='off'; n.value=editing.custName||'';
-        var cap2=wzEl('div','wz-cap');
-        n.addEventListener('input',function(){
-          var tried=n.value, was=editing.custName||'';
-          editing.custName=capTitle(n,was,'Two words max');
-          if(n.value!==tried&&wordCount(tried)>MAX_TITLE_WORDS){ cap2.textContent='Two words max \u2014 put the details in the notes below.'; cap2.classList.add('show'); }
-          livePersist(); wzFoot();
-        });
-        p.appendChild(wzRow(wz.edit?'Title':'Customer', n)); p.appendChild(cap2);
-
-        var two=wzEl('div','wz-two');
-        var ph=wzEl('input','wz-in'); ph.type='tel'; ph.inputMode='tel'; ph.autocomplete='tel'; ph.placeholder='Phone'; ph.value=editing.custPhone||'';
-        ph.addEventListener('input',function(){ editing.custPhone=ph.value; editing.contact=ph.value; livePersist(); wzFoot(); });
-        var em=wzEl('input','wz-in'); em.type='email'; em.inputMode='email'; em.autocomplete='email'; em.placeholder='Email'; em.value=editing.custEmail||'';
-        em.addEventListener('input',function(){ editing.custEmail=em.value; livePersist(); wzFoot(); });
-        two.appendChild(wzRow('Phone', ph)); two.appendChild(wzRow('Email', em));
-        p.appendChild(two);
-
+        var n=wzEl('input','wz-in');n.placeholder='For example: Benito’s shirts';n.value=editing.title||'';n.maxLength=160;
+        n.addEventListener('input',function(){editing.title=n.value;editing.custName=n.value;editing.titleSeparated=true;livePersist();wzFoot();});
+        p.appendChild(wzRow('Order title',n));
+        p.appendChild(cxPicker(editing,function(person){cxAttachOrder(editing,person);}));
         var money=wzEl('div','wz-two');
         var bal=wzEl('input','wz-in'); bal.inputMode='decimal'; bal.placeholder='0.00'; bal.value=editing.balanceDue||'';
         bal.addEventListener('input',function(){ editing.balanceDue=bal.value.replace(/[^0-9.]/g,''); if(bal.value!==editing.balanceDue)bal.value=editing.balanceDue; livePersist(); });
@@ -4402,7 +4390,7 @@
     $('mTitle').style.display=isNote?'block':'none';
     $('custBlock').style.display=isNote?'none':'block';
     $('mTitle').value=o.title||'';
-    if($('mCustName'))$('mCustName').value=o.custName||'';
+    if($('mCustName'))$('mCustName').value=o.title||o.custName||'';
     if($('mCustPhone'))$('mCustPhone').value=o.custPhone||'';
     if($('mCustEmail'))$('mCustEmail').value=o.custEmail||'';
     // reveal phone/email only if a name exists
@@ -4816,7 +4804,7 @@
     editing.title=capTitle(e.target,editing.title||'','Two words max — put the details in the note below.');
     livePersist(); });
   if($('mCustName'))$('mCustName').addEventListener('input',function(e){ if(!editing)return;
-    editing.custName=capTitle(e.target,editing.custName||'','Two words max — put the details in Notes below.');
+    editing.title=e.target.value.slice(0,160);editing.custName=editing.title;editing.titleSeparated=true;
     var has=!!e.target.value.trim(); $('custExtra').style.display=has?'flex':'none'; livePersist(); });
   if($('mCustPhone'))$('mCustPhone').addEventListener('input',function(e){ if(!editing)return; editing.custPhone=e.target.value; editing.contact=e.target.value; livePersist(); });
   if($('mCustEmail'))$('mCustEmail').addEventListener('input',function(e){ if(!editing)return; editing.custEmail=e.target.value; livePersist(); });
@@ -5136,7 +5124,7 @@
     var row=document.createElement('div');row.className='dc-item';
     var info=document.createElement('div');info.className='dc-info';
     var name=document.createElement('div');name.className='dc-name';
-    name.textContent=o.custName||o.title||autoTitle(o)||'Untitled order';
+    name.textContent=autoTitle(o)||'Untitled order';
     var meta=document.createElement('div');meta.className='dc-meta';
     meta.textContent=[o.type||'Order',o.stage||'New',o.due].filter(Boolean).join(' · ');
     info.appendChild(name);info.appendChild(meta);
@@ -5677,8 +5665,8 @@
     box.querySelectorAll('.pk').forEach(function(btn){
       btn.addEventListener('click',function(){
         var o=cands[+btn.getAttribute('data-i')], a=parseShipTo(o.body)||{};
-        if(o.custName) $('lbName').value=o.custName;
-        if(o.custPhone) $('lbPhone').value=o.custPhone;
+        if(cxForOrder(o)) $('lbName').value=cxLabel(cxForOrder(o));
+        if(cxOrderPerson(o).phone) $('lbPhone').value=cxOrderPerson(o).phone;
         $('lbStreet').value=a.street||''; $('lbCity').value=a.city||'';
         $('lbState').value=a.state||'';   $('lbZip').value=a.zip||'';
         toast('Address filled — check it, then add the weight');
@@ -5789,9 +5777,9 @@
   // ── Customer emails: pick "order ready" or "payment received" ──
   var _emailOrderId=null;
   function sendReadyEmail(id){        // envelope on a regular order card — prefills the address
-    var o=getOrder(id); if(!o||!o.custEmail) return;
+    var o=getOrder(id);if(!o||!cxOrderPerson(o).email)return;
     _emailOrderId=id;
-    $('emailTo').value=o.custEmail;
+    $('emailTo').value=cxOrderPerson(o).email;
     $('emailSubject').value=''; $('emailHeading').value=''; $('emailMessage').value='';
     $('emailOverlay').classList.add('show');
   }
@@ -5803,7 +5791,7 @@
     toast('Sending…');
     fetch('/api/notify',{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ email:to, name:(o&&o.custEmail===to?(o.custName||''):''), kind:kind })
+      body:JSON.stringify({ email:to, name:cxRecipientName(to), kind:kind })
     }).then(function(r){ return r.json(); }).then(function(d){
       if(d && d.ok){
         if(o && o.custEmail===to){                    // stamp only if it went to that order's customer
@@ -5811,7 +5799,7 @@
           o.updatedAt=Date.now(); render(); persist();
         }
         var LBL={ready:'Ready',paid:'Payment-received',pending:'Payment-pending',delivery:'Out-for-delivery'};
-        toast((LBL[kind]||'Email')+' email sent to '+to);
+        cxRecordMessage('email',to);toast((LBL[kind]||'Email')+' email sent to '+to);
       } else toast((d&&d.error)||'Could not send');
     }).catch(function(){ toast('Could not send — check your connection'); });
   }
@@ -5825,9 +5813,9 @@
     toast('Sending…');
     fetch('/api/notify',{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ email:to, name:(o&&o.custEmail===to?(o.custName||''):''), kind:'custom', subject:subject, heading:heading, message:message })
+      body:JSON.stringify({ email:to, name:cxRecipientName(to), kind:'custom', subject:subject, heading:heading, message:message })
     }).then(function(r){ return r.json(); }).then(function(d){
-      if(d && d.ok){ toast('Email sent to '+to); $('emailSubject').value=''; $('emailHeading').value=''; $('emailMessage').value=''; }
+      if(d && d.ok){cxRecordMessage('email',to); toast('Email sent to '+to); $('emailSubject').value=''; $('emailHeading').value=''; $('emailMessage').value=''; }
       else toast((d&&d.error)||'Could not send');
     }).catch(function(){ toast('Could not send — check your connection'); });
   }
@@ -6221,11 +6209,11 @@
   }
   function ivmSaveSoon(){
     clearTimeout(_ivmSaveT);
-    _ivmSaveT=setTimeout(function(){ if(ivm){ ivm.updatedAt=Date.now(); ivmLS(IVM_DRAFT,ivm); ivmCloudQueue(false); } },250);
+    _ivmSaveT=setTimeout(function(){ if(ivm){var person=cxForInvoice(ivm);if(person)ivm.customerId=person.id; ivm.updatedAt=Date.now(); ivmLS(IVM_DRAFT,ivm); ivmCloudQueue(false); } },250);
   }
   function ivmKeep(){
     if(!ivm||!ivmHasContent(ivm)) return;
-    var stamp=Date.now(); ivm.updatedAt=stamp;
+    var stamp=Date.now(); ivm.updatedAt=stamp;var person=cxForInvoice(ivm);if(person)ivm.customerId=person.id;
     contactCapture({name:ivm.cust.name,company:ivm.cust.company,phone:ivm.cust.phone,email:ivm.cust.email,at:stamp});
     var list=ivmMergeLists(ivmLocalRecent(),[ivmEntry(ivm,stamp)]);
     ivmLS(IVM_RECENT,list.slice(0,25));
@@ -6247,10 +6235,9 @@
     return h;
   }
   function ivmRecentHTML(){
-    var r=ivmRecent();
-    var h='<option value="">'+(r.length?'Cloud invoices…':(_ivmCloudReady?'No invoices yet':'Loading invoices…'))+'</option>';
-    r.forEach(function(x){ h+='<option value="'+esc(x.no)+'">'+esc(x.no+(x.name?' · '+x.name:'')+' · '+ivmMoney(x.total||0))+'</option>'; });
-    return h;
+    var groups={},list=ivmRecent();list.forEach(function(r){var p=cxForInvoice(r.data),key=p?p.id:'unassigned';if(!groups[key])groups[key]={name:p?cxLabel(p):'Not linked to a customer',rows:[]};groups[key].rows.push(r);});
+    var h='<option value="">'+(list.length?'Open an invoice by customer…':'No saved invoices yet')+'</option>';
+    Object.keys(groups).sort(function(a,b){return groups[a].name.localeCompare(groups[b].name);}).forEach(function(k){var g=groups[k];h+='<optgroup label="'+esc(g.name)+'">';g.rows.forEach(function(r){h+='<option value="'+esc(r.no)+'">'+esc(r.no+' · '+ivmMoney(r.total||0))+'</option>';});h+='</optgroup>';});return h;
   }
 
   // An order's shirts become invoice lines: one line per garment + color + fabric +
@@ -6277,6 +6264,7 @@
   var IVM_FIELDS=[['ivmName','cust','name'],['ivmCompany','cust','company'],['ivmPhone','cust','phone'],['ivmEmail','cust','email'],['ivmAddr','cust','addr'],
                   ['ivmNo',null,'no'],['ivmDate',null,'date'],['ivmTerms',null,'terms'],['ivmDiscount',null,'discount'],['ivmPaid',null,'paid'],['ivmNotes',null,'notes']];
   function ivmFill(){
+    var customerSlot=$('cxInvoicePicker');if(customerSlot){customerSlot.replaceChildren(cxPicker(ivm,cxInvoiceChoose,{invoice:true}));}
     IVM_FIELDS.forEach(function(f){ var o=f[1]?ivm[f[1]]:ivm; $(f[0]).value=o[f[2]]||''; });
     if(!$('ivmTerms').value) $('ivmTerms').value='receipt';
     $('ivmTax').checked=!!ivm.tax;
@@ -6652,9 +6640,9 @@
     var o=getOrder(id); if(!o) return;
     var items=ivmFromOrder(o);
     if(items.length&&ivm.items.some(ivmItemHas)&&!confirm('Replace the items on this invoice with the ones from that order?')) return;
-    var sameName=((o.custName||'').trim().toLowerCase()===(ivm.cust.name||'').trim().toLowerCase());
-    ivm.cust.name=o.custName||''; ivm.cust.phone=o.custPhone||''; ivm.cust.email=o.custEmail||'';
-    if(!sameName){ ivm.cust.company=''; ivm.cust.addr=''; }
+    var person=cxForOrder(o),snapshot=cxOrderPerson(o);
+    ivm.customerId=person?person.id:'';ivm.customerUnlinked=!person;cxLink('invoice',ivm.no,ivm.customerId);
+    ivm.cust={name:snapshot.name,company:snapshot.company,phone:snapshot.phone,email:snapshot.email,addr:snapshot.addr};
     var a=parseShipTo(o.body);
     if(a&&(a.street||a.city)) ivm.cust.addr=[a.street,a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     if(items.length) ivm.items=items;
@@ -6739,163 +6727,6 @@
   $('ivmClose').addEventListener('click',ivmHide);
   $('invoiceOverlay').addEventListener('click',function(e){ if(e.target===$('invoiceOverlay')) ivmHide(); });
 
-  // Customer contacts are retained separately from orders and invoices.
-  // Immutable observation files avoid one device overwriting another's contacts.
-  var CONTACT_DIR='_office/contact-observations-v1',CONTACT_LOCAL='bc-customer-contacts-v1';
-  var contactRecords={},contactPending={},contactJob=null,contactTimer=null,contactSeen={},contactCollectJobs=Promise.resolve(),contactStatus='Loading contacts…';
-  function contactText(v,max){ return String(v==null?'':v).trim().replace(/\s+/g,' ').slice(0,max||200); }
-  function contactName(v){ return contactText(v).normalize('NFKC').toLocaleLowerCase(); }
-  function contactPhone(v){ var p=String(v||'').replace(/\D/g,''); if(p.length===11&&p[0]==='1')p=p.slice(1);return p.length>=7&&p.length<=15?p:''; }
-  function contactEmail(v){ var e=contactText(v,254).toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''; }
-  function contactClean(r){
-    r=r||{};var n=contactText(r.name),company=contactText(r.company),p=contactPhone(r.phone),e=contactEmail(r.email);
-    if(!n&&!company&&!p&&!e)return null;
-    return {name:n,company:company,phone:p?contactText(r.phone,60):'',email:e,at:Math.max(0,Math.min(Number(r.at)||0,Date.now()))};
-  }
-  function contactCache(){
-    try{localStorage.setItem(CONTACT_LOCAL,JSON.stringify({records:contactRecords,pending:contactPending}));return true;}
-    catch(_){contactStatus='Device backup unavailable — keep Office open until cloud save finishes';return false;}
-  }
-  try{var contactSaved=JSON.parse(localStorage.getItem(CONTACT_LOCAL)||'null');
-    if(contactSaved){Object.keys(contactSaved.records||{}).forEach(function(k){if(/^[a-f0-9]{64}$/.test(k)){var r=contactClean(contactSaved.records[k]);if(r)contactRecords[k]=r;}});
-    Object.keys(contactSaved.pending||{}).forEach(function(k){if(contactRecords[k])contactPending[k]=contactRecords[k];});}
-  }catch(_){}
-  function contactCapture(raw){
-    var r=contactClean(raw);if(!r)return Promise.resolve();
-    var identity=[contactName(r.name),contactPhone(r.phone),r.email];
-    if(r.company)identity.push(contactName(r.company));
-    var text=JSON.stringify(identity);
-    if(contactSeen[text])return Promise.resolve();contactSeen[text]=true;
-    var work=async function(){
-      var hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
-      var key=Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-      if(!contactRecords[key]){contactRecords[key]=r;contactPending[key]=r;contactCache();contactPaint();contactQueue();}
-    };
-    contactCollectJobs=contactCollectJobs.then(work).catch(function(){delete contactSeen[text];contactStatus='Could not collect contacts — reopen Contact List to retry';contactPaint();});
-    return contactCollectJobs;
-  }
-  function contactsObserveOrders(orders){
-    (orders||[]).forEach(function(o){
-      if(!o||o.drafting||o.isNew)return;
-      // Never use order titles or free-form notes as customer names.
-      var customer=o.customer&&typeof o.customer==='object'?o.customer:{};
-      contactCapture({name:o.custName||customer.name||(typeof o.customer==='string'?o.customer:''),company:o.custCompany||customer.company||o.company||o.businessName,phone:o.custPhone||customer.phone||o.contact||o.phone,email:o.custEmail||customer.email||o.email,at:o.updatedAt||o.createdAt});
-    });
-  }
-  function contactsObserveInvoices(list){
-    (list||[]).forEach(function(entry){var x=entry&&entry.data;if(!x||!x.cust)return;
-      if(ivm&&x.no===ivm.no&&$('invoiceOverlay').classList.contains('show'))return;
-      contactCapture({name:x.cust.name,company:x.cust.company,phone:x.cust.phone,email:x.cust.email,at:x.updatedAt||entry.at});
-    });
-  }
-  function contactGroups(records){
-    var groups=[];
-    function vals(g,k){return g.rows.map(function(r){return k==='phone'?contactPhone(r.phone):k==='email'?contactEmail(r.email):contactName(r[k]);}).filter(Boolean);}
-    var rows=Object.keys(records).sort().map(function(k){return contactClean(records[k]);}).filter(Boolean);
-    rows.sort(function(a,b){var sa=Number(!!a.phone)+Number(!!a.email),sb=Number(!!b.phone)+Number(!!b.email);return sb-sa||(a.at||0)-(b.at||0);});
-    rows.forEach(function(r){
-      var p=contactPhone(r.phone),e=r.email,n=contactName(r.name||r.company);
-      // Shared identifiers link recorded names as aliases, even if names differ.
-      var matches=groups.filter(function(g){return !!((e&&vals(g,'email').indexOf(e)>=0)||(p&&vals(g,'phone').indexOf(p)>=0));});
-      if(!matches.length&&n){
-        var byName=groups.filter(function(g){
-          if(vals(g,'name').indexOf(n)<0&&vals(g,'company').indexOf(n)<0)return false;
-          var ps=vals(g,'phone'),es=vals(g,'email');
-          return !(p&&ps.length&&ps.indexOf(p)<0)&&!(e&&es.length&&es.indexOf(e)<0);
-        });
-        if(byName.length===1)matches=byName;
-      }
-      if(!matches.length){groups.push({rows:[r]});return;}
-      var target=matches[0];target.rows.push(r);
-      matches.slice(1).forEach(function(g){target.rows=target.rows.concat(g.rows);groups.splice(groups.indexOf(g),1);});
-    });
-    return groups.map(function(g){
-      var rows=g.rows.slice().sort(function(a,b){return (b.at||0)-(a.at||0);});
-      function unique(k){var seen=new Set(),out=[];rows.forEach(function(r){var v=r[k],key=k==='phone'?contactPhone(v):k==='email'?contactEmail(v):contactName(v);if(key&&!seen.has(key)){seen.add(key);out.push(v);}});return out;}
-      var names=unique('name'),companies=unique('company'),phones=unique('phone'),emails=unique('email');
-      var display=companies[0]||names[0]||'Unnamed customer',seen=new Set(),entries=[];
-      rows.forEach(function(r){var k=JSON.stringify([contactName(r.name),contactName(r.company),contactPhone(r.phone),r.email]);if(!seen.has(k)){seen.add(k);entries.push(r);}});
-      var aliases=[],aliasSeen=new Set([contactName(display)]);
-      names.concat(companies).forEach(function(v){var k=contactName(v);if(!aliasSeen.has(k)){aliasSeen.add(k);aliases.push(v);}});
-      var keys=phones.map(function(p){return 'p:'+contactPhone(p);}).concat(emails.map(function(e){return 'e:'+e;})).sort();
-      return {key:keys[0]||'n:'+contactName(display),name:display,names:names,companies:companies,phones:phones,emails:emails,aliases:aliases,entries:entries};
-    }).sort(function(a,b){return a.name.localeCompare(b.name);});
-  }
-  var contactPaintTimer=null;
-  function contactPaint(){
-    if(!$('contactsOverlay').classList.contains('show'))return;
-    clearTimeout(contactPaintTimer);contactPaintTimer=setTimeout(contactPaintNow,80);
-  }
-  function contactPaintNow(){
-    var list=$('contactsList');if(!list)return;
-    var openKeys=new Set();list.querySelectorAll('details.contact-record[open]').forEach(function(d){openKeys.add(d.dataset.contactKey);});
-    var groups=contactGroups(contactRecords),query=contactText($('contactsSearch').value).toLowerCase();
-    var digits=query.replace(/\D/g,'');
-    var shown=groups.filter(function(c){return !query||[c.name].concat(c.names,c.companies,c.phones,c.emails).join(' ').toLowerCase().indexOf(query)>=0||(digits.length>=3&&c.phones.some(function(p){return contactPhone(p).indexOf(digits)>=0;}));});
-    $('contactsCount').textContent=groups.length+' customer'+(groups.length===1?'':'s')+(query?' · '+shown.length+' found':'');
-    $('contactsStatus').textContent=contactStatus;list.innerHTML='';
-    if(!shown.length){var empty=document.createElement('p');empty.className='contacts-empty';empty.textContent=query?'No matching customers.':'Customers will appear here automatically from saved orders and invoices.';list.appendChild(empty);return;}
-    shown.forEach(function(c){
-      var card=document.createElement('details');card.className='contact-record';card.dataset.contactKey=c.key;card.open=openKeys.has(c.key);
-      var summary=document.createElement('summary');summary.textContent=c.name;card.appendChild(summary);
-      var profile=document.createElement('div');profile.className='contact-profile';
-      function heading(label){var h=document.createElement('h4');h.textContent=label;profile.appendChild(h);}
-      function links(label,values,prefix){heading(label);var box=document.createElement('div');box.className='contact-profile-values';if(!values.length)box.textContent='—';values.forEach(function(v){var link=document.createElement('a');link.textContent=v;link.href=prefix+(prefix==='tel:'?contactPhone(v):v);box.appendChild(link);});profile.appendChild(box);}
-      heading('Names & contact details');
-      c.entries.forEach(function(r){
-        var entry=document.createElement('div');entry.className='contact-person';
-        var name=document.createElement('strong');name.textContent=r.name||r.company||'Name not recorded';entry.appendChild(name);
-        if(r.company&&contactName(r.company)!==contactName(r.name)){var company=document.createElement('span');company.textContent=r.company;entry.appendChild(company);}
-        [['phone','tel:'],['email','mailto:']].forEach(function(pair){var value=r[pair[0]];if(!value)return;var link=document.createElement('a');link.textContent=value;link.href=pair[1]+(pair[0]==='phone'?contactPhone(value):value);entry.appendChild(link);});
-        profile.appendChild(entry);
-      });
-      links('Phone numbers',c.phones,'tel:');links('Email addresses',c.emails,'mailto:');
-      heading('Detected aliases');
-      var aliases=document.createElement('ul');aliases.className='contact-aliases';
-      if(c.aliases.length)c.aliases.forEach(function(alias){var item=document.createElement('li');item.textContent=alias;aliases.appendChild(item);});
-      else {var none=document.createElement('li');none.textContent='No other names detected';aliases.appendChild(none);}
-      profile.appendChild(aliases);
-      var note=document.createElement('p');note.className='contact-match-note';note.textContent='Names grouped by matching phone numbers or email addresses.';profile.appendChild(note);
-      card.appendChild(profile);list.appendChild(card);
-    });
-  }
-  function contactQueue(){clearTimeout(contactTimer);contactTimer=setTimeout(function(){contactSync(false);},1200);}
-  function contactSync(readRemote){
-    if(contactJob)return contactJob.then(function(){return readRemote?contactSync(true):undefined;});
-    if(!sb){contactStatus='Saved on this device — cloud unavailable';contactPaint();return Promise.resolve();}
-    contactStatus='Syncing contacts…';contactPaint();
-    var job=contactCollectJobs.then(async function(){
-      var store=sb.storage.from(BUCKET);
-      if(readRemote){
-        var files=[],offset=0;
-        while(true){var page=await store.list(CONTACT_DIR,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw new Error('Contact read failed');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
-        var wanted=files.filter(function(f){return /^[a-f0-9]{64}\.json$/.test(f.name)&&!contactRecords[f.name.slice(0,-5)];});
-        await lifeBatches(wanted,async function(f){var r=await store.download(CONTACT_DIR+'/'+f.name);if(!r||r.error||!r.data)throw new Error('Contact download failed');var value=contactClean(JSON.parse(await r.data.text()));if(value)contactRecords[f.name.slice(0,-5)]=value;});
-        // Existing immutable records are already safely retained remotely.
-        files.forEach(function(f){if(/^[a-f0-9]{64}\.json$/.test(f.name))delete contactPending[f.name.slice(0,-5)];});
-      }
-      var keys=Object.keys(contactPending);
-      await lifeBatches(keys,async function(key){var record=contactPending[key];if(!record)return;var r=await store.upload(CONTACT_DIR+'/'+key+'.json',new Blob([JSON.stringify(record)],{type:'application/json'}),{upsert:false,cacheControl:'0'});
-        if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw new Error('Contact save failed');delete contactPending[key];contactCache();});
-      contactStatus=Object.keys(contactPending).length?'More contacts waiting to sync':'Saved to cloud';contactCache();
-    }).catch(function(){contactStatus='Cloud unavailable — contacts kept on this device; tap Refresh to retry';contactCache();}).finally(function(){contactJob=null;contactPaint();});
-    contactJob=job;return job;
-  }
-  function contactsRefresh(){
-    contactsObserveInvoices(ivmRecent());
-    return ivmCloudRead().then(function(list){contactsObserveInvoices(list);return contactSync(true);}).catch(function(){return contactSync(true);});
-  }
-  $('contactsOpen').addEventListener('click',function(){ $('contactsOverlay').classList.add('show');contactPaint();contactsRefresh();$('contactsSearch').focus(); });
-  $('contactsClose').addEventListener('click',function(){ $('contactsOverlay').classList.remove('show');$('contactsOpen').focus(); });
-  $('contactsOverlay').addEventListener('click',function(e){if(e.target===this)$('contactsClose').click();});
-  $('contactsSearch').addEventListener('input',contactPaint);
-  $('contactsRefresh').addEventListener('click',function(){refresh(true);contactsRefresh();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('contactsOverlay').classList.contains('show'))$('contactsClose').click();});
-  window.addEventListener('online',function(){contactsRefresh();});
-  setInterval(function(){if(!document.hidden)contactsRefresh();},60000);
-  contactPaint();contactSync(true);
-
-
   // SMS composer and saved drafts.
   var TEXT_DRAFT_KEY='bc-customer-text-draft-v1',textSending=false,textRequestId='',textRequestFingerprint='',TEXT_SEND_KEY="e8da5309c4bbdc927f0b80443f85950b70ecfca2b60c4ba5";
   function textDraftCount(){var n=$('sendTextMessage').value.length;$('sendTextCount').textContent=n+' character'+(n===1?'':'s');}
@@ -6910,7 +6741,7 @@
     $('sendTextMessage').value=typeof d.message==='string'?d.message:'';
     textRequestId=typeof d.requestId==='string'?d.requestId:'';textRequestFingerprint=typeof d.fingerprint==='string'?d.fingerprint:'';
     $('sendTextDraftStatus').textContent='';textDraftCount();
-    $('sendTextOverlay').classList.add('show');$('sendTextPhone').focus();
+    cxRecipientLabel('text');$('sendTextOverlay').classList.add('show');$('sendTextPhone').focus();
   }
   function textDraftClose(){if(textSending)return;textDraftSave();$('sendTextOverlay').classList.remove('show');$('sendTextOpen').focus();}
   $('sendTextOpen').addEventListener('click',textDraftOpen);
@@ -6927,7 +6758,7 @@
   function historyKey(o,at){return encodeURIComponent(String(o.id))+'--'+String(Math.trunc(at))+'.json';}
   function historySnapshot(o,reason,at){
     var fields=['size','color','surface','material','placement','name'];
-    return {v:1,key:historyKey(o,at),id:historyText(o.id),orderId:historyText(o.smartId||o.id),title:historyText(autoTitle(o)),type:historyText(o.type),name:historyText(o.custName),phone:historyText(o.custPhone||o.contact),email:historyText(o.custEmail),notes:historyText(o.body),due:historyText(o.due),payment:historyText(o.payStatus),balance:historyText(o.balanceDue),createdAt:Number(o.createdAt)||at,archivedAt:at,status:reason==='done'?'Completed':'Deleted',items:(o.items||[]).filter(itemHas).map(function(it){var row={};fields.forEach(function(k){row[k]=historyText(it[k]);});return row;})};
+    return {v:1,key:historyKey(o,at),id:historyText(o.id),orderId:historyText(o.smartId||o.id),title:historyText(autoTitle(o)),type:historyText(o.type),customerId:(cxForOrder(o)||{}).id||o.customerId||'',name:historyText(cxOrderPerson(o).name||cxOrderPerson(o).company),phone:historyText(o.custPhone||o.contact),email:historyText(o.custEmail),notes:historyText(o.body),due:historyText(o.due),payment:historyText(o.payStatus),balance:historyText(o.balanceDue),createdAt:Number(o.createdAt)||at,archivedAt:at,status:reason==='done'?'Completed':'Deleted',items:(o.items||[]).filter(itemHas).map(function(it){var row={};fields.forEach(function(k){row[k]=historyText(it[k]);});return row;})};
   }
   function historyCache(){try{localStorage.setItem(HISTORY_LOCAL,JSON.stringify({records:historyRecords,pending:historyPending,ack:historyAck}));return true;}catch(_){historyStatus='History backup is full. Keep the app open and retry saving.';return false;}}
   try{var historySaved=JSON.parse(localStorage.getItem(HISTORY_LOCAL)||'null');if(historySaved){historyRecords=historySaved.records||{};historyPending=historySaved.pending||{};historyAck=historySaved.ack||{};}}catch(_){}
@@ -6992,17 +6823,205 @@
     if(!/^\+[1-9]\d{6,14}$/.test(digits)||!message){$('sendTextDraftStatus').textContent='Enter a valid phone number and a message';return;}
     if(!confirm('Send this text to '+digits+'?'))return;
     var fingerprint=digits+'\n'+message;if(fingerprint!==textRequestFingerprint||!textRequestId){textRequestId=crypto.randomUUID();textRequestFingerprint=fingerprint;}
-    textDraftSave();textSending=true;$('sendTextSubmit').disabled=true;$('sendTextClose').disabled=true;$('sendTextPhone').disabled=true;$('sendTextMessage').disabled=true;
+    textDraftSave();textSending=true;$('sendTextOverlay').querySelectorAll('.cx-recipient input,.cx-recipient button,.cx-recipient select').forEach(function(el){el.disabled=true;});$('sendTextSubmit').disabled=true;$('sendTextClose').disabled=true;$('sendTextPhone').disabled=true;$('sendTextMessage').disabled=true;
     $('sendTextDraftStatus').textContent='Sending to gateway…';
     try{
       var res=await fetch('/api/send-text',{method:'POST',headers:{'Content-Type':'application/json','X-Broch-SMS-Key':TEXT_SEND_KEY},body:JSON.stringify({phone:digits,message:message,id:textRequestId})});
       var data;try{data=await res.json();}catch(_){throw new Error('SMS API did not respond. Check that api/send-text.js was deployed.');}
-      if(res.ok&&data.accepted){$('sendTextDraftStatus').textContent='Gateway accepted the message. Delivery depends on your phone connection.';}
+      if(res.ok&&data.accepted){if(!data.repeated)cxRecordMessage('text',digits);$('sendTextDraftStatus').textContent='Text accepted by your gateway.';}
       else $('sendTextDraftStatus').textContent=data.error||'Could not send text';
     }catch(e){$('sendTextDraftStatus').textContent=e.message||'Could not confirm send. Check your gateway before retrying.';}
-    finally{textSending=false;$('sendTextSubmit').disabled=false;$('sendTextClose').disabled=false;$('sendTextPhone').disabled=false;$('sendTextMessage').disabled=false;}
+    finally{textSending=false;$('sendTextOverlay').querySelectorAll('.cx-recipient input,.cx-recipient button,.cx-recipient select').forEach(function(el){el.disabled=false;});$('sendTextSubmit').disabled=false;$('sendTextClose').disabled=false;$('sendTextPhone').disabled=false;$('sendTextMessage').disabled=false;}
   });
 
+  var CX_PAGE="office",CX_CSS=".cx-overlay[hidden]{display:none!important}.cx-overlay{position:fixed;inset:0;z-index:12000;background:#102d25a8;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px;color:#183e33;font:18px/1.45 'Teko',sans-serif}\n.cx-overlay *{box-sizing:border-box}.cx-workspace{width:min(1160px,100%);height:min(850px,94dvh);background:#f5f3eb;border:1px solid #d8ded5;border-radius:24px;box-shadow:0 24px 90px #061b2455;display:flex;flex-direction:column;overflow:hidden}.cx-head{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;background:#173f33;color:#fffdf4}.cx-head small{letter-spacing:2.4px;font-size:13px;color:#c0d2c1}.cx-head h2{font:500 32px/1.1 'Teko',sans-serif;margin:3px 0}.cx-head button{color:#fffdf4;border-color:#709184}\n.cx-toolbar{display:flex;gap:10px;padding:20px 24px 8px}.cx-toolbar input{flex:1;min-width:0}.cx-overlay input,.cx-overlay textarea,.cx-recipient input,.cx-recipient select{font:400 19px/1.4 'Teko',sans-serif;border:1px solid #cbd3ca;background:#fffefa;color:#193e33;padding:12px 14px;border-radius:12px;width:100%;outline:none}.cx-overlay input:focus,.cx-overlay textarea:focus,.cx-recipient input:focus{border-color:#326a55;box-shadow:0 0 0 3px #326a5522}.cx-button,.cx-select,.cx-work-row,.cx-person,.cx-tab,.cx-recipient button{font:500 18px/1.2 'Teko',sans-serif;color:#1b493b;background:#fffefa;border:1px solid #cbd4ca;border-radius:12px;padding:12px 17px;cursor:pointer;min-height:44px}.cx-primary{background:#1e503f;color:#fffdf4;border-color:#1e503f}.cx-quiet{background:transparent}.cx-button:hover,.cx-select:hover,.cx-work-row:hover{filter:brightness(.96)}.cx-sync{font-size:15px;color:#677367;padding:0 26px 12px}.cx-layout{display:grid;grid-template-columns:285px 1fr;min-height:0;flex:1;border-top:1px solid #d9dfd5}.cx-list{padding:18px 12px;overflow:auto;background:#ecefe6;border-right:1px solid #d5ddd1}.cx-person{display:block;text-align:left;width:100%;background:transparent;border:1px solid transparent;margin:3px 0;padding:13px 16px;border-radius:12px;font-size:21px;overflow-wrap:anywhere}.cx-person.active{background:#fffefa;border-color:#d1dbcc;box-shadow:0 2px 5px #163e3308}.cx-detail{overflow:auto;padding:30px;min-width:0;background:#fffefa}.cx-caption{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#738274}.cx-list>.cx-caption{padding:0 14px 12px}.cx-profile-top{display:flex;gap:16px;align-items:center}.cx-profile-top>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.cx-profile-top h2{font:500 32px/1.1 'Teko',sans-serif;margin:5px 0}.cx-profile-top p{margin:0;color:#627263}.cx-avatar{width:58px;height:58px;display:grid;place-items:center;background:#e5ecdd;color:#31583e;font-size:24px;border-radius:18px;flex-shrink:0}.cx-actions{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}.cx-use{width:100%;margin-top:20px}.cx-tabs{display:flex;gap:8px;border-bottom:1px solid #dbe1d5;padding-bottom:12px}.cx-tab{border:none;background:transparent;color:#768073}.cx-tab.active{background:#e9eee2;color:#234b38}.cx-info{display:grid;gap:5px;margin-top:24px}.cx-info h3{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#71806e;margin:18px 0 0}.cx-info p{margin:4px 0;white-space:pre-wrap}.cx-contact-value{color:#254f3c;font-size:23px;text-decoration:none;overflow-wrap:anywhere}.cx-empty{font-size:18px;color:#7b8479;max-width:500px}.cx-welcome{font-size:32px;line-height:1.15;margin-top:42px;max-width:320px}.cx-stats{display:flex;gap:12px;margin-top:30px}.cx-stats button{flex:1}.cx-work-row{display:block;width:100%;text-align:left;margin:14px 0;line-height:1.5}.cx-form{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cx-field{display:flex;flex-direction:column;gap:5px;min-width:0}.cx-field span{font-size:15px;color:#657260}.cx-field textarea{min-height:90px;resize:vertical}.cx-form-status,.cx-form>.cx-actions{grid-column:1/-1;margin:0}.cx-form-status{color:#9d482a}.cx-picker{padding:18px;background:#eef2e8;border:1px solid #d8e1d1;border-radius:16px;margin:10px 0 20px;display:grid;gap:8px}.cx-select{text-align:left;background:#fffefa;display:block;width:100%;font-size:22px}.cx-picker small{font:16px/1.3 'Teko',sans-serif;color:#6d7d69}.cx-picker>.cx-quiet{justify-self:end;padding:2px 8px;min-height:30px;font-size:15px;border:none}.cx-recipient{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}.cx-results,.cx-recipient>div:last-child{grid-column:1/-1}.cx-results:empty{display:none}.cx-results button{display:block;width:100%;text-align:left;margin-bottom:4px}.cx-recipient select{width:100%}\n.bnav{border-top:1px solid #d4ddd0!important;background:#f7f8f0f5!important;backdrop-filter:blur(18px);box-shadow:0 -6px 30px #163e3308}.bnav-i{border-radius:16px!important;transition:background .18s,transform .18s}.bnav-i:active{transform:scale(.96)}.bnav-i:hover{background:#e4ecdd}.cx-nav-customers .bnav-ic{font-size:22px}.cx-nav-customers .bnav-l{font-size:15px}.office-category{border:1px solid #dde3d6!important;border-radius:20px!important;background:#fffefa!important;box-shadow:0 3px 10px #224a3505;padding:20px!important}.office-category h2{color:#1d4c37!important;font-size:21px!important;margin-bottom:12px!important}.office-tools .edit-opt{border:1px solid transparent!important;border-radius:14px!important;background:#f1f4eb!important;transition:background .18s,transform .18s}.office-tools .edit-opt:hover{background:#e3ecda!important;transform:translateY(-1px)}.office-tools .eo-ico{background:#e1e9d8;border-radius:12px;color:#355c3e}.office-tools .eo-t{font-size:21px}.cx-page-heading{padding:20px 22px;background:#edf2e6;border:1px solid #dbe3d3;border-radius:18px;margin:8px 0 22px}.cx-page-heading small{font:14px 'Teko',sans-serif;letter-spacing:2px;color:#68805f}.cx-page-heading h2{font:500 34px/1.15 'Teko',sans-serif;color:#1d4b37;margin:5px 0}.cx-page-heading p{font:18px 'Teko',sans-serif;color:#63745d;margin:5px 0}\n@media(max-width:720px){.cx-overlay{padding:0}.cx-workspace{height:100dvh;max-height:100dvh;width:100%;border-radius:0;border:0}.cx-head{padding:18px 18px 14px}.cx-toolbar{padding:12px;flex-wrap:wrap}.cx-toolbar input{flex-basis:100%}.cx-toolbar button{flex:1}.cx-layout{grid-template-columns:145px 1fr}.cx-list{padding:12px 6px}.cx-person{padding:12px 9px;font-size:18px}.cx-detail{padding:20px 14px}.cx-profile-top{flex-wrap:wrap;gap:10px}.cx-profile-top h2{font-size:27px}.cx-avatar{width:42px;height:42px;border-radius:13px;font-size:19px}.cx-actions{gap:6px;margin:16px 0}.cx-actions .cx-button{flex:1;padding:10px}.cx-form{grid-template-columns:1fr}.cx-stats{flex-direction:column}.cx-caption{font-size:11px}.cx-tabs{gap:0}.cx-tab{padding:10px;font-size:17px}.cx-welcome{font-size:26px}.cx-sync{padding:0 14px 10px}.cx-overlay input,.cx-overlay textarea{font-size:19px}.cx-form .cx-actions{position:sticky;bottom:-20px;padding:12px 0;background:#fffefa}.cx-button{padding:11px 12px}.cx-info h3{font-size:12px}.cx-contact-value{font-size:20px}}\n@media(prefers-reduced-motion:reduce){.bnav-i,.office-tools .edit-opt{transition:none!important}}\n.cx-back{display:none}.cx-merge{margin-top:28px;border-top:1px solid #dde3d5;padding-top:18px}.cx-merge summary{cursor:pointer;color:#6c795f}.cx-merge select{display:block;margin:12px 0;width:100%;padding:12px;border:1px solid #ced7c7;border-radius:10px;background:#fffefa;font:18px 'Teko',sans-serif}.cx-activity{border-left:3px solid #c8d7bb;padding:8px 12px;background:#f2f5ed;border-radius:0 9px 9px 0}.cx-order-chip{font:16px 'Teko',sans-serif;color:#406c4d;background:#ecf3e6;padding:3px 9px;border-radius:7px;display:inline-block;margin-top:5px;max-width:100%;overflow-wrap:anywhere}.cx-office-launch{display:flex;gap:10px;flex-wrap:wrap;padding:0 0 22px}.cx-office-launch .cx-button{flex:1;min-width:140px}.sales-hero{border-radius:22px!important;background:#e9efdf!important;border:1px solid #d4dfc9!important}.sales-title{color:#234c37!important}.cx-office-search{margin:0 0 20px}.cx-office-search input{width:100%;padding:16px 18px;border:1px solid #ccd8c4;border-radius:15px;font:20px 'Teko',sans-serif;background:#fffefa;color:#244a36}.cx-office-results{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.cx-office-results button{min-width:160px}\n@media(max-width:720px){.cx-layout{display:block;overflow:auto}.cx-list{height:100%;border-right:0;background:#f1f4eb;padding:12px}.cx-person{font-size:22px;padding:16px;background:#fffefa;border:1px solid #dbe4d4;margin:7px 0}.cx-detail{display:none}.cx-has-detail .cx-list{display:none}.cx-has-detail .cx-detail{display:block;min-height:100%}.cx-back{display:inline-block;margin-bottom:24px;border:none;background:#edf2e5;color:#496f42}.cx-profile-top h2{font-size:34px}.cx-form{max-width:100%}.cx-contact-value{font-size:24px}.cx-actions .cx-button{min-width:calc(50% - 8px)}.cx-toolbar button{font-size:17px;white-space:nowrap}.cx-toolbar{gap:6px}.cx-workspace .cx-detail{overflow:visible}}\n.bnav{grid-template-columns:repeat(5,minmax(0,1fr))!important}.sales-app .bnav{grid-template-columns:repeat(3,minmax(0,1fr))!important}.cx-head-actions{display:flex;gap:8px}.cx-order-chip{border:1px solid #d3e0ca;cursor:pointer}.cx-order-chip:hover{background:#dfead7}\nhtml[data-theme=\"dark\"] .cx-workspace,html[data-theme=\"dark\"] .cx-detail{background:#172a23;color:#eff2e7;border-color:#3b5142}html[data-theme=\"dark\"] .cx-list{background:#10251c;border-color:#3b5142}html[data-theme=\"dark\"] .cx-person{color:#e2eada}html[data-theme=\"dark\"] .cx-person.active,html[data-theme=\"dark\"] .cx-button,html[data-theme=\"dark\"] .cx-select,html[data-theme=\"dark\"] .cx-work-row,html[data-theme=\"dark\"] .cx-overlay input,html[data-theme=\"dark\"] .cx-overlay textarea,html[data-theme=\"dark\"] .cx-recipient input,html[data-theme=\"dark\"] .cx-recipient select{background:#243c2d;color:#eef1e6;border-color:#486046}html[data-theme=\"dark\"] .cx-primary{background:#416b44;border-color:#63845c}html[data-theme=\"dark\"] .cx-picker,html[data-theme=\"dark\"] .cx-tab.active,html[data-theme=\"dark\"] .cx-activity{background:#233e2a;color:#dce7d2;border-color:#42603e}html[data-theme=\"dark\"] .cx-empty,html[data-theme=\"dark\"] .cx-caption,html[data-theme=\"dark\"] .cx-field span,html[data-theme=\"dark\"] .cx-sync,html[data-theme=\"dark\"] .cx-info h3,html[data-theme=\"dark\"] .cx-picker small{color:#b4c4a9}html[data-theme=\"dark\"] .cx-contact-value{color:#d8e7c5}html[data-theme=\"dark\"] .bnav{background:#11291eee!important;border-color:#405e42!important}html[data-theme=\"dark\"] .office-category{background:#193322!important;border-color:#425b3b!important}html[data-theme=\"dark\"] .office-category h2{color:#deebcf!important}html[data-theme=\"dark\"] .office-tools .edit-opt,html[data-theme=\"dark\"] .sales-hero{background:#243e28!important;border-color:#435d3b!important;color:#e6edda!important}html[data-theme=\"dark\"] .office-tools .eo-ico{background:#355333;color:#e1ebd2}html[data-theme=\"dark\"] .cx-form .cx-actions{background:#172a23}html[data-theme=\"dark\"] .cx-order-chip{background:#2a452d;color:#d3e5c4;border-color:#4f6b43}\n";
+  // CUSTOMER WORKSPACE V2 — shared verbatim by Orders and Office.
+  var CX_DIR='_customers/events-v2',CX_LOCAL='bc-customer-workspace-v2';
+  var cxEvents={},cxPending={},cxProfiles=Object.create(null),cxLinks=Object.create(null),cxImported=new Set(),cxBusy=null,cxTimer=null,cxStatus='Loading customers…',cxReturn=null,cxCurrent='',cxTab='overview';
+  function cxText(v){return String(v==null?'':v).trim().replace(/\s+/g,' ').slice(0,300);}
+  function cxPhone(v){var n=String(v||'').replace(/\D/g,'');if(n.length===11&&n[0]==='1')n=n.slice(1);return n.length>=7&&n.length<=15?n:'';}
+  function cxEmail(v){var e=cxText(v).toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:'';}
+  function cxUnique(a,fn){var seen=new Set();return (a||[]).map(cxText).filter(function(v){var k=(fn||function(x){return x.toLowerCase();})(v);if(!k||seen.has(k))return false;seen.add(k);return true;});}
+  function cxId(){return crypto.randomUUID();}
+  function cxLabel(p){return p?(p.company||p.name||'Name needed'):'Choose customer';}
+  function cxResolve(id){var seen=new Set();while(cxProfiles[id]&&cxProfiles[id].mergedInto&&!seen.has(id)){seen.add(id);id=cxProfiles[id].mergedInto;}return cxProfiles[id]||null;}
+  function cxList(){return Object.keys(cxProfiles).map(function(id){return cxProfiles[id];}).filter(function(p){return !p.mergedInto;}).sort(function(a,b){return cxLabel(a).localeCompare(cxLabel(b));});}
+  function cxRebuild(){
+    cxProfiles=Object.create(null);cxLinks=Object.create(null);cxImported=new Set();Object.values(cxEvents).filter(function(e){return e&&e.v===2&&typeof e.eid==='string'&&Number.isFinite(e.at)&&e.patch&&typeof e.patch==='object';}).sort(function(a,b){return a.at-b.at||a.eid.localeCompare(b.eid);}).forEach(function(e){
+      if(typeof e.patch.importKey==='string')cxImported.add(e.patch.importKey);
+      if(e&&e.v===2&&e.patch&&e.patch.link){var link=e.patch.link;if(['order','invoice'].indexOf(link.kind)>=0&&typeof link.recordId==='string'&&typeof link.customerId==='string')cxLinks[link.kind+':'+link.recordId]=link.customerId;return;}
+      if(!e||e.v!==2||!/^[-a-zA-Z0-9]{8,100}$/.test(e.customerId)||!e.patch)return;
+      var p=cxProfiles[e.customerId]||(cxProfiles[e.customerId]={id:e.customerId,name:'',company:'',phones:[],emails:[],aliases:[],billingNames:[],addr:'',notes:'',createdAt:e.at});
+      ['name','company','addr','notes','mergedInto'].forEach(function(k){if(typeof e.patch[k]==='string')p[k]=e.patch[k].slice(0,k==='notes'?3000:500);});
+      ['phones','emails','aliases','billingNames'].forEach(function(k){var norm=k==='phones'?cxPhone:k==='emails'?cxEmail:function(v){return v.toLowerCase();};if(Array.isArray(e.patch[k]))p[k]=cxUnique(p[k].concat(e.patch[k]),norm).map(k==='emails'?cxEmail:function(v){return v;});var removed=e.patch['_remove_'+k];if(Array.isArray(removed))p[k]=p[k].filter(function(v){return !removed.some(function(x){return norm(x)===norm(v);});});});
+      p.updatedAt=e.at;
+    });
+    // A simultaneous cross-device merge must never hide both customer profiles.
+    Object.keys(cxProfiles).forEach(function(start){var path=[],id=start;while(cxProfiles[id]&&cxProfiles[id].mergedInto){if(path.indexOf(id)>=0){var cycle=path.slice(path.indexOf(id)).sort(),root=cycle[0];delete cxProfiles[root].mergedInto;cycle.slice(1).forEach(function(k){cxProfiles[k].mergedInto=root;});break;}path.push(id);id=cxProfiles[id].mergedInto;}});
+  }
+  function cxCache(){try{localStorage.setItem(CX_LOCAL,JSON.stringify({events:cxEvents,pending:cxPending}));return true;}catch(_){cxStatus='Device storage full — keep this page open until cloud sync finishes';return false;}}
+  try{var cxSaved=JSON.parse(localStorage.getItem(CX_LOCAL)||'{}');cxEvents=cxSaved.events||{};cxPending=cxSaved.pending||{};}catch(_){}cxRebuild();
+  function cxWrite(id,patch,base){
+    base=base||cxResolve(id)||{phones:[],emails:[],aliases:[],billingNames:[]};var delta={};
+    Object.keys(patch).forEach(function(k){if(['phones','emails','aliases','billingNames'].indexOf(k)>=0){var norm=k==='phones'?cxPhone:k==='emails'?cxEmail:function(v){return v.toLowerCase();},before=base[k]||[],after=patch[k]||[];var added=after.filter(function(v){return !before.some(function(x){return norm(x)===norm(v);});}),removed=before.filter(function(v){return !after.some(function(x){return norm(x)===norm(v);});});if(added.length)delta[k]=added;if(removed.length)delta['_remove_'+k]=removed;}else if(patch[k]!==base[k])delta[k]=patch[k];});
+    if(!Object.keys(delta).length)return cxResolve(id);
+    var latest=Object.values(cxEvents).reduce(function(t,e){return Math.max(t,Number(e.at)||0);},0),e={v:2,eid:cxId(),customerId:id,at:Math.max(Date.now(),latest+1),patch:delta};cxEvents[e.eid]=e;cxPending[e.eid]=e;cxRebuild();cxCache();cxPaint();clearTimeout(cxTimer);cxTimer=setTimeout(function(){cxSync(false);},300);return cxResolve(id);
+  }
+  function cxMatch(phones,emails){
+    var ps=(phones||[]).map(cxPhone).filter(Boolean),es=(emails||[]).map(cxEmail).filter(Boolean);
+    return cxList().filter(function(p){return p.phones.some(function(v){return ps.indexOf(cxPhone(v))>=0;})||p.emails.some(function(v){return es.indexOf(cxEmail(v))>=0;});});
+  }
+  function cxLink(kind,recordId,customerId){if(!recordId)return;var key=kind+':'+recordId;if(cxLinks[key]===customerId)return;cxWrite(customerId||'unlinked-records',{link:{kind:kind,recordId:String(recordId),customerId:customerId||''}});}
+  function cxForOrder(o){if(!o)return null;var key='order:'+o.id;if(Object.hasOwn(cxLinks,key))return cxResolve(cxLinks[key]);if(o.customerId)return cxResolve(o.customerId);if(o.customerUnlinked)return null;var m=cxMatch([o.custPhone||o.contact||o.phone],[o.custEmail||o.email]);return m.length===1?m[0]:null;}
+  function cxForInvoice(x){if(!x)return null;var key='invoice:'+x.no;if(Object.hasOwn(cxLinks,key))return cxResolve(cxLinks[key]);if(x.customerId)return cxResolve(x.customerId);if(x.customerUnlinked)return null;var m=cxMatch([x.cust&&x.cust.phone],[x.cust&&x.cust.email]);return m.length===1?m[0]:null;}
+  function cxOrderPerson(o){var p=cxForOrder(o);return p?{name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr}:{name:'',company:'',phone:o&&o.custPhone||o&&o.contact||'',email:o&&o.custEmail||'',addr:''};}
+  function cxAttachOrder(o,p){o.customerId=p?p.id:'';o.customerUnlinked=!p;cxLink('order',o.id,o.customerId);o.customerProfile=p?{name:p.name,company:p.company}:null;o.custPhone=p?p.phones[0]||'':'';o.contact=o.custPhone;o.custEmail=p?p.emails[0]||'':'';o.updatedAt=Date.now();if(editing===o)livePersist();else persist();}
+  async function cxSync(read){
+    if(cxBusy)return cxBusy.then(function(){return read?cxSync(true):undefined;});
+    if(!sb){cxStatus='Saved on this device · cloud unavailable';cxPaint();return;}
+    cxStatus='Syncing…';cxPaint();
+    cxBusy=(async function(){var storage=sb.storage.from(BUCKET);
+      if(read){var files=[],offset=0;while(true){var page=await storage.list(CX_DIR,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw Error('Customer read failed');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
+        var wanted=files.filter(function(f){return /^[-a-zA-Z0-9]{8,100}\.json$/.test(f.name)&&!cxEvents[f.name.slice(0,-5)];});
+        for(var i=0;i<wanted.length;i+=8)await Promise.all(wanted.slice(i,i+8).map(async function(f){var r=await storage.download(CX_DIR+'/'+f.name);if(!r||r.error||!r.data)throw Error('Customer download failed');var e=JSON.parse(await r.data.text());if(e&&e.v===2&&e.eid===f.name.slice(0,-5)&&e.patch)cxEvents[e.eid]=e;}));
+        files.forEach(function(f){delete cxPending[f.name.slice(0,-5)];});cxRebuild();cxCache();
+      }
+      var keys=Object.keys(cxPending);for(var j=0;j<keys.length;j++){var key=keys[j],e=cxPending[key];var r=await storage.upload(CX_DIR+'/'+key+'.json',new Blob([JSON.stringify(e)],{type:'application/json'}),{upsert:false,cacheControl:'0'});if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw Error('Customer save failed');delete cxPending[key];cxCache();}
+      cxStatus='Saved to cloud';
+    })().catch(function(){cxStatus='Saved on this device · cloud sync pending';cxCache();}).finally(function(){cxBusy=null;cxPaint();});return cxBusy;
+  }
+  var cxImportJob=Promise.resolve();
+  function cxImport(raw,source){cxImportJob=cxImportJob.then(async function(){
+    var phone=cxPhone(raw.phone),email=cxEmail(raw.email);if(!phone&&!email)return;
+    var importText=JSON.stringify([source,phone,email,source==='invoice'?cxText(raw.name):'',source==='invoice'?cxText(raw.company):'']),importKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(importText)))).map(function(n){return n.toString(16).padStart(2,'0');}).join('');if(cxImported.has(importKey))return;
+    var matches=cxMatch([raw.phone],[raw.email]);if(matches.length>1)return;
+    var key=(phone?'p:'+phone:'e:'+email),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))).map(function(n){return n.toString(16).padStart(2,'0');}).join('');
+    var id=matches.length?matches[0].id:'import-'+hash,p=cxResolve(id),patch={};
+    // Order titles and legacy observation names are deliberately never imported as people.
+    if(!p){patch={name:'',company:'',phones:phone?[raw.phone]:[],emails:email?[email]:[],aliases:[],billingNames:source==='invoice'?cxUnique([raw.name,raw.company]):[],notes:''};}
+    else{if(phone&&!p.phones.some(function(v){return cxPhone(v)===phone;}))patch.phones=p.phones.concat([raw.phone]);if(email&&p.emails.indexOf(email)<0)patch.emails=p.emails.concat([email]);if(source==='invoice'){var billing=cxUnique((p.billingNames||[]).concat([raw.name,raw.company]));if(billing.length!==(p.billingNames||[]).length)patch.billingNames=billing;}}
+    patch.importKey=importKey;cxWrite(id,patch);
+  }).catch(function(){cxStatus='Could not import some contacts · refresh to retry';});return cxImportJob;}
+  function contactsObserveOrders(orders){(orders||[]).forEach(function(o){if(o&&!o.isNew&&!o.drafting){var linked=cxForOrder(o);if(linked&&Object.hasOwn(cxLinks,'order:'+o.id))return;cxImport({phone:o.custPhone||o.contact||o.phone,email:o.custEmail||o.email},'order').then(function(){var p=cxForOrder(o);if(p&&!Object.hasOwn(cxLinks,'order:'+o.id))cxLink('order',o.id,p.id);});}});}
+  function contactsObserveInvoices(list){(list||[]).forEach(function(r){var x=r&&r.data;if(x&&x.cust){var linked=cxForInvoice(x);if(linked&&Object.hasOwn(cxLinks,'invoice:'+x.no))return;cxImport(x.cust,'invoice').then(function(){var p=cxForInvoice(x);if(p&&!Object.hasOwn(cxLinks,'invoice:'+x.no))cxLink('invoice',x.no,p.id);});}});}
+  function contactCapture(){} // Customer selection is explicit; autosave never guesses from titles.
+  function cxEl(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+  function cxButton(label,fn,cls){var b=cxEl('button',cls||'cx-button',label);b.type='button';b.onclick=fn;return b;}
+  function cxField(label,value,type){var l=cxEl('label','cx-field'),s=cxEl('span','',label),i=cxEl(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.value=value||'';l.append(s,i);return {root:l,input:i};}
+  var cxOverlay,cxBody,cxSearch,cxListBox,cxDetail,cxSyncLabel,cxPreviousFocus=null,cxPreviousOverflow='';
+  function cxBackup(){var value={format:'broch-workspace-backup-v2',createdAt:new Date().toISOString(),customerEvents:cxEvents,customers:cxProfiles,links:cxLinks,orders:state.orders,invoices:typeof ivmRecent==='function'?ivmRecent():[],history:typeof historyRecords==='undefined'?{}:historyRecords};var blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=cxEl('a');a.href=url;a.download='broch-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);}
+  function cxMount(){
+    var style=cxEl('style');style.textContent=CX_CSS;document.head.appendChild(style);
+    cxOverlay=cxEl('div','cx-overlay');cxOverlay.hidden=true;cxOverlay.setAttribute('role','dialog');cxOverlay.setAttribute('aria-modal','true');cxOverlay.setAttribute('aria-label','Customer workspace');
+    var box=cxEl('div','cx-workspace'),head=cxEl('header','cx-head'),brand=cxEl('div');brand.append(cxEl('small','','BROCH CUSTOM'),cxEl('h2','','Customers'));
+    var headActions=cxEl('div','cx-head-actions');headActions.append(cxButton('Backup',cxBackup,'cx-button cx-quiet'),cxButton('Done',cxClose,'cx-button cx-quiet'));head.append(brand,headActions);box.append(head);
+    var toolbar=cxEl('div','cx-toolbar');cxSearch=cxEl('input');cxSearch.type='search';cxSearch.placeholder='Search customers, phone or email';cxSearch.setAttribute('aria-label',cxSearch.placeholder);cxSearch.oninput=cxPaint;
+    toolbar.append(cxSearch,cxButton('+ Customer',function(){cxEdit(null);},'cx-button cx-primary'),cxButton('Needs linking',cxUnassigned),cxButton('Refresh',function(){cxRefresh();}));box.append(toolbar);
+    cxSyncLabel=cxEl('div','cx-sync');cxSyncLabel.setAttribute('role','status');box.append(cxSyncLabel);
+    cxBody=cxEl('div','cx-layout');cxListBox=cxEl('div','cx-list');cxDetail=cxEl('section','cx-detail');cxBody.append(cxListBox,cxDetail);box.append(cxBody);cxOverlay.append(box);document.body.append(cxOverlay);
+    cxOverlay.addEventListener('click',function(e){if(e.target===cxOverlay)cxClose();});
+    document.addEventListener('keydown',function(e){if(cxOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cxClose();}else if(e.key==='Tab'){var focusable=Array.from(cxOverlay.querySelectorAll('button,input,textarea,select,a[href],summary')).filter(function(el){return !el.disabled&&!el.hidden&&el.getClientRects().length;});if(!focusable.length)return;var first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
+    window.addEventListener('storage',function(e){if(e.key===CX_LOCAL){try{var x=JSON.parse(e.newValue||'{}');Object.assign(cxEvents,x.events||{});Object.assign(cxPending,x.pending||{});cxRebuild();cxPaint();}catch(_){}}});
+  }
+  function cxCanLeave(){return cxDetail.dataset.dirty!=='true'||confirm('Discard the unsaved customer changes?');}
+  function cxOpen(id,pick){if(!cxOverlay.hidden&&!cxCanLeave())return;if(cxOverlay.hidden){cxPreviousFocus=document.activeElement;cxPreviousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxBody.classList.remove('cx-has-detail');cxReturn=pick||null;cxCurrent=id||'';cxOverlay.hidden=false;cxSearch.value='';cxPaint();cxRefresh();setTimeout(function(){cxSearch.focus();},30);}
+  function cxClose(){if(!cxCanLeave())return false;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxOverlay.hidden=true;cxReturn=null;document.body.style.overflow=cxPreviousOverflow;if(cxPreviousFocus&&cxPreviousFocus.isConnected)cxPreviousFocus.focus();return true;}
+  function cxPaint(){if(!cxOverlay||cxOverlay.hidden)return;cxSyncLabel.textContent=cxStatus;if(cxDetail.dataset.editing==='true')return;var q=cxText(cxSearch.value).toLowerCase(),digits=cxPhone(q),rows=cxList().filter(function(p){return !q||[p.name,p.company].concat(p.phones,p.emails,p.aliases).join(' ').toLowerCase().includes(q)||(digits&&p.phones.some(function(v){return cxPhone(v).includes(digits);}));});
+    cxListBox.replaceChildren();cxListBox.append(cxEl('div','cx-caption',rows.length+' customer'+(rows.length===1?'':'s')));
+    if(!rows.length)cxListBox.append(cxEl('p','cx-empty','No customers found. Create a customer to keep their details together.'));
+    rows.forEach(function(p){var b=cxButton(cxLabel(p),function(){if(!cxCanLeave())return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=p.id;cxTab='overview';cxPaint();},'cx-person'+(cxCurrent===p.id?' active':''));cxListBox.append(b);});
+    var p=cxResolve(cxCurrent);if(!p){cxDetail.replaceChildren(cxEl('div','cx-welcome','One customer. Everything together.'),cxEl('p','cx-empty','Select a customer to see contact details, orders, and invoices. Imported phone numbers without a confirmed name appear as “Name needed.” Their old order titles stay on the orders.'));return;}cxCurrent=p.id;cxShow(p);
+  }
+  function cxShow(p){cxDetail.dataset.editing='false';cxBody.classList.add('cx-has-detail');cxDetail.replaceChildren(cxButton('‹ All customers',function(){cxCurrent='';cxBody.classList.remove('cx-has-detail');cxPaint();},'cx-button cx-back'));var top=cxEl('div','cx-profile-top'),avatar=cxEl('div','cx-avatar',cxLabel(p).slice(0,2).toUpperCase()),titles=cxEl('div');titles.append(cxEl('small','cx-caption','CUSTOMER PROFILE'),cxEl('h2','',cxLabel(p)));if(p.company&&p.name)titles.append(cxEl('p','',p.name));top.append(avatar,titles,cxButton('Edit',function(){cxEdit(p);}));cxDetail.append(top);
+    if(cxReturn){cxDetail.append(cxButton('Use this customer',function(){var fn=cxReturn;cxClose();fn(p);},'cx-button cx-primary cx-use'));}
+    var actions=cxEl('div','cx-actions');actions.append(cxButton('New order',function(){cxAction('order',p);}),cxButton('New invoice',function(){cxAction('invoice',p);}),cxButton('Text',function(){cxAction('text',p);}),cxButton('Email',function(){cxAction('email',p);}));cxDetail.append(actions);
+    var tabs=cxEl('div','cx-tabs');['overview','orders','invoices'].forEach(function(k){tabs.append(cxButton(k[0].toUpperCase()+k.slice(1),function(){cxTab=k;cxShow(p);},'cx-tab'+(cxTab===k?' active':'')));});cxDetail.append(tabs);
+    if(cxTab==='overview'){
+      var panel=cxEl('div','cx-info');[['Phone numbers',p.phones,'tel:'],['Email addresses',p.emails,'mailto:']].forEach(function(x){panel.append(cxEl('h3','',x[0]));if(!x[1].length)panel.append(cxEl('p','cx-empty','Not added yet'));x[1].forEach(function(v){var a=cxEl('a','cx-contact-value',v);a.href=x[2]+(x[2]==='tel:'?cxPhone(v):v);panel.append(a);});});
+      if(p.aliases.length){panel.append(cxEl('h3','','Other names'));panel.append(cxEl('p','',p.aliases.join(' · ')));}if(p.addr){panel.append(cxEl('h3','','Address'),cxEl('p','',p.addr));}if(!p.name&&!p.company&&(p.billingNames||[]).length){panel.append(cxEl('h3','','Names on older invoices — please verify'),cxEl('p','',p.billingNames.join(' · ')),cxButton('Confirm customer name',function(){cxEdit(p);}));}else{var candidates=(p.billingNames||[]).filter(function(n){return !cxUnique([p.name,p.company].concat(p.aliases)).some(function(x){return x.toLowerCase()===n.toLowerCase();});});if(candidates.length){var detected=cxEl('details','cx-detected');detected.append(cxEl('summary','','Other names found on invoices'));candidates.forEach(function(n){detected.append(cxButton('Save alias: '+n,function(){cxWrite(p.id,{aliases:cxUnique(p.aliases.concat([n]))});}));});panel.append(detected);}}if(p.notes){panel.append(cxEl('h3','','Notes'),cxEl('p','',p.notes));}cxDetail.append(panel);
+      var orders=state.orders.filter(function(o){var c=cxForOrder(o);return c&&c.id===p.id&&!o.trashed;}),invoices=typeof ivmRecent==='function'?ivmRecent().filter(function(r){var c=cxForInvoice(r.data);return c&&c.id===p.id;}):[];
+      var stats=cxEl('div','cx-stats');stats.append(cxButton(orders.length+' active orders',function(){cxTab='orders';cxShow(p);}),cxButton(invoices.length+' invoices',function(){cxTab='invoices';cxShow(p);}));if(typeof ivmTotals==='function'){var balance=invoices.reduce(function(n,r){return n+ivmTotals(r.data).bal;},0);stats.append(cxButton(ivmMoney(balance)+' invoice balance',function(){cxTab='invoices';cxShow(p);}));}cxDetail.append(stats);
+      var activity=Object.values(cxEvents).filter(function(e){var c=cxResolve(e.customerId);return c&&c.id===p.id&&e.patch.activity;}).sort(function(a,b){return b.at-a.at;}).slice(0,12);if(activity.length){cxDetail.append(cxEl('h3','cx-caption','Recent messages'));activity.forEach(function(e){cxDetail.append(cxEl('p','cx-activity',e.patch.activity+' · '+new Date(e.at).toLocaleString()));});}
+    }else if(cxTab==='orders'){
+      var found=state.orders.filter(function(o){var c=cxForOrder(o);return c&&c.id===p.id;}).sort(function(a,b){return b.createdAt-a.createdAt;});
+      found.forEach(function(o){cxDetail.append(cxButton((autoTitle(o)||'Untitled order')+' · '+(o.trashed?'Archived':o.stage||'New'),function(){cxClose();openView(o);},'cx-work-row'));});
+      if(typeof historyRecords!=='undefined')Object.values(historyRecords||{}).filter(function(r){var c=cxForOrder({id:r.id,customerId:r.customerId,custPhone:r.phone,custEmail:r.email});return c&&c.id===p.id&&!found.some(function(o){return o.id===r.id;});}).forEach(function(r){var d=cxEl('details','cx-work-row'),s=cxEl('summary','',r.title+' · '+r.status+' · '+new Date(r.archivedAt).toLocaleDateString());d.append(s,cxEl('p','',r.notes||'No notes'));cxDetail.append(d);});
+      if(!found.length)cxDetail.append(cxEl('p','cx-empty','New orders linked to this customer will appear here.'));
+    }else{
+      var rows=typeof ivmRecent==='function'?ivmRecent().filter(function(r){var c=cxForInvoice(r.data);return c&&c.id===p.id;}):[];
+      rows.forEach(function(r){cxDetail.append(cxButton(r.no+' · '+ivmMoney(r.total||0)+' · '+(r.data.date||''),function(){cxClose();ivmOpen();ivmKeep();ivm=JSON.parse(JSON.stringify(r.data));ivm.customerId=p.id;ivmFill();ivmChanged();ivmTab('edit');},'cx-work-row'));});if(!rows.length)cxDetail.append(cxEl('p','cx-empty','Invoices linked to this customer will appear here.'));
+    }
+  }
+  function cxEdit(p,onSaved,seed){
+    if(!cxCanLeave())return;cxBody.classList.add('cx-has-detail');cxDetail.dataset.editing='true';cxDetail.dataset.dirty='false';cxDetail.replaceChildren();cxDetail.append(cxEl('h2','',p?'Edit customer':'New customer'));var form=cxEl('form','cx-form');form.addEventListener('input',function(){cxDetail.dataset.dirty='true';});
+    seed=seed||p||{};var fields={};[['name','Person name',seed.name||((seed.billingNames||[])[0])||''],['company','Business name',seed.company],['phones','Phone numbers — one per line',(seed.phones||[]).join('\n'),'textarea'],['emails','Emails — one per line',(seed.emails||[]).join('\n'),'textarea'],['aliases','Other names — one per line',(seed.aliases||[]).join('\n'),'textarea'],['addr','Address',seed.addr],['notes','Notes',seed.notes,'textarea']].forEach(function(x){var f=cxField(x[1],x[2],x[3]);fields[x[0]]=f.input;form.append(f.root);});
+    var status=cxEl('p','cx-form-status');status.setAttribute('role','alert');var actions=cxEl('div','cx-actions'),save=cxEl('button','cx-button cx-primary','Save customer');save.type='submit';actions.append(save,cxButton('Cancel',function(){if(!cxCanLeave())return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';if(p)cxCurrent=p.id;else cxBody.classList.remove('cx-has-detail');cxPaint();}));form.append(status,actions);
+    form.onsubmit=function(e){e.preventDefault();var patch={name:cxText(fields.name.value),company:cxText(fields.company.value),addr:cxText(fields.addr.value),notes:fields.notes.value.trim().slice(0,3000)};
+      if(!patch.name&&!patch.company){status.textContent='Add a person name or business name.';return;}
+      function lines(k){return fields[k].value.split(/\n|;/).map(cxText).filter(Boolean);}
+      var phones=lines('phones'),emails=lines('emails');if(phones.some(function(v){return !cxPhone(v);})||emails.some(function(v){return !cxEmail(v);})) {status.textContent='Check the phone numbers and email addresses. Use one per line.';return;}
+      patch.phones=cxUnique(phones,cxPhone);patch.emails=cxUnique(emails,cxEmail).map(cxEmail);patch.aliases=cxUnique(lines('aliases'));
+      var duplicate=cxMatch(patch.phones,patch.emails).filter(function(x){return !p||x.id!==p.id;});
+      if(duplicate.length){status.replaceChildren(cxEl('span','','That phone or email already belongs to '+duplicate.map(cxLabel).join(', ')+'. '));duplicate.forEach(function(d){status.append(cxButton('Open '+cxLabel(d),function(){cxCurrent=d.id;cxEdit(d,onSaved);}));});return;}
+      var value=cxWrite(p?p.id:cxId(),patch,p);cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=value.id;cxTab='overview';cxPaint();if(onSaved)onSaved(value);
+    };cxDetail.append(form);
+    if(p){var mergeBox=cxEl('details','cx-merge'),summary=cxEl('summary','','Merge a duplicate customer'),select=cxEl('select');select.append(cxEl('option','','Choose another profile…'));cxList().filter(function(x){return x.id!==p.id;}).forEach(function(x){var o=cxEl('option','',cxLabel(x));o.value=x.id;select.append(o);});mergeBox.append(summary,cxEl('p','cx-empty','Keep this profile and combine the other profile’s details, orders, and invoices.'),select,cxButton('Combine profiles',function(){var other=cxResolve(select.value);if(!other||other.id===p.id)return;if(!confirm('Combine '+cxLabel(other)+' into '+cxLabel(p)+'? Their orders and invoices will remain linked.'))return;var current=cxResolve(p.id);cxWrite(current.id,{phones:cxUnique(current.phones.concat(other.phones),cxPhone),emails:cxUnique(current.emails.concat(other.emails),cxEmail),aliases:cxUnique(current.aliases.concat(other.aliases,[other.name,other.company]).filter(Boolean)),billingNames:cxUnique((current.billingNames||[]).concat(other.billingNames||[])),name:current.name||other.name,company:current.company||other.company,addr:current.addr||other.addr,notes:[current.notes,other.notes].filter(Boolean).join('\n\n')});cxWrite(other.id,{mergedInto:current.id});cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=current.id;cxPaint();}));cxDetail.append(mergeBox);}
+    fields.name.focus();
+  }
+  function cxPicker(o,onPick,options){
+    options=options||{};var root=cxEl('div','cx-picker'),label=cxEl('span','cx-caption',options.label||'CUSTOMER'),b=cxButton('',function(){cxOpen(o.customerId,function(p){onPick(p);paint();});},'cx-select');
+    function paint(){var p=options.invoice?cxForInvoice(o):cxForOrder(o);b.textContent=p?cxLabel(p)+'  ›':'Choose or create a customer  ›';}
+    root.append(label,b);var note=cxEl('small','','Saved separately from the order title');if(options.invoice)note.textContent='A saved customer connects this invoice to their history.';root.append(note);
+    if(options.invoice)root.append(cxButton('Save billing details as a customer',function(){cxOpen('',cxInvoiceChoose);cxEdit(null,function(p){cxClose();cxInvoiceChoose(p);},{name:ivm.cust.name,company:ivm.cust.company,phones:ivm.cust.phone?[ivm.cust.phone]:[],emails:ivm.cust.email?[ivm.cust.email]:[],addr:ivm.cust.addr});},'cx-button'));root.append(cxButton('Unlink',function(){onPick(null);paint();},'cx-button cx-quiet'));paint();return root;
+  }
+  function cxUnassigned(){cxDetail.dataset.editing='true';cxBody.classList.add('cx-has-detail');cxDetail.replaceChildren(cxButton('‹ All customers',function(){cxDetail.dataset.editing='false';cxCurrent='';cxBody.classList.remove('cx-has-detail');cxPaint();},'cx-button cx-back'),cxEl('h2','','Needs linking'),cxEl('p','cx-empty','Older titles are preserved. Choose who placed each order or who an invoice belongs to.'));
+    state.orders.filter(function(o){return !o.trashed&&o.type!=='NOTE'&&!cxForOrder(o);}).forEach(function(o){cxDetail.append(cxButton('Order · '+(autoTitle(o)||'Untitled'),function(){cxOpen('',function(p){cxAttachOrder(o,p);render();cxOpen(p.id);});},'cx-work-row'));});
+    if(typeof ivmRecent==='function')ivmRecent().filter(function(r){return !cxForInvoice(r.data);}).forEach(function(r){cxDetail.append(cxButton('Invoice · '+r.no+' · '+(r.name||'No customer'),function(){cxOpen('',function(p){ivmOpen();ivmKeep();ivm=JSON.parse(JSON.stringify(r.data));ivm.customerId=p.id;ivm.customerUnlinked=false;cxLink('invoice',ivm.no,p.id);ivmFill();ivmChanged();ivmKeep();});},'cx-work-row'));});
+  }
+  var cxLegacyJob=null,cxLegacyDone=false;
+  async function cxImportLegacy(){
+    if(cxLegacyDone)return;if(cxLegacyJob)return cxLegacyJob;
+    cxLegacyJob=(async function(){var local;try{local=JSON.parse(localStorage.getItem('bc-customer-contacts-v1')||'{}');}catch(_){local={};}Object.values(local.records||{}).forEach(function(r){cxImport(r,'legacy');});
+      if(!sb)return;var storage=sb.storage.from(BUCKET),dir='_office/contact-observations-v1',files=[],offset=0;
+      while(true){var page=await storage.list(dir,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw Error('Legacy contact read pending');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
+      var wanted=files.filter(function(f){return /^[a-f0-9]{64}\.json$/.test(f.name);});for(var i=0;i<wanted.length;i+=8)await Promise.all(wanted.slice(i,i+8).map(async function(f){var r=await storage.download(dir+'/'+f.name);if(!r||r.error||!r.data)throw Error('Legacy contact read pending');cxImport(JSON.parse(await r.data.text()),'legacy');}));await cxImportJob;cxLegacyDone=true;
+    })().catch(function(){/* Existing contacts are retained; retry on the next refresh. */}).finally(function(){cxLegacyJob=null;});return cxLegacyJob;
+  }
+  async function cxRefresh(){await cxSync(true);await cxImportLegacy();contactsObserveOrders(state.orders);if(typeof ivmCloudRead==='function'){try{contactsObserveInvoices(await ivmCloudRead());}catch(_){}}await cxImportJob;await cxSync(false);cxPaint();}
+  function cxAction(kind,p){
+    if(!cxClose())return;if(kind==='order'){
+      if(CX_PAGE==='orders'){openWizard();wzBegin();cxAttachOrder(editing,p);wzShow(wz.i,0);}else{sessionStorage.setItem('bc-customer-action',JSON.stringify({kind:kind,id:p.id,at:Date.now()}));location.href='/orders';}
+    }else if(CX_PAGE==='orders'&&(kind==='text'||kind==='customers')){sessionStorage.setItem('bc-customer-action',JSON.stringify({kind:kind,id:p.id,at:Date.now()}));location.href='/office';}
+    else if(kind==='invoice'){ivmOpen();ivmKeep();ivm=ivmBlank();cxInvoiceChoose(p);ivmFill();ivmChanged();ivmTab('edit');}
+    else if(kind==='text'){textDraftOpen();cxRecipient('text',p);}
+    else if(kind==='email'){$('linkEmail').click();cxRecipient('email',p);}
+  }
+  function cxInvoiceChoose(p){ivm.customerId=p?p.id:'';ivm.customerUnlinked=!p;cxLink('invoice',ivm.no,ivm.customerId);if(p)ivm.cust={name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr||''};ivmFill();ivmChanged();}
+  function cxRecipient(kind,p){var search=$('cxRecipientSearch-'+kind);if(search)search.value=cxLabel(p);var values=kind==='text'?p.phones:p.emails,target=$(kind==='text'?'sendTextPhone':'emailTo'),slot=$('cxRecipient-'+kind);if(slot)slot.replaceChildren();if(!values.length){target.value='';if(slot)slot.append(cxEl('p','cx-empty','No '+(kind==='text'?'phone number':'email')+' saved. Add it in the customer profile.'));return;}target.value=values[0];if(values.length>1&&slot){var s=cxEl('select');values.forEach(function(v){var option=cxEl('option','',v);option.value=v;s.append(option);});s.setAttribute('aria-label','Choose recipient');s.onchange=function(){target.value=s.value;if(kind==='text')textDraftSave();};slot.append(s);}if(kind==='text')textDraftSave();}
+  function cxRecipientLabel(kind){var target=$(kind==='text'?'sendTextPhone':'emailTo'),search=$('cxRecipientSearch-'+kind);if(!target||!search)return;var m=cxMatch(kind==='text'?[target.value]:[],kind==='email'?[target.value]:[]);search.value=m.length===1?cxLabel(m[0]):'';}
+  function cxRecordMessage(kind,to){var matches=cxMatch(kind==='text'?[to]:[],kind==='email'?[to]:[]);if(matches.length===1)cxWrite(matches[0].id,{activity:(kind==='text'?'Text accepted by gateway':'Email sent')+' to '+to});}
+  function cxRecipientName(email){var matches=cxMatch([],[email]);return matches.length===1?matches[0].name||matches[0].company:'';}
+  function cxInit(){
+    cxMount();
+    var nav=$('bnav'),navCustomer=cxButton('',function(){cxOpen();},'bnav-i cx-nav-customers');
+    navCustomer.setAttribute('aria-label','Customers');navCustomer.innerHTML='<span class="bnav-ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v2"/></svg></span><span class="bnav-l">Customers</span>';
+    if(nav)nav.insertBefore(navCustomer,$('navLinks'));
+    if($('contactsOpen'))$('contactsOpen').addEventListener('click',function(){cxOpen();});
+    var invoiceSection=$('ivmName').parentElement,invoiceSlot=cxEl('div');invoiceSlot.id='cxInvoicePicker';invoiceSection.insertBefore(invoiceSlot,$('ivmName'));
+    ['text','email'].forEach(function(kind){var target=$(kind==='text'?'sendTextPhone':'emailTo');if(!target)return;var row=cxEl('div','cx-recipient'),search=cxEl('input');search.id='cxRecipientSearch-'+kind;search.placeholder='Find customer by name…';search.type='search';search.setAttribute('aria-label','Find customer');var results=cxEl('div','cx-results'),slot=cxEl('div');slot.id='cxRecipient-'+kind;
+      search.oninput=function(){target.value='';slot.replaceChildren();if(kind==='text')textDraftSave();results.replaceChildren();var q=cxText(search.value).toLowerCase();if(!q)return;cxList().filter(function(p){return [p.name,p.company].concat(p.aliases).join(' ').toLowerCase().includes(q);}).slice(0,8).forEach(function(p){results.append(cxButton(cxLabel(p),function(){cxRecipient(kind,p);search.value=cxLabel(p);results.replaceChildren();}));});};row.append(search,cxButton('Browse',function(){cxOpen('',function(p){search.value=cxLabel(p);cxRecipient(kind,p);});}),results,slot);target.parentNode.insertBefore(row,target);target.addEventListener('input',function(){cxRecipientLabel(kind);});
+    });
+    document.addEventListener('click',function(e){var profile=e.target.closest('[data-cx-profile]');if(profile){e.preventDefault();e.stopPropagation();cxOpen(profile.dataset.cxProfile);return;}var t=e.target.closest('[data-cx-order]');if(t){var o=getOrder(t.dataset.cxOrder);if(o)cxOpen(o.customerId,function(p){cxAttachOrder(o,p);render();});}});
+    if(CX_PAGE==='office'){
+      var hero=document.querySelector('.sales-hero');if(hero){var launch=cxEl('div','cx-office-launch');launch.append(cxButton('Customers',function(){cxOpen();},'cx-button cx-primary'),cxButton('New order',function(){location.href='/orders';}),cxButton('New invoice',function(){ivmOpen();}));hero.after(launch);var quick=cxEl('div','cx-office-search'),search=cxEl('input'),results=cxEl('div','cx-office-results');search.type='search';search.placeholder='Find a customer or tool…';search.setAttribute('aria-label',search.placeholder);search.oninput=function(){var q=cxText(search.value).toLowerCase();results.replaceChildren();document.querySelectorAll('.office-category').forEach(function(section){var matches=false;section.querySelectorAll('.edit-opt').forEach(function(button){var show=!q||button.textContent.toLowerCase().includes(q);button.hidden=!show;matches=matches||show;});section.hidden=!matches;});if(q)cxList().filter(function(p){return [p.name,p.company].concat(p.aliases,p.phones,p.emails).join(' ').toLowerCase().includes(q);}).slice(0,5).forEach(function(p){results.append(cxButton(cxLabel(p),function(){cxOpen(p.id);}));});};quick.append(search,results);launch.after(quick);}
+    }
+    cxSync(true).then(function(){contactsObserveOrders(state.orders);});
+    setTimeout(async function(){var a;try{a=JSON.parse(sessionStorage.getItem('bc-customer-action')||'null');}catch(_){}if(a&&Date.now()-a.at<300000){sessionStorage.removeItem('bc-customer-action');await cxSync(true);var p=cxResolve(a.id);if(p)cxAction(a.kind,p);}},900);
+    window.addEventListener('online',cxRefresh);setInterval(function(){if(!document.hidden)cxSync(true);},60000);
+  }
+  // END CUSTOMER WORKSPACE V2
+
+  cxInit();
   load(); checkHash(); ivmCloudInit();
 })();
 </script>
