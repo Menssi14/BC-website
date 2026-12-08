@@ -1386,7 +1386,22 @@
  .text-compose-count{font:16px/1.3 'Teko',sans-serif;color:var(--burgundy);}
  .text-compose-body .btn-wide:disabled{opacity:.5;cursor:not-allowed;}
 </style>
-<style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}.office-settings{grid-column:1/-1}</style></head>
+<style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}.office-settings{grid-column:1/-1}</style>
+<style id="contact-name-list">
+ #contactsList.contacts-body{display:flex;flex-direction:column;gap:8px;}
+ .contact-record{border:1px solid var(--line-strong);border-radius:12px;background:var(--note);color:var(--burgundy);min-width:0;flex:none;}
+ .contact-record>summary{padding:14px 16px;cursor:pointer;font:500 22px/1.3 'Teko',sans-serif;color:var(--green);overflow-wrap:anywhere;}
+ .contact-record>summary:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:12px;}
+ .contact-record[open]>summary{border-bottom:1px solid var(--line);background:rgba(31,77,62,.06);border-radius:12px 12px 0 0;}
+ .contact-profile{padding:4px 16px 16px;overflow-wrap:anywhere;}
+ .contact-profile h4{font:600 16px/1.3 'Teko',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--green);margin:16px 0 8px;}
+ .contact-person{display:grid;gap:3px;padding:10px 0;border-bottom:1px solid var(--line);font:19px/1.3 'Teko',sans-serif;}
+ .contact-person strong{font-size:21px;font-weight:600;}.contact-person span{font-size:17px;}
+ .contact-profile a{color:var(--green);text-decoration:underline;text-underline-offset:3px;display:block;overflow-wrap:anywhere;}
+ .contact-profile-values,.contact-aliases{font:19px/1.4 'Teko',sans-serif;margin:0;}.contact-aliases{padding-left:22px;}
+ .contact-match-note{font:16px/1.3 'Teko',sans-serif;margin:14px 0 0;opacity:.8;}
+</style>
+</head>
 <body class="sales-app">
 
 <!-- top bar removed; everything it held is in the bottom bar -->
@@ -6211,7 +6226,7 @@
   function ivmKeep(){
     if(!ivm||!ivmHasContent(ivm)) return;
     var stamp=Date.now(); ivm.updatedAt=stamp;
-    contactCapture({name:ivm.cust.name,phone:ivm.cust.phone,email:ivm.cust.email,at:stamp});
+    contactCapture({name:ivm.cust.name,company:ivm.cust.company,phone:ivm.cust.phone,email:ivm.cust.email,at:stamp});
     var list=ivmMergeLists(ivmLocalRecent(),[ivmEntry(ivm,stamp)]);
     ivmLS(IVM_RECENT,list.slice(0,25));
     _ivmCloud=ivmMergeLists(_ivmCloud,list); ivmCloudQueue(true,JSON.parse(JSON.stringify(ivm)));
@@ -6733,9 +6748,9 @@
   function contactPhone(v){ var p=String(v||'').replace(/\D/g,''); if(p.length===11&&p[0]==='1')p=p.slice(1);return p.length>=7&&p.length<=15?p:''; }
   function contactEmail(v){ var e=contactText(v,254).toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''; }
   function contactClean(r){
-    r=r||{};var n=contactText(r.name),p=contactPhone(r.phone),e=contactEmail(r.email);
-    if(!n&&!p&&!e)return null;
-    return {name:n,phone:p?contactText(r.phone,60):'',email:e,at:Math.max(0,Math.min(Number(r.at)||0,Date.now()))};
+    r=r||{};var n=contactText(r.name),company=contactText(r.company),p=contactPhone(r.phone),e=contactEmail(r.email);
+    if(!n&&!company&&!p&&!e)return null;
+    return {name:n,company:company,phone:p?contactText(r.phone,60):'',email:e,at:Math.max(0,Math.min(Number(r.at)||0,Date.now()))};
   }
   function contactCache(){
     try{localStorage.setItem(CONTACT_LOCAL,JSON.stringify({records:contactRecords,pending:contactPending}));return true;}
@@ -6747,7 +6762,9 @@
   }catch(_){}
   function contactCapture(raw){
     var r=contactClean(raw);if(!r)return Promise.resolve();
-    var text=JSON.stringify([contactName(r.name),contactPhone(r.phone),r.email]);
+    var identity=[contactName(r.name),contactPhone(r.phone),r.email];
+    if(r.company)identity.push(contactName(r.company));
+    var text=JSON.stringify(identity);
     if(contactSeen[text])return Promise.resolve();contactSeen[text]=true;
     var work=async function(){
       var hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
@@ -6762,35 +6779,30 @@
       if(!o||o.drafting||o.isNew)return;
       // Never use order titles or free-form notes as customer names.
       var customer=o.customer&&typeof o.customer==='object'?o.customer:{};
-      contactCapture({name:o.custName||customer.name||(typeof o.customer==='string'?o.customer:''),phone:o.custPhone||customer.phone||o.contact||o.phone,email:o.custEmail||customer.email||o.email,at:o.updatedAt||o.createdAt});
+      contactCapture({name:o.custName||customer.name||(typeof o.customer==='string'?o.customer:''),company:o.custCompany||customer.company||o.company||o.businessName,phone:o.custPhone||customer.phone||o.contact||o.phone,email:o.custEmail||customer.email||o.email,at:o.updatedAt||o.createdAt});
     });
   }
   function contactsObserveInvoices(list){
     (list||[]).forEach(function(entry){var x=entry&&entry.data;if(!x||!x.cust)return;
       if(ivm&&x.no===ivm.no&&$('invoiceOverlay').classList.contains('show'))return;
-      contactCapture({name:x.cust.name,phone:x.cust.phone,email:x.cust.email,at:x.updatedAt||entry.at});
+      contactCapture({name:x.cust.name,company:x.cust.company,phone:x.cust.phone,email:x.cust.email,at:x.updatedAt||entry.at});
     });
   }
   function contactGroups(records){
     var groups=[];
-    function vals(g,k){return g.rows.map(function(r){return k==='phone'?contactPhone(r.phone):k==='email'?r.email:contactName(r.name);}).filter(Boolean);}
-    function overlap(a,b){return a.some(function(v){return b.indexOf(v)>=0;});}
-    var rows=Object.keys(records).sort().map(function(k){return records[k];}).filter(Boolean);
-    rows.sort(function(a,b){var sa=!!a.phone+!!a.email,sb=!!b.phone+!!b.email;return sb-sa||(a.at||0)-(b.at||0);});
+    function vals(g,k){return g.rows.map(function(r){return k==='phone'?contactPhone(r.phone):k==='email'?contactEmail(r.email):contactName(r[k]);}).filter(Boolean);}
+    var rows=Object.keys(records).sort().map(function(k){return contactClean(records[k]);}).filter(Boolean);
+    rows.sort(function(a,b){var sa=Number(!!a.phone)+Number(!!a.email),sb=Number(!!b.phone)+Number(!!b.email);return sb-sa||(a.at||0)-(b.at||0);});
     rows.forEach(function(r){
-      var p=contactPhone(r.phone),e=r.email,n=contactName(r.name);
-      var matches=groups.filter(function(g){
-        if(e&&vals(g,'email').indexOf(e)>=0)return true;
-        if(p&&vals(g,'phone').indexOf(p)>=0){var names=vals(g,'name');return !n||!names.length||names.indexOf(n)>=0;}
-        return false;
-      });
+      var p=contactPhone(r.phone),e=r.email,n=contactName(r.name||r.company);
+      // Shared identifiers link recorded names as aliases, even if names differ.
+      var matches=groups.filter(function(g){return !!((e&&vals(g,'email').indexOf(e)>=0)||(p&&vals(g,'phone').indexOf(p)>=0));});
       if(!matches.length&&n){
         var byName=groups.filter(function(g){
-          if(vals(g,'name').indexOf(n)<0)return false;
+          if(vals(g,'name').indexOf(n)<0&&vals(g,'company').indexOf(n)<0)return false;
           var ps=vals(g,'phone'),es=vals(g,'email');
           return !(p&&ps.length&&ps.indexOf(p)<0)&&!(e&&es.length&&es.indexOf(e)<0);
         });
-        // A name-only observation cannot choose between two people with that name.
         if(byName.length===1)matches=byName;
       }
       if(!matches.length){groups.push({rows:[r]});return;}
@@ -6799,8 +6811,14 @@
     });
     return groups.map(function(g){
       var rows=g.rows.slice().sort(function(a,b){return (b.at||0)-(a.at||0);});
-      function unique(k){var seen={},out=[];rows.forEach(function(r){var v=r[k],key=k==='phone'?contactPhone(v):k==='name'?contactName(v):v;if(key&&!seen[key]){seen[key]=1;out.push(v);}});return out;}
-      return {name:unique('name')[0]||'Unnamed customer',phones:unique('phone'),emails:unique('email')};
+      function unique(k){var seen=new Set(),out=[];rows.forEach(function(r){var v=r[k],key=k==='phone'?contactPhone(v):k==='email'?contactEmail(v):contactName(v);if(key&&!seen.has(key)){seen.add(key);out.push(v);}});return out;}
+      var names=unique('name'),companies=unique('company'),phones=unique('phone'),emails=unique('email');
+      var display=companies[0]||names[0]||'Unnamed customer',seen=new Set(),entries=[];
+      rows.forEach(function(r){var k=JSON.stringify([contactName(r.name),contactName(r.company),contactPhone(r.phone),r.email]);if(!seen.has(k)){seen.add(k);entries.push(r);}});
+      var aliases=[],aliasSeen=new Set([contactName(display)]);
+      names.concat(companies).forEach(function(v){var k=contactName(v);if(!aliasSeen.has(k)){aliasSeen.add(k);aliases.push(v);}});
+      var keys=phones.map(function(p){return 'p:'+contactPhone(p);}).concat(emails.map(function(e){return 'e:'+e;})).sort();
+      return {key:keys[0]||'n:'+contactName(display),name:display,names:names,companies:companies,phones:phones,emails:emails,aliases:aliases,entries:entries};
     }).sort(function(a,b){return a.name.localeCompare(b.name);});
   }
   var contactPaintTimer=null;
@@ -6810,22 +6828,35 @@
   }
   function contactPaintNow(){
     var list=$('contactsList');if(!list)return;
+    var openKeys=new Set();list.querySelectorAll('details.contact-record[open]').forEach(function(d){openKeys.add(d.dataset.contactKey);});
     var groups=contactGroups(contactRecords),query=contactText($('contactsSearch').value).toLowerCase();
     var digits=query.replace(/\D/g,'');
-    var shown=groups.filter(function(c){return !query||[c.name].concat(c.phones,c.emails).join(' ').toLowerCase().indexOf(query)>=0||(digits.length>=3&&c.phones.some(function(p){return contactPhone(p).indexOf(digits)>=0;}));});
+    var shown=groups.filter(function(c){return !query||[c.name].concat(c.names,c.companies,c.phones,c.emails).join(' ').toLowerCase().indexOf(query)>=0||(digits.length>=3&&c.phones.some(function(p){return contactPhone(p).indexOf(digits)>=0;}));});
     $('contactsCount').textContent=groups.length+' customer'+(groups.length===1?'':'s')+(query?' · '+shown.length+' found':'');
-    $('contactsStatus').textContent=contactStatus;
-    list.innerHTML='';
+    $('contactsStatus').textContent=contactStatus;list.innerHTML='';
     if(!shown.length){var empty=document.createElement('p');empty.className='contacts-empty';empty.textContent=query?'No matching customers.':'Customers will appear here automatically from saved orders and invoices.';list.appendChild(empty);return;}
     shown.forEach(function(c){
-      var card=document.createElement('article');card.className='contact-card';
-      var name=document.createElement('h3');name.textContent=c.name;card.appendChild(name);
-      function field(label,values,prefix){
-        var row=document.createElement('div');row.className='contact-field';var key=document.createElement('span');key.textContent=label;row.appendChild(key);
-        var value=document.createElement('div');if(!values.length)value.textContent='—';
-        values.forEach(function(v){var a=document.createElement('a');a.textContent=v;a.href=prefix+(prefix==='tel:'?contactPhone(v):v);value.appendChild(a);});row.appendChild(value);card.appendChild(row);
-      }
-      field('Phone',c.phones,'tel:');field('Email',c.emails,'mailto:');list.appendChild(card);
+      var card=document.createElement('details');card.className='contact-record';card.dataset.contactKey=c.key;card.open=openKeys.has(c.key);
+      var summary=document.createElement('summary');summary.textContent=c.name;card.appendChild(summary);
+      var profile=document.createElement('div');profile.className='contact-profile';
+      function heading(label){var h=document.createElement('h4');h.textContent=label;profile.appendChild(h);}
+      function links(label,values,prefix){heading(label);var box=document.createElement('div');box.className='contact-profile-values';if(!values.length)box.textContent='—';values.forEach(function(v){var link=document.createElement('a');link.textContent=v;link.href=prefix+(prefix==='tel:'?contactPhone(v):v);box.appendChild(link);});profile.appendChild(box);}
+      heading('Names & contact details');
+      c.entries.forEach(function(r){
+        var entry=document.createElement('div');entry.className='contact-person';
+        var name=document.createElement('strong');name.textContent=r.name||r.company||'Name not recorded';entry.appendChild(name);
+        if(r.company&&contactName(r.company)!==contactName(r.name)){var company=document.createElement('span');company.textContent=r.company;entry.appendChild(company);}
+        [['phone','tel:'],['email','mailto:']].forEach(function(pair){var value=r[pair[0]];if(!value)return;var link=document.createElement('a');link.textContent=value;link.href=pair[1]+(pair[0]==='phone'?contactPhone(value):value);entry.appendChild(link);});
+        profile.appendChild(entry);
+      });
+      links('Phone numbers',c.phones,'tel:');links('Email addresses',c.emails,'mailto:');
+      heading('Detected aliases');
+      var aliases=document.createElement('ul');aliases.className='contact-aliases';
+      if(c.aliases.length)c.aliases.forEach(function(alias){var item=document.createElement('li');item.textContent=alias;aliases.appendChild(item);});
+      else {var none=document.createElement('li');none.textContent='No other names detected';aliases.appendChild(none);}
+      profile.appendChild(aliases);
+      var note=document.createElement('p');note.className='contact-match-note';note.textContent='Names grouped by matching phone numbers or email addresses.';profile.appendChild(note);
+      card.appendChild(profile);list.appendChild(card);
     });
   }
   function contactQueue(){clearTimeout(contactTimer);contactTimer=setTimeout(function(){contactSync(false);},1200);}
