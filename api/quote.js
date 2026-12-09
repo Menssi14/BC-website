@@ -202,8 +202,8 @@ function employeePhone(v){let n=String(v||'').replace(/\D/g,'');if(n.length===10
 function employeeEmail(v){const s=String(v||'').trim().toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)?s:'';}
 function employeeRecipients(events){
  const by={};events.filter(e=>e&&e.v===1&&/^[-a-zA-Z0-9]{8,100}$/.test(e.id)&&e.employee?.id===e.id&&Number.isFinite(e.at)).sort((a,b)=>a.at-b.at||String(a.eid).localeCompare(String(b.eid))).forEach(e=>{by[e.id]=e.employee;});
- const phones=new Set(),emails=new Set();for(const p of Object.values(by)){if(!p.active)continue;const phone=employeePhone(p.phone),email=employeeEmail(p.email);if(p.quoteSms&&phone)phones.add(phone);if(p.quoteEmail&&email)emails.add(email);}
- return {phones:[...phones],emails:[...emails]};
+ const phones=new Set(),emails=new Set(),owners={};for(const p of Object.values(by)){if(!p.active)continue;const phone=employeePhone(p.phone),email=employeeEmail(p.email);if(p.quoteSms&&phone){phones.add(phone);(owners['sms:'+phone]||=[]).push(p.id);}if(p.quoteEmail&&email){emails.add(email);(owners['email:'+email]||=[]).push(p.id);}}
+ return {phones:[...phones],emails:[...emails],owners};
 }
 async function employeeStore(path,method='GET',body,upsert=false){
  const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_KEY;if(!base||!key)throw Error('Employee storage not configured');
@@ -222,15 +222,23 @@ async function notifyEmployees(quote){
  const jobs=recipients.phones.map(phone=>({kind:'sms',to:phone})).concat(recipients.emails.filter(email=>email!==employeeEmail(process.env.GMAIL_USER)).map(email=>({kind:'email',to:email})));
  let mailer;const user=process.env.GMAIL_USER,pass=process.env.GMAIL_APP_PASSWORD;
  if(user&&pass)mailer=nodemailer.createTransport({service:'gmail',auth:{user,pass},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000});
- await employeeBatches(jobs,async job=>{
-  const id=createHash('sha256').update('employee-quote:'+quote.id+':'+job.kind+':'+job.to).digest('hex').slice(0,40);
+ // One SMS at a time avoids competing refreshes and device queue submissions.
+ for(const job of jobs){
+  const id=createHash('sha256').update('employee-quote:'+quote.id+':'+job.kind+':'+job.to).digest('hex').slice(0,40),path='_office/employee-alerts-v1/'+id+'.json';
+  const report={v:1,id,quoteId:quote.id,employeeIds:recipients.owners[job.kind+':'+job.to]||[],channel:job.kind,at:Date.now()};
+  async function record(fields){try{await employeeStore(path,'POST',{...report,...fields,at:Date.now()},true);}catch(_){console.error('[quote] could not record an employee alert result');}}
   try{if(job.kind==='sms'){
-   let status=500,result;const response={setHeader(){},status(code){status=code;return this;},json(data){result=data;return this;}};
-   await sendText({method:'POST',headers:{'x-broch-sms-key':EMPLOYEE_SMS_KEY,host:'brochcustom.com'},body:{phone:job.to,message,id}},response);
-   if(status>=400||!result?.accepted)throw Error('Employee SMS not confirmed');
+   let status=500,result;
+   async function submit(){const response={setHeader(){},status(code){status=code;return this;},json(data){result=data;return this;}};await sendText({method:'POST',headers:{'x-broch-sms-key':EMPLOYEE_SMS_KEY,host:'brochcustom.com'},body:{phone:job.to,message,id}},response);}
+   await submit();
+   // Only retry a definite pre-submission failure. Never retry an uncertain send.
+   if(status===503&&result?.uncertain===false){await new Promise(resolve=>setTimeout(resolve,350));await submit();}
+   if(status<400&&result?.accepted){await record({state:'accepted',gatewayMessageId:result.id||'',httpStatus:status});}
+   else{await record({state:result?.uncertain?'uncertain':'rejected',httpStatus:status,gatewayStatus:result?.gatewayStatus||null,reason:String(result?.error||'SMS submission could not be confirmed').slice(0,500)});console.error('[quote] employee SMS '+id+' was not confirmed ('+status+')');}
   }else{
-   if(!mailer)throw Error('Employee email unavailable');const path='_office/employee-alerts-v1/'+id+'.json';const claim=await employeeStore(path,'POST',{at:Date.now(),state:'attempted',quoteId:quote.id});if(claim.conflict)return;
-   await mailer.sendMail({from:'"Broch Custom" <'+user+'>',to:job.to,subject:'New quote — Broch Custom',text:message,messageId:'<'+id+'@brochcustom.com>'});await employeeStore(path,'POST',{at:Date.now(),state:'accepted',quoteId:quote.id},true);
-  }}catch(_){console.error('[quote] an employee '+job.kind+' alert was not confirmed');}
- });
+   if(!mailer){await record({state:'rejected',reason:'Shop email is not configured'});continue;}
+   const claim=await employeeStore(path,'POST',{...report,state:'attempted'});if(claim.conflict)continue;
+   await mailer.sendMail({from:'"Broch Custom" <'+user+'>',to:job.to,subject:'New quote — Broch Custom',text:message,messageId:'<'+id+'@brochcustom.com>'});await record({state:'accepted'});
+  }}catch(_){await record({state:'uncertain',reason:'Could not confirm the alert. Check the SMS gateway or email before retrying.'});console.error('[quote] an employee '+job.kind+' alert was not confirmed');}
+ }
 }
