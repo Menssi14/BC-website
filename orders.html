@@ -1378,18 +1378,8 @@
         <select class="wz-sel ivm-sel" id="ivmRecent" aria-label="Recent invoices"></select>
         <button type="button" class="ivm-new" id="ivmNew">New</button>
       </div>
-      <select class="wz-sel ivm-sel" id="ivmFromOrder" aria-label="Fill from an order"></select>
 
-      <div class="ivm-sec first">Bill To</div>
-      <input class="email-to" id="ivmName" placeholder="Customer name" autocomplete="off">
-      <input class="email-to" id="ivmCompany" placeholder="Company, school or team (optional)" autocomplete="off">
-      <div class="ivm-two">
-        <input class="email-to" id="ivmPhone" placeholder="Phone" inputmode="tel" autocomplete="off">
-        <input class="email-to" id="ivmEmail" placeholder="Email" type="email" inputmode="email" autocomplete="off">
-      </div>
-      <input class="email-to" id="ivmAddr" placeholder="Address (optional)" autocomplete="off">
-
-      <div class="ivm-sec">Invoice</div>
+      <section class="ivm-group ivm-customer" aria-label="Customer"><div class="ivm-sec first">Customer</div><div id="cxInvoicePicker"></div><div hidden style="display:none" aria-hidden="true"><input class="email-to" id="ivmName" placeholder="Customer name" autocomplete="off"><input class="email-to" id="ivmCompany" placeholder="Company, school or team (optional)" autocomplete="off"><input class="email-to" id="ivmPhone" placeholder="Phone" inputmode="tel" autocomplete="off"><input class="email-to" id="ivmEmail" placeholder="Email" type="email" inputmode="email" autocomplete="off"><input class="email-to" id="ivmAddr" placeholder="Address (optional)" autocomplete="off"></div></section><div class="ivm-sec">Invoice</div>
       <label class="ivm-f"><span class="ivm-lbl">Invoice number</span><input class="email-to" id="ivmNo" autocomplete="off"></label>
       <div class="ivm-two">
         <label class="ivm-f"><span class="ivm-lbl">Date</span><input class="email-to" id="ivmDate" type="date"></label>
@@ -1459,8 +1449,7 @@
     </div>
     <div class="lbl-body">
       <div class="lbl-grid">
-        <input class="email-to" id="lbName" name="bc_lbName" placeholder="Customer name" autocomplete="off">
-        <input class="email-to" id="lbPhone" name="bc_lbPhone" placeholder="Phone (optional)" inputmode="tel" autocomplete="off">
+        <div id="cxShippingPicker" class="lbl-wide"></div><div hidden style="display:none" aria-hidden="true"><input class="email-to" id="lbName" name="bc_lbName" placeholder="Customer name" autocomplete="off"><input class="email-to" id="lbPhone" name="bc_lbPhone" placeholder="Phone (optional)" inputmode="tel" autocomplete="off"></div>
         <input class="email-to" id="lbStreet" placeholder="Street address" autocomplete="off">
         <input class="email-to" id="lbCity" name="bc_lbCity" placeholder="City" autocomplete="off">
         <div class="lbl-row2">
@@ -1578,10 +1567,7 @@
           <button class="paytool-tab" id="takePayAchTab" type="button">ACH · Bank</button>
         </div>
         <label class="ivm-f"><span class="ivm-lbl">Amount owed</span><input class="email-to" id="takePayAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
-        <div class="ivm-two">
-          <label class="ivm-f"><span class="ivm-lbl">Customer name</span><input class="email-to" id="takePayName" autocomplete="name" placeholder="Optional"></label>
-          <label class="ivm-f"><span class="ivm-lbl">Customer email</span><input class="email-to" id="takePayEmail" type="email" inputmode="email" autocomplete="email" placeholder="Receipt email"></label>
-        </div>
+<div id="cxPaymentPicker"></div><div hidden style="display:none" aria-hidden="true"><input class="email-to" id="takePayName" autocomplete="name" placeholder="Optional"><input class="email-to" id="takePayEmail" type="email" inputmode="email" autocomplete="email" placeholder="Receipt email"></div>
         <div class="paytool-summary" id="takePaySummary"></div>
         <p class="paytool-note" id="takePayNote"></p>
         <div class="paytool-card" id="takePayCard"></div>
@@ -5388,7 +5374,7 @@
     $('takePayStatus').textContent='';
   }
   function tpReset(){
-    tpMethod='card'; $('takePayAmount').value=''; $('takePayName').value=''; $('takePayEmail').value='';
+    tpMethod='card'; $('takePayAmount').value=''; $('takePayName').value=''; $('takePayEmail').value='';cxPaymentCustomer={customerId:''};cxPaymentPaint();
     $('takePayForm').hidden=false; $('takePaySuccess').hidden=true; $('takePaySubmit').disabled=false;
     $('takePayLinkActions').hidden=true; $('takePayLinkActions').style.display='none'; $('takePayLink').value=''; tpPaint();
   }
@@ -5717,7 +5703,7 @@
     $('lbHelp').classList.remove('show');
     lbSetVerify('','');
     buildLabelPicker();
-    $('labelOverlay').classList.add('show');
+    cxShippingCustomer={customerId:''};cxShippingPaint();$('labelOverlay').classList.add('show');
   });
   // ── Address check: confirms it's real and fills in city/state from the ZIP ──
   var _lbVerifyTimer=null;
@@ -5864,7 +5850,7 @@
   $('emailOverlay').addEventListener('click',function(e){ if(e.target===$('emailOverlay')) $('emailOverlay').classList.remove('show'); });
 
   // ── Quotes view ──
-  $('linkEmail').addEventListener('click',function(){ $('linksOverlay').classList.remove('show'); _emailOrderId=null; $('emailTo').value=''; $('emailSubject').value=''; $('emailHeading').value=''; $('emailMessage').value=''; $('emailOverlay').classList.add('show'); setTimeout(function(){$('emailTo').focus();},60); });
+  $('linkEmail').addEventListener('click',function(){ $('linksOverlay').classList.remove('show'); _emailOrderId=null; $('emailTo').value=''; $('emailSubject').value=''; $('emailHeading').value=''; $('emailMessage').value=''; $('emailOverlay').classList.add('show'); setTimeout(function(){var b=$('cxMessagePicker-email').querySelector('button');if(b)b.focus();},60); });
 
   // ── Size reference ──
   $('dtfClose').addEventListener('click',function(){ $('dtfOverlay').classList.remove('show'); });
@@ -6174,19 +6160,6 @@
   }
 
   // ── choices for the dropdowns ──
-  function ivmOrderList(){
-    return state.orders.filter(function(o){ return o&&!o.trashed&&o.type!=='NOTE'&&(itemCount(o)||((o.custName||'').trim())); })
-      .sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); }).slice(0,40);
-  }
-  function ivmOrderHTML(){
-    var list=ivmOrderList();
-    var h='<option value="">'+(list.length?'Fill from an order…':'No orders to fill from yet')+'</option>';
-    list.forEach(function(o){
-      var n=itemCount(o);
-      h+='<option value="'+esc(o.id)+'">'+esc((autoTitle(o)||'Order')+' · '+(IVM_GROUP[o.type]||o.type||'Order')+(n?' · '+n+(n>1?' items':' item'):''))+'</option>';
-    });
-    return h;
-  }
   function ivmRecentHTML(){
     var groups={},list=ivmRecent();list.forEach(function(r){var p=cxForInvoice(r.data),key=p?p.id:'unassigned';if(!groups[key])groups[key]={name:p?cxLabel(p):'Not linked to a customer',rows:[]};groups[key].rows.push(r);});
     var h='<option value="">'+(list.length?'Open an invoice by customer…':'No saved invoices yet')+'</option>';
@@ -6196,23 +6169,6 @@
   // An order's shirts become invoice lines: one line per garment + color + fabric +
   // placement, with the sizes counted in the details.
   function ivmSizeRank(s){ var i=IVM_SIZE_ORDER.indexOf(s); return i<0?99:i; }
-  function ivmFromOrder(o){
-    var svc=IVM_SVC[o.type]||'', groups=[], by={};
-    (o.items||[]).filter(itemHas).forEach(function(it){
-      var k=[it.color,it.material,it.surface,it.placement].join('|');
-      var g=by[k]; if(!g){ g=by[k]={ it:it, n:0, sizes:{}, seen:[] }; groups.push(g); }
-      g.n++;
-      if(it.size){ if(!g.sizes[it.size]){ g.sizes[it.size]=0; g.seen.push(it.size); } g.sizes[it.size]++; }
-    });
-    return groups.map(function(g){
-      var it=g.it, what=[it.color,it.material,it.surface].filter(Boolean).join(' ')||'Item';
-      var sizes=g.seen.slice().sort(function(a,b){ return ivmSizeRank(a)-ivmSizeRank(b); })
-        .map(function(s){ return s+' ×'+g.sizes[s]; }).join(', ');
-      var desc=what+(svc?' — '+svc:''), base=(it.surface||what)+(svc?' — '+svc:'');
-      return { desc:desc, detail:[it.placement,sizes].filter(Boolean).join(' · '), qty:String(g.n), price:ivmPriceFor(desc)||ivmPriceFor(base), base:base };
-    });
-  }
-
   // ── the form ──
   var IVM_FIELDS=[['ivmName','cust','name'],['ivmCompany','cust','company'],['ivmPhone','cust','phone'],['ivmEmail','cust','email'],['ivmAddr','cust','addr'],
                   ['ivmNo',null,'no'],['ivmDate',null,'date'],['ivmTerms',null,'terms'],['ivmDiscount',null,'discount'],['ivmPaid',null,'paid'],['ivmNotes',null,'notes']];
@@ -6222,12 +6178,11 @@
     if(!$('ivmTerms').value) $('ivmTerms').value='receipt';
     $('ivmTax').checked=!!ivm.tax;
     $('ivmRecent').innerHTML=ivmRecentHTML();
-    $('ivmFromOrder').innerHTML=ivmOrderHTML();
     ivmItemsUI(); ivmTotUI();
   }
   function ivmItemsUI(){
     var box=$('ivmItems');
-    if(!ivm.items.length){ box.innerHTML='<div class="ivm-empty">No items yet — add one below, or fill from an order.</div>'; return; }
+    if(!ivm.items.length){ box.innerHTML='<div class="ivm-empty">No items yet — add one below.</div>'; return; }
     box.innerHTML=ivm.items.map(function(it,i){
       return '<div class="ivm-item" data-i="'+i+'">'+
         '<div class="ivm-item-top"><input class="email-to" data-k="desc" placeholder="Description" autocomplete="off" value="'+esc(it.desc||'')+'">'+
@@ -6585,21 +6540,6 @@
     var desc=b.getAttribute('data-ivm-desc')||'', price=b.hasAttribute('data-ivm-price')?b.getAttribute('data-ivm-price'):null;
     ivmAddLine(desc,price,false);
   });
-  $('ivmFromOrder').addEventListener('change',function(){
-    var id=this.value; this.value=''; if(!id) return;
-    var o=getOrder(id); if(!o) return;
-    var items=ivmFromOrder(o);
-    if(items.length&&ivm.items.some(ivmItemHas)&&!confirm('Replace the items on this invoice with the ones from that order?')) return;
-    var person=cxForOrder(o),snapshot=cxOrderPerson(o);
-    ivm.customerId=person?person.id:'';ivm.customerUnlinked=!person;cxLink('invoice',ivm.no,ivm.customerId);
-    ivm.cust={name:snapshot.name,company:snapshot.company,phone:snapshot.phone,email:snapshot.email,addr:snapshot.addr};
-    var a=parseShipTo(o.body);
-    if(a&&(a.street||a.city)) ivm.cust.addr=[a.street,a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    if(items.length) ivm.items=items;
-    ivm.orderId=o.id;
-    ivmFill(); ivmChanged();
-    toast(items.length?'Filled from the order — now add the prices':'Customer filled from the order');
-  });
   $('ivmRecent').addEventListener('change',function(){
     var no=this.value; this.value=''; if(!no) return;
     var r=ivmRecent().filter(function(x){ return x.no===no; })[0]; if(!r||!r.data) return;
@@ -6740,7 +6680,7 @@
   }
   window.addEventListener('online',function(){historyFlush().catch(function(){});});
 
-  var CX_PAGE="orders",CX_CSS="/* Customer screens use the same palette as the original Orders and Office. */\n.cx-overlay[hidden],.cx-toolbar[hidden],.cx-button[hidden]{display:none!important}\n.cx-overlay{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,30,24,.45);color:var(--burgundy);font:18px/1.4 'Teko',sans-serif}\n.cx-overlay *{box-sizing:border-box}.cx-workspace{width:min(760px,100%);height:min(880px,94dvh);display:flex;flex-direction:column;overflow:hidden;background:var(--cream);border:1px solid var(--line-strong);border-radius:22px;box-shadow:var(--shadow-hover)}\n.cx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 14px;background:var(--note);border-bottom:1px solid var(--line);color:var(--green)}.cx-head small{font-size:12px;letter-spacing:2px;color:var(--pink)}.cx-head h2{font:400 29px/1.1 'Schadow','Teko',sans-serif;margin:4px 0}.cx-head-actions{display:flex;gap:6px;align-items:center}\n.cx-button,.cx-select,.cx-work-row,.cx-person,.cx-tab,.cx-recipient button{font:500 19px/1.2 'Teko',sans-serif;color:var(--green);background:var(--note);border:1px solid var(--line-strong);border-radius:12px;padding:11px 15px;min-height:44px;cursor:pointer}.cx-button:hover,.cx-select:hover,.cx-work-row:hover{background:var(--cream)}.cx-primary{background:var(--green);color:var(--cream);border-color:var(--green)}.cx-quiet{background:transparent;border:0}.cx-icon{width:42px;padding:6px;font-size:28px;background:transparent;border:0;display:grid;place-items:center}.cx-icon svg{width:20px;height:20px}\n.cx-more{position:relative}.cx-more>summary{font-size:26px;cursor:pointer;list-style:none;min-height:44px;min-width:34px;display:grid;place-items:center}.cx-more>summary::-webkit-details-marker{display:none}.cx-more-menu{position:absolute;right:0;top:44px;z-index:2;background:var(--note);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow-hover);padding:6px;min-width:140px;display:grid;gap:4px}.cx-more-menu button{border:0;text-align:left}\n.cx-toolbar{padding:12px 18px 0}.cx-overlay input,.cx-overlay textarea,.cx-recipient input,.cx-recipient select{width:100%;font:400 20px/1.35 'Teko',sans-serif;color:var(--burgundy);background:var(--note);border:1px solid var(--line-strong);border-radius:11px;padding:12px 14px;outline:none}.cx-overlay input:focus,.cx-overlay textarea:focus,.cx-recipient input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(var(--ink-rgb),.08)}.cx-toolbar input{background:var(--cream)}\n.cx-sync{font-size:13px;color:rgba(var(--ink-rgb),.58);padding:8px 22px;background:var(--note)}.cx-layout{flex:1;min-height:0;overflow:auto;display:block}.cx-list{padding:8px 20px 30px;min-height:100%}.cx-detail{display:none;padding:18px 24px 30px;background:var(--cream);min-height:100%}.cx-has-detail .cx-list{display:none}.cx-has-detail .cx-detail{display:block}\n.cx-caption{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--pink)}.cx-list>.cx-caption{padding:8px 6px}.cx-letter{font:500 14px 'Teko',sans-serif;color:var(--pink);margin:15px 4px 5px;letter-spacing:1px}.cx-person{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 15px;text-align:left;font-size:23px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--note);color:var(--burgundy);overflow-wrap:anywhere}.cx-person::after{content:'\u203a';font-size:26px;color:var(--pink);padding-left:12px}.cx-person:hover{background:var(--cream)}\n.cx-back{display:inline-block;border:0;background:transparent;padding:0 0 12px;margin-bottom:12px;color:var(--green)}.cx-profile-top{display:flex;align-items:center;gap:14px}.cx-profile-top>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.cx-profile-top h2{font:500 34px/1.1 'Teko',sans-serif;color:var(--green);margin:4px 0}.cx-profile-top p{margin:2px 0;color:rgba(var(--ink-rgb),.65)}.cx-avatar{width:58px;height:58px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--note);border:1px solid var(--line);font-size:25px;color:var(--green)}\n.cx-actions{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.cx-actions .cx-button{flex:1;white-space:nowrap}.cx-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:10px}.cx-tab{flex:1;border:0;background:transparent;color:rgba(var(--ink-rgb),.65)}.cx-tab.active{color:var(--green);background:var(--note);box-shadow:var(--shadow)}.cx-info{display:grid;gap:5px;margin-top:20px;background:var(--note);border:1px solid var(--line);border-radius:14px;padding:4px 18px 18px}.cx-info h3{font-size:13px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--pink);margin:16px 0 0}.cx-info p{margin:4px 0;white-space:pre-wrap}.cx-contact-value{font-size:23px;color:var(--green);text-decoration:none;overflow-wrap:anywhere}.cx-empty{color:rgba(var(--ink-rgb),.6);font-size:18px;margin:18px 4px}.cx-stats{display:flex;gap:8px;margin:20px 0}.cx-stats button{flex:1}.cx-activity{padding:10px 12px;border-bottom:1px solid var(--line)}.cx-work-row{display:block;text-align:left;width:100%;margin:12px 0;line-height:1.5}.cx-use{width:100%;margin-top:18px}.cx-merge,.cx-detected{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}.cx-merge summary,.cx-detected summary{cursor:pointer;color:var(--green)}.cx-merge select{width:100%;margin:10px 0;padding:12px;font:19px 'Teko',sans-serif;background:var(--note);color:var(--burgundy);border:1px solid var(--line-strong);border-radius:10px}\n.cx-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cx-field{display:flex;flex-direction:column;gap:5px;min-width:0}.cx-field>span{font-size:15px;color:rgba(var(--ink-rgb),.7)}.cx-field textarea{min-height:85px;resize:vertical}.cx-form-status,.cx-form>.cx-actions{grid-column:1/-1;margin:0}.cx-form-status{color:var(--red)}\n.cx-picker{display:grid;gap:7px;padding:15px;background:var(--cream);border:1px solid var(--line);border-radius:14px;margin:10px 0 18px}.cx-select{width:100%;text-align:left;font-size:22px}.cx-picker small{font:16px/1.3 'Teko',sans-serif;color:rgba(var(--ink-rgb),.6)}.cx-picker>.cx-quiet{justify-self:end;min-height:30px;padding:2px 6px;font-size:15px}.cx-recipient{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0}.cx-results,.cx-recipient>div:last-child{grid-column:1/-1}.cx-results:empty{display:none}.cx-results button{display:block;width:100%;text-align:left;margin:4px 0}.cx-order-chip{font:16px 'Teko',sans-serif;border:1px solid var(--line);color:var(--green);background:var(--cream);padding:3px 8px;border-radius:7px;display:inline-block;margin-top:5px;max-width:100%;overflow-wrap:anywhere;cursor:pointer}\n@media(max-width:620px){.cx-overlay{padding:0}.cx-workspace{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}.cx-head{padding:16px 16px 12px;gap:6px}.cx-head h2{font-size:26px}.cx-head small{font-size:10px}.cx-head-actions{gap:0}.cx-head-actions .cx-quiet{padding:10px}.cx-icon{width:35px}.cx-list{padding:6px 14px 24px}.cx-detail{padding:12px 18px 28px}.cx-form{grid-template-columns:1fr}.cx-form>.cx-actions{position:sticky;bottom:-12px;background:var(--cream);padding:10px 0}.cx-actions{display:grid;grid-template-columns:1fr 1fr}.cx-stats{flex-wrap:wrap}.cx-stats button{min-width:calc(50% - 8px)}.cx-profile-top h2{font-size:31px}.cx-profile-top{gap:10px}.cx-profile-top .cx-avatar{width:48px;height:48px;font-size:22px}}\n.cx-channel-box{height:auto;max-width:430px}.cx-channel-choices{padding:16px 20px 24px}.cx-channel-choices .cx-person{border:1px solid var(--line);border-radius:12px;margin-top:10px}.cx-channel-name{margin:0 0 12px;color:var(--green);font-size:24px}.cx-invoice-row{gap:14px}.cx-invoice-info,.cx-invoice-meta{display:grid;gap:3px;min-width:0}.cx-invoice-info{flex:1}.cx-invoice-row strong{font-weight:500}.cx-invoice-meta{text-align:right;flex-shrink:0}.cx-invoice-row small{font:400 15px/1.3 'Teko',sans-serif;color:rgba(var(--ink-rgb),.6)}.cx-invoice-back{flex:1;text-align:left}.cx-actions button:last-child:nth-child(3){grid-column:1/-1}\n@media(max-width:620px){.cx-channel-box{height:auto;max-height:80dvh;width:calc(100% - 24px);border:1px solid var(--line);border-radius:20px}.cx-channel-box .cx-head h2{font-size:23px}.cx-invoice-info strong{font-size:22px}.cx-invoice-meta strong{font-size:20px}}\n";
+  var CX_PAGE="orders",CX_CSS="/* Customer screens use the same palette as the original Orders and Office. */\n.cx-overlay[hidden],.cx-toolbar[hidden],.cx-button[hidden]{display:none!important}\n.cx-overlay{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,30,24,.45);color:var(--burgundy);font:18px/1.4 'Teko',sans-serif}\n.cx-overlay *{box-sizing:border-box}.cx-workspace{width:min(760px,100%);height:min(880px,94dvh);display:flex;flex-direction:column;overflow:hidden;background:var(--cream);border:1px solid var(--line-strong);border-radius:22px;box-shadow:var(--shadow-hover)}\n.cx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 14px;background:var(--note);border-bottom:1px solid var(--line);color:var(--green)}.cx-head small{font-size:12px;letter-spacing:2px;color:var(--pink)}.cx-head h2{font:400 29px/1.1 'Schadow','Teko',sans-serif;margin:4px 0}.cx-head-actions{display:flex;gap:6px;align-items:center}\n.cx-button,.cx-select,.cx-work-row,.cx-person,.cx-tab,.cx-recipient button{font:500 19px/1.2 'Teko',sans-serif;color:var(--green);background:var(--note);border:1px solid var(--line-strong);border-radius:12px;padding:11px 15px;min-height:44px;cursor:pointer}.cx-button:hover,.cx-select:hover,.cx-work-row:hover{background:var(--cream)}.cx-primary{background:var(--green);color:var(--cream);border-color:var(--green)}.cx-quiet{background:transparent;border:0}.cx-icon{width:42px;padding:6px;font-size:28px;background:transparent;border:0;display:grid;place-items:center}.cx-icon svg{width:20px;height:20px}\n.cx-more{position:relative}.cx-more>summary{font-size:26px;cursor:pointer;list-style:none;min-height:44px;min-width:34px;display:grid;place-items:center}.cx-more>summary::-webkit-details-marker{display:none}.cx-more-menu{position:absolute;right:0;top:44px;z-index:2;background:var(--note);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow-hover);padding:6px;min-width:140px;display:grid;gap:4px}.cx-more-menu button{border:0;text-align:left}\n.cx-toolbar{padding:12px 18px 0}.cx-overlay input,.cx-overlay textarea,.cx-recipient input,.cx-recipient select{width:100%;font:400 20px/1.35 'Teko',sans-serif;color:var(--burgundy);background:var(--note);border:1px solid var(--line-strong);border-radius:11px;padding:12px 14px;outline:none}.cx-overlay input:focus,.cx-overlay textarea:focus,.cx-recipient input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(var(--ink-rgb),.08)}.cx-toolbar input{background:var(--cream)}\n.cx-sync{font-size:13px;color:rgba(var(--ink-rgb),.58);padding:8px 22px;background:var(--note)}.cx-layout{flex:1;min-height:0;overflow:auto;display:block}.cx-list{padding:8px 20px 30px;min-height:100%}.cx-detail{display:none;padding:18px 24px 30px;background:var(--cream);min-height:100%}.cx-has-detail .cx-list{display:none}.cx-has-detail .cx-detail{display:block}\n.cx-caption{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--pink)}.cx-list>.cx-caption{padding:8px 6px}.cx-letter{font:500 14px 'Teko',sans-serif;color:var(--pink);margin:15px 4px 5px;letter-spacing:1px}.cx-person{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 15px;text-align:left;font-size:23px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--note);color:var(--burgundy);overflow-wrap:anywhere}.cx-person::after{content:'\u203a';font-size:26px;color:var(--pink);padding-left:12px}.cx-person:hover{background:var(--cream)}\n.cx-back{display:inline-block;border:0;background:transparent;padding:0 0 12px;margin-bottom:12px;color:var(--green)}.cx-profile-top{display:flex;align-items:center;gap:14px}.cx-profile-top>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.cx-profile-top h2{font:500 34px/1.1 'Teko',sans-serif;color:var(--green);margin:4px 0}.cx-profile-top p{margin:2px 0;color:rgba(var(--ink-rgb),.65)}.cx-avatar{width:58px;height:58px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--note);border:1px solid var(--line);font-size:25px;color:var(--green)}\n.cx-actions{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.cx-actions .cx-button{flex:1;white-space:nowrap}.cx-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:10px}.cx-tab{flex:1;border:0;background:transparent;color:rgba(var(--ink-rgb),.65)}.cx-tab.active{color:var(--green);background:var(--note);box-shadow:var(--shadow)}.cx-info{display:grid;gap:5px;margin-top:20px;background:var(--note);border:1px solid var(--line);border-radius:14px;padding:4px 18px 18px}.cx-info h3{font-size:13px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--pink);margin:16px 0 0}.cx-info p{margin:4px 0;white-space:pre-wrap}.cx-contact-value{font-size:23px;color:var(--green);text-decoration:none;overflow-wrap:anywhere}.cx-empty{color:rgba(var(--ink-rgb),.6);font-size:18px;margin:18px 4px}.cx-stats{display:flex;gap:8px;margin:20px 0}.cx-stats button{flex:1}.cx-activity{padding:10px 12px;border-bottom:1px solid var(--line)}.cx-work-row{display:block;text-align:left;width:100%;margin:12px 0;line-height:1.5}.cx-use{width:100%;margin-top:18px}.cx-merge,.cx-detected{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}.cx-merge summary,.cx-detected summary{cursor:pointer;color:var(--green)}.cx-merge select{width:100%;margin:10px 0;padding:12px;font:19px 'Teko',sans-serif;background:var(--note);color:var(--burgundy);border:1px solid var(--line-strong);border-radius:10px}\n.cx-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cx-field{display:flex;flex-direction:column;gap:5px;min-width:0}.cx-field>span{font-size:15px;color:rgba(var(--ink-rgb),.7)}.cx-field textarea{min-height:85px;resize:vertical}.cx-form-status,.cx-form>.cx-actions{grid-column:1/-1;margin:0}.cx-form-status{color:var(--red)}\n.cx-picker{display:grid;gap:7px;padding:15px;background:var(--cream);border:1px solid var(--line);border-radius:14px;margin:10px 0 18px}.cx-select{width:100%;text-align:left;font-size:22px}.cx-picker small{font:16px/1.3 'Teko',sans-serif;color:rgba(var(--ink-rgb),.6)}.cx-picker>.cx-quiet{justify-self:end;min-height:30px;padding:2px 6px;font-size:15px}.cx-recipient{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0}.cx-results,.cx-recipient>div:last-child{grid-column:1/-1}.cx-results:empty{display:none}.cx-results button{display:block;width:100%;text-align:left;margin:4px 0}.cx-order-chip{font:16px 'Teko',sans-serif;border:1px solid var(--line);color:var(--green);background:var(--cream);padding:3px 8px;border-radius:7px;display:inline-block;margin-top:5px;max-width:100%;overflow-wrap:anywhere;cursor:pointer}\n@media(max-width:620px){.cx-overlay{padding:0}.cx-workspace{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}.cx-head{padding:16px 16px 12px;gap:6px}.cx-head h2{font-size:26px}.cx-head small{font-size:10px}.cx-head-actions{gap:0}.cx-head-actions .cx-quiet{padding:10px}.cx-icon{width:35px}.cx-list{padding:6px 14px 24px}.cx-detail{padding:12px 18px 28px}.cx-form{grid-template-columns:1fr}.cx-form>.cx-actions{position:sticky;bottom:-12px;background:var(--cream);padding:10px 0}.cx-actions{display:grid;grid-template-columns:1fr 1fr}.cx-stats{flex-wrap:wrap}.cx-stats button{min-width:calc(50% - 8px)}.cx-profile-top h2{font-size:31px}.cx-profile-top{gap:10px}.cx-profile-top .cx-avatar{width:48px;height:48px;font-size:22px}}\n.cx-channel-box{height:auto;max-width:430px}.cx-channel-choices{padding:16px 20px 24px}.cx-channel-choices .cx-person{border:1px solid var(--line);border-radius:12px;margin-top:10px}.cx-channel-name{margin:0 0 12px;color:var(--green);font-size:24px}.cx-invoice-row{gap:14px}.cx-invoice-info,.cx-invoice-meta{display:grid;gap:3px;min-width:0}.cx-invoice-info{flex:1}.cx-invoice-row strong{font-weight:500}.cx-invoice-meta{text-align:right;flex-shrink:0}.cx-invoice-row small{font:400 15px/1.3 'Teko',sans-serif;color:rgba(var(--ink-rgb),.6)}.cx-invoice-back{flex:1;text-align:left}.cx-actions button:last-child:nth-child(3){grid-column:1/-1}\n@media(max-width:620px){.cx-channel-box{height:auto;max-height:80dvh;width:calc(100% - 24px);border:1px solid var(--line);border-radius:20px}.cx-channel-box .cx-head h2{font-size:23px}.cx-invoice-info strong{font-size:22px}.cx-invoice-meta strong{font-size:20px}}\n.cx-card-details{display:grid;gap:4px;color:var(--burgundy);font:20px/1.35 'Teko',sans-serif;overflow-wrap:anywhere}.cx-card-details strong{font-size:24px;font-weight:500;color:var(--green)}.cx-card-actions{display:flex;flex-wrap:wrap;gap:8px}.cx-picker{background:var(--note)}.ivm-customer .cx-picker{border:0;padding:0;margin:0;background:transparent}.cx-recipient{display:block}.cx-recipient-value{font:20px 'Teko',sans-serif;color:var(--burgundy);margin:4px 0 14px}.cx-card-actions .cx-button{font-size:18px}.cx-card-actions .cx-quiet{color:rgba(var(--ink-rgb),.6)}\n";
   // CUSTOMER WORKSPACE V2 — shared verbatim by Orders and Office.
   var CX_DIR='_customers/events-v2',CX_LOCAL='bc-customer-workspace-v2';
   var cxEvents={},cxPending={},cxProfiles=Object.create(null),cxLinks=Object.create(null),cxBusy=null,cxTimer=null,cxStatus='Loading customers…',cxReturn=null,cxCurrent='',cxTab='overview';
@@ -6821,7 +6761,7 @@
   function cxPaint(){if(!cxOverlay||cxOverlay.hidden)return;cxSyncLabel.textContent=cxStatus;if(cxDetail.dataset.editing==='true')return;var q=cxText(cxSearch.value).toLowerCase(),digits=cxPhone(q),rows=cxList().filter(function(p){return !q||[p.name,p.company].concat(p.phones,p.emails,p.aliases).join(' ').toLowerCase().includes(q)||(digits&&p.phones.some(function(v){return cxPhone(v).includes(digits);}));});
     cxListBox.replaceChildren();cxListBox.append(cxEl('div','cx-caption',rows.length+' customer'+(rows.length===1?'':'s')));
     if(!rows.length)cxListBox.append(cxEl('p','cx-empty',q?'No matching customers.':'No customers yet. Tap + to add one.'));
-    var lastLetter='';rows.forEach(function(p){var letter=cxLabel(p).charAt(0).toLocaleUpperCase();if(letter!==lastLetter){cxListBox.append(cxEl('h3','cx-letter',letter));lastLetter=letter;}var b=cxButton(cxLabel(p),function(){if(!cxCanLeave())return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=p.id;cxTab='overview';cxPaint();},'cx-person'+(cxCurrent===p.id?' active':''));cxListBox.append(b);});
+    var lastLetter='';rows.forEach(function(p){var letter=cxLabel(p).charAt(0).toLocaleUpperCase();if(letter!==lastLetter){cxListBox.append(cxEl('h3','cx-letter',letter));lastLetter=letter;}var b=cxButton(cxLabel(p),function(){if(!cxCanLeave())return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';if(cxReturn&&cxReturn.pickDirect){var choose=cxReturn;cxClose();choose(p);return;}cxCurrent=p.id;cxTab='overview';cxPaint();},'cx-person'+(cxCurrent===p.id?' active':''));cxListBox.append(b);});
     var p=cxResolve(cxCurrent);if(!p){cxBody.classList.remove('cx-has-detail');cxDetail.replaceChildren();return;}cxCurrent=p.id;cxShow(p);
   }
   function cxShow(p){cxDetail.dataset.editing='false';cxBody.classList.add('cx-has-detail');cxDetail.replaceChildren(cxButton('‹ All customers',function(){cxCurrent='';cxBody.classList.remove('cx-has-detail');cxPaint();},'cx-button cx-back'));var top=cxEl('div','cx-profile-top'),avatar=cxEl('div','cx-avatar',cxLabel(p).slice(0,2).toUpperCase()),titles=cxEl('div');titles.append(cxEl('small','cx-caption','CUSTOMER PROFILE'),cxEl('h2','',cxLabel(p)));if(p.company&&p.name)titles.append(cxEl('p','',p.name));top.append(avatar,titles,cxButton('Edit',function(){cxEdit(p);}));cxDetail.append(top);
@@ -6857,17 +6797,26 @@
       patch.phones=cxUnique(phones,cxPhone);patch.emails=cxUnique(emails,cxEmail).map(cxEmail);patch.aliases=cxUnique(lines('aliases'));
       var duplicate=cxMatch(patch.phones,patch.emails).filter(function(x){return !p||x.id!==p.id;});
       if(duplicate.length){status.replaceChildren(cxEl('span','','That phone or email already belongs to '+duplicate.map(cxLabel).join(', ')+'. '));duplicate.forEach(function(d){status.append(cxButton('Open '+cxLabel(d),function(){cxCurrent=d.id;cxEdit(d,onSaved);}));});return;}
-      var value=cxWrite(p?p.id:cxId(),patch,p);cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=value.id;cxTab='overview';cxPaint();if(onSaved)onSaved(value);
+      var value=cxWrite(p?p.id:cxId(),patch,p);cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=value.id;cxTab='overview';cxPaint();if(onSaved)onSaved(value);else if(!p&&cxReturn){var choose=cxReturn;cxClose();choose(value);}
     };cxDetail.append(form);
     if(p){var mergeBox=cxEl('details','cx-merge'),summary=cxEl('summary','','Merge a duplicate customer'),select=cxEl('select');select.append(cxEl('option','','Choose another profile…'));cxList().filter(function(x){return x.id!==p.id;}).forEach(function(x){var o=cxEl('option','',cxLabel(x));o.value=x.id;select.append(o);});mergeBox.append(summary,cxEl('p','cx-empty','Keep this profile and combine the other profile’s details, orders, and invoices.'),select,cxButton('Combine profiles',function(){var other=cxResolve(select.value);if(!other||other.id===p.id)return;if(!confirm('Combine '+cxLabel(other)+' into '+cxLabel(p)+'? Their orders and invoices will remain linked.'))return;var current=cxResolve(p.id);cxWrite(current.id,{phones:cxUnique(current.phones.concat(other.phones),cxPhone),emails:cxUnique(current.emails.concat(other.emails),cxEmail),aliases:cxUnique(current.aliases.concat(other.aliases,[other.name,other.company]).filter(Boolean)),name:current.name||other.name,company:current.company||other.company,addr:current.addr||other.addr,notes:[current.notes,other.notes].filter(Boolean).join('\n\n')});cxWrite(other.id,{mergedInto:current.id});cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxCurrent=current.id;cxPaint();}));cxDetail.append(mergeBox);}
     fields.name.focus();
   }
   function cxPicker(o,onPick,options){
-    options=options||{};var root=cxEl('div','cx-picker'),label=cxEl('span','cx-caption',options.label||'CUSTOMER'),b=cxButton('',function(){cxOpen(o.customerId,function(p){onPick(p);paint();});},'cx-select');
-    function paint(){var p=options.invoice?cxForInvoice(o):cxForOrder(o);if(unlink)unlink.hidden=!p;b.textContent=p?cxLabel(p)+'  ›':'Choose customer  ›';}
-    var unlink;root.append(label,b);var note=cxEl('small','','Saved separately from the order title');if(options.invoice)note.textContent='A saved customer connects this invoice to their history.';root.append(note);
-    unlink=cxButton('Remove customer',function(){onPick(null);paint();},'cx-button cx-quiet');root.append(unlink);paint();return root;
+    options=options||{};var root=cxEl('div','cx-picker');
+    function person(){return options.invoice?cxForInvoice(o):options.resolve?options.resolve():cxForOrder(o);}
+    function select(p){onPick(p);paint();}select.pickDirect=true;
+    function create(){cxOpen('',select);var seed=options.invoice?{name:o.cust.name,company:o.cust.company,phones:o.cust.phone?[o.cust.phone]:[],emails:o.cust.email?[o.cust.email]:[],addr:o.cust.addr}:null;cxEdit(null,null,seed);}
+    function paint(){root.replaceChildren();var p=person(),snap=options.invoice?o.cust:options.snapshot?options.snapshot():p?{name:p.name,company:p.company,phone:p.phones[0],email:p.emails[0],addr:p.addr}:null;
+      if(!options.invoice)root.append(cxEl('span','cx-caption','Customer'));
+      if(snap&&(snap.name||snap.company)){var details=cxEl('div','cx-card-details');details.append(cxEl('strong','',snap.company||snap.name));if(snap.company&&snap.name)details.append(cxEl('span','',snap.name));[snap.phone,snap.email,snap.addr].filter(Boolean).forEach(function(value){details.append(cxEl('span','',value));});root.append(details);}
+      var actions=cxEl('div','cx-card-actions');actions.append(cxButton(p?'Change customer':'Choose existing',function(){cxOpen(o.customerId,select);}),cxButton('New customer',create));
+      if(p){actions.append(cxButton('Edit contact',function(){cxOpen(p.id);cxEdit(p,function(updated){cxClose();select(updated);});}));actions.append(cxButton('Remove',function(){select(null);},'cx-button cx-quiet'));}root.append(actions);
+    }paint();return root;
   }
+  var cxPaymentCustomer={customerId:''},cxShippingCustomer={customerId:''};
+  function cxPaymentPaint(){var slot=$('cxPaymentPicker');if(!slot)return;slot.replaceChildren(cxPicker(cxPaymentCustomer,function(p){cxPaymentCustomer.customerId=p?p.id:'';$('takePayName').value=p?p.name||p.company:'';$('takePayEmail').value=p?p.emails[0]||'':'';cxPaymentPaint();},{resolve:function(){return cxResolve(cxPaymentCustomer.customerId);}}));}
+  function cxShippingPaint(){var slot=$('cxShippingPicker');if(!slot)return;slot.replaceChildren(cxPicker(cxShippingCustomer,function(p){cxShippingCustomer.customerId=p?p.id:'';$('lbName').value=p?p.name||p.company:'';$('lbPhone').value=p?p.phones[0]||'':'';cxShippingPaint();},{resolve:function(){return cxResolve(cxShippingCustomer.customerId);},snapshot:function(){var p=cxResolve(cxShippingCustomer.customerId);return p?{name:p.name,company:p.company,phone:p.phones[0],email:p.emails[0]}:{name:$('lbName').value,phone:$('lbPhone').value};}}));}
   async function cxRefresh(){await cxSync(true);if(typeof ivmCloudRead==='function'){try{await ivmCloudRead();}catch(_){}}cxPaint();}
   function cxAction(kind,p){
     if(!cxClose())return;if(kind==='order'){
@@ -6878,18 +6827,17 @@
     else if(kind==='text'){textDraftOpen();cxRecipient('text',p);}
     else if(kind==='email'){$('linkEmail').click();cxRecipient('email',p);}
   }
-  function cxInvoiceChoose(p){ivm.customerId=p?p.id:'';ivm.customerUnlinked=!p;cxLink('invoice',ivm.no,ivm.customerId);if(p)ivm.cust={name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr||''};ivmFill();ivmChanged();}
-  function cxRecipient(kind,p){var search=$('cxRecipientSearch-'+kind);if(search)search.value=cxLabel(p);var values=kind==='text'?p.phones:p.emails,target=$(kind==='text'?'sendTextPhone':'emailTo'),slot=$('cxRecipient-'+kind);if(slot)slot.replaceChildren();if(!values.length){target.value='';if(slot)slot.append(cxEl('p','cx-empty','No '+(kind==='text'?'phone number':'email')+' saved. Add it in the customer profile.'));return;}target.value=values[0];if(values.length>1&&slot){var s=cxEl('select');values.forEach(function(v){var option=cxEl('option','',v);option.value=v;s.append(option);});s.setAttribute('aria-label','Choose recipient');s.onchange=function(){target.value=s.value;if(kind==='text')textDraftSave();};slot.append(s);}if(kind==='text')textDraftSave();}
-  function cxRecipientLabel(kind){var target=$(kind==='text'?'sendTextPhone':'emailTo'),search=$('cxRecipientSearch-'+kind);if(!target||!search)return;var m=cxMatch(kind==='text'?[target.value]:[],kind==='email'?[target.value]:[]);search.value=m.length===1?cxLabel(m[0]):'';}
+  function cxInvoiceChoose(p){ivm.customerId=p?p.id:'';ivm.customerUnlinked=!p;cxLink('invoice',ivm.no,ivm.customerId);ivm.cust=p?{name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr||''}:{name:'',company:'',phone:'',email:'',addr:''};ivmFill();ivmChanged();}
+  var cxMessageCustomers={text:{customerId:''},email:{customerId:''}};
+  function cxMessagePaint(kind){var slot=$('cxMessagePicker-'+kind);if(!slot)return;var model=cxMessageCustomers[kind];slot.replaceChildren(cxPicker(model,function(p){model.customerId=p?p.id:'';if(p)cxRecipient(kind,p);else{var target=$(kind==='text'?'sendTextPhone':'emailTo');target.value='';$('cxRecipient-'+kind).replaceChildren();cxMessagePaint(kind);}},{resolve:function(){return cxResolve(model.customerId);},snapshot:function(){var p=cxResolve(model.customerId);return p?{name:p.name,company:p.company}:null;}}));}
+  function cxRecipient(kind,p){cxMessageCustomers[kind].customerId=p.id;cxMessagePaint(kind);var values=kind==='text'?p.phones:p.emails,target=$(kind==='text'?'sendTextPhone':'emailTo'),slot=$('cxRecipient-'+kind);if(slot)slot.replaceChildren();if(!values.length){target.value='';if(slot)slot.append(cxEl('p','cx-empty','No '+(kind==='text'?'phone number':'email')+' saved. Add it in the customer profile.'));return;}target.value=values[0];if(values.length>1&&slot){var s=cxEl('select');values.forEach(function(v){var option=cxEl('option','',v);option.value=v;s.append(option);});s.setAttribute('aria-label','Choose recipient');s.onchange=function(){target.value=s.value;if(kind==='text')textDraftSave();};slot.append(s);}else if(slot){slot.append(cxEl('p','cx-recipient-value',values[0]));}if(kind==='text')textDraftSave();}
   function cxRecordMessage(kind,to){var matches=cxMatch(kind==='text'?[to]:[],kind==='email'?[to]:[]);if(matches.length===1)cxWrite(matches[0].id,{activity:(kind==='text'?'Text accepted by gateway':'Email sent')+' to '+to});}
   function cxRecipientName(email){var matches=cxMatch([],[email]);return matches.length===1?matches[0].name||matches[0].company:'';}
   function cxInit(){
     cxMount();
     if($('contactsOpen'))$('contactsOpen').addEventListener('click',function(){cxOpen();});
-    var invoiceSection=$('ivmName').parentElement,invoiceSlot=cxEl('div');invoiceSlot.id='cxInvoicePicker';invoiceSection.insertBefore(invoiceSlot,$('ivmName'));
-    ['text','email'].forEach(function(kind){var target=$(kind==='text'?'sendTextPhone':'emailTo');if(!target)return;var row=cxEl('div','cx-recipient'),search=cxEl('input');search.id='cxRecipientSearch-'+kind;search.placeholder='Find customer by name…';search.type='search';search.setAttribute('aria-label','Find customer');var results=cxEl('div','cx-results'),slot=cxEl('div');slot.id='cxRecipient-'+kind;
-      search.oninput=function(){target.value='';slot.replaceChildren();if(kind==='text')textDraftSave();results.replaceChildren();var q=cxText(search.value).toLowerCase();if(!q)return;cxList().filter(function(p){return [p.name,p.company].concat(p.aliases).join(' ').toLowerCase().includes(q);}).slice(0,8).forEach(function(p){results.append(cxButton(cxLabel(p),function(){cxRecipient(kind,p);search.value=cxLabel(p);results.replaceChildren();}));});};row.append(search,cxButton('Browse',function(){cxOpen('',function(p){search.value=cxLabel(p);cxRecipient(kind,p);});}),results,slot);target.parentNode.insertBefore(row,target);target.addEventListener('input',function(){cxRecipientLabel(kind);});
-    });
+    cxPaymentPaint();cxShippingPaint();
+    ['text','email'].forEach(function(kind){var target=$(kind==='text'?'sendTextPhone':'emailTo');if(!target)return;var row=cxEl('div','cx-recipient');row.id='cxMessagePicker-'+kind;var slot=cxEl('div');slot.id='cxRecipient-'+kind;target.parentNode.insertBefore(row,target);target.parentNode.insertBefore(slot,target);target.hidden=true;target.style.display='none';cxMessagePaint(kind);});
     document.addEventListener('click',function(e){var profile=e.target.closest('[data-cx-profile]');if(profile){e.preventDefault();e.stopPropagation();cxOpen(profile.dataset.cxProfile);return;}var t=e.target.closest('[data-cx-order]');if(t){var o=getOrder(t.dataset.cxOrder);if(o)cxOpen(o.customerId,function(p){cxAttachOrder(o,p);render();});}});
     cxSync(true);
     setTimeout(async function(){var a;try{a=JSON.parse(sessionStorage.getItem('bc-customer-action')||'null');}catch(_){}if(a&&Date.now()-a.at<300000){sessionStorage.removeItem('bc-customer-action');await cxSync(true);var p=cxResolve(a.id);if(p)cxAction(a.kind,p);}},900);
