@@ -6838,7 +6838,11 @@
       if((e.patch['_remove_'+field]||[]).some(function(v){return norm(v)===key;}))removed=true;
     });return removed;
   }
-  function cxDirectoryList(){return cxList();}
+  function cxDirectoryList(){
+    var invoiceIds=new Set();Object.keys(cxLinks).forEach(function(k){if(k.indexOf('invoice:')===0){var p=cxResolve(cxLinks[k]);if(p)invoiceIds.add(p.id);}});
+    if(typeof ivmRecent==='function')ivmRecent().forEach(function(r){var p=cxForInvoice(r.data);if(p)invoiceIds.add(p.id);});
+    return cxList().filter(function(p){return p.phones.some(cxPhone)||p.emails.some(cxEmail)||!(p.source==='invoice'||invoiceIds.has(p.id));});
+  }
   function cxOrderPerson(o){var p=cxForOrder(o);return p?{name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr}:{name:'',company:'',phone:'',email:'',addr:''};}
   function cxAttachOrder(o,p){o.customerId=p?p.id:'';o.customerUnlinked=!p;cxLink('order',o.id,o.customerId);o.customerProfile=p?{name:p.name,company:p.company}:null;o.custPhone=p?p.phones[0]||'':'';o.contact=o.custPhone;o.custEmail=p?p.emails[0]||'':'';o.updatedAt=Date.now();if(editing===o)livePersist();else persist();}
   async function cxSync(read){
@@ -6865,7 +6869,7 @@
     cxOverlay=cxEl('div','cx-overlay');cxOverlay.hidden=true;cxOverlay.setAttribute('role','dialog');cxOverlay.setAttribute('aria-modal','true');cxOverlay.setAttribute('aria-label','Customer workspace');
     var box=cxEl('div','cx-workspace'),head=cxEl('header','cx-head'),brand=cxEl('div');brand.append(cxEl('small','','BROCH CUSTOM'),cxEl('h2','','Customers'));
     var headActions=cxEl('div','cx-head-actions'),searchButton=cxButton('⌕',function(){var open=cxSearch.parentNode.hidden;cxSearch.parentNode.hidden=!open;if(open)cxSearch.focus();else{cxSearch.value='';cxPaint();}},'cx-button cx-icon');searchButton.setAttribute('aria-label','Find customer');searchButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
-    var add=cxButton('+',function(){cxEdit(null);},'cx-button cx-icon');add.setAttribute('aria-label','New customer');
+    var add=cxButton('',function(){cxEdit(null);},'cx-button cx-invoice-add cx-customer-add');add.setAttribute('aria-label','Add customer');add.title='Add customer';add.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     var more=cxEl('details','cx-more'),moreLabel=cxEl('summary','','⋯');moreLabel.setAttribute('aria-label','Customer options');var moreMenu=cxEl('div','cx-more-menu');moreMenu.append(cxButton('Refresh',function(){more.open=false;cxRefresh();}),cxButton('Backup',function(){more.open=false;cxBackup();}));more.append(moreLabel,moreMenu);
     headActions.append(searchButton,add,more,cxButton('Done',cxClose,'cx-button cx-quiet'));head.append(brand,headActions);box.append(head);
     var toolbar=cxEl('div','cx-toolbar');toolbar.hidden=true;cxSearch=cxEl('input');cxSearch.type='search';cxSearch.placeholder='Find a customer';cxSearch.setAttribute('aria-label',cxSearch.placeholder);cxSearch.oninput=cxPaint;toolbar.append(cxSearch);box.append(toolbar);

@@ -1401,7 +1401,8 @@
  .contact-profile-values,.contact-aliases{font:19px/1.4 'Teko',sans-serif;margin:0;}.contact-aliases{padding-left:22px;}
  .contact-match-note{font:16px/1.3 'Teko',sans-serif;margin:14px 0 0;opacity:.8;}
 </style>
-<style>.sales-app #linksOverlay .office-standalone{box-sizing:border-box;width:100%;min-height:76px;padding:18px;border:1px solid var(--line-strong);border-radius:18px;background:var(--note);box-shadow:none;margin:0}.em-content{padding:18px;overflow:auto;flex:1}.em-row{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;margin-bottom:10px}.em-row small{font:16px Teko,sans-serif;color:var(--burgundy)}.em-notice{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--note);font:18px/1.4 Teko,sans-serif}.em-toggles{display:grid;gap:12px;grid-column:1/-1}.em-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}.em-toggles input{width:21px;height:21px;accent-color:var(--green)}.em-content .cx-form{margin-top:14px}</style><style>.sales-app #linksOverlay .office-guides{width:68px;min-height:64px;justify-self:end;display:grid;place-items:center}.em-content>.edit-opt{width:100%;text-align:left;margin:8px 0}</style></head>
+<style>.sales-app #linksOverlay .office-standalone{box-sizing:border-box;width:100%;min-height:76px;padding:18px;border:1px solid var(--line-strong);border-radius:18px;background:var(--note);box-shadow:none;margin:0}.em-content{padding:18px;overflow:auto;flex:1}.em-row{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;margin-bottom:10px}.em-row small{font:16px Teko,sans-serif;color:var(--burgundy)}.em-notice{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--note);font:18px/1.4 Teko,sans-serif}.em-toggles{display:grid;gap:12px;grid-column:1/-1}.em-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}.em-toggles input{width:21px;height:21px;accent-color:var(--green)}.em-content .cx-form{margin-top:14px}</style><style>.office-guide-icons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sales-app #linksOverlay .office-guide-icon{box-sizing:border-box;display:grid;place-items:center;width:58px;height:58px;min-height:58px;padding:0;margin:0;border:1px solid var(--line-strong);border-radius:15px;background:var(--note);color:var(--green);box-shadow:none}.office-guide-icon .eo-ico{display:grid;place-items:center;margin:0;width:auto;height:auto}.office-guide-icon svg{width:26px;height:26px}.office-guide-icon:focus-visible{outline:2px solid var(--green);outline-offset:3px}</style>
+</head>
 <body class="sales-app">
 
 <!-- top bar removed; everything it held is in the bottom bar -->
@@ -1465,15 +1466,15 @@
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3M8 18h3"/></svg></span>
         <span class="eo-t">Calendar</span>
       </button>
-<button class="edit-opt office-standalone office-guides" id="guidesOpen" type="button" aria-label="Guides" title="Guides"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1ZM12 5v15"/></svg></button><div hidden id="guidesOriginal"><button class="edit-opt" id="sizesOpen" type="button">
+<div class="office-guide-icons" role="group" aria-label="Guides"><button class="edit-opt office-guide-icon" id="sizesOpen" type="button" aria-label="Sizes" title="Sizes">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M7 8v3M12 8v4M17 8v3"/></svg></span>
-        <span class="eo-t">Sizes</span>
-      </button><button class="edit-opt" id="colorCodesOpen" type="button">
+        
+      </button><button class="edit-opt office-guide-icon" id="colorCodesOpen" type="button" aria-label="Color Codes" title="Color Codes">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.2 2.2 0 0 0 0-4.4h-.8a1.7 1.7 0 0 1 0-3.4H15a6 6 0 0 0 6-6C21 4.9 17 3 12 3z"/><circle cx="7.5" cy="9" r="1"/><circle cx="10.3" cy="6.8" r="1"/><circle cx="14" cy="6.4" r="1"/><circle cx="17" cy="8.4" r="1"/></svg></span>
-        <span class="eo-t">Color Codes</span>
-      </button><button class="edit-opt" id="heatSettingsOpen" type="button">
+        
+      </button><button class="edit-opt office-guide-icon" id="heatSettingsOpen" type="button" aria-label="Heat-Press Settings" title="Heat-Press Settings">
   <span class="eo-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4-2 6-2 8 0 1 .5 2 1.5 2.5 0-2 1.5-3 2.5-4 2.5 2.5 4 4.5 4 7A6 6 0 0 1 6 16c0-3.5 3-6 6-13Z"/></svg></span>
-  <span class="eo-t">Heat-Press Settings</span>
+  
 </button></div>
 <button class="edit-opt office-standalone" id="adminOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7z"/><path d="m8 12 3 3 5-6"/></svg></span><span class="eo-t">Admin</span></button><div hidden><button class="edit-opt" id="healthOpen" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
@@ -6837,7 +6838,11 @@
       if((e.patch['_remove_'+field]||[]).some(function(v){return norm(v)===key;}))removed=true;
     });return removed;
   }
-  function cxDirectoryList(){return cxList();}
+  function cxDirectoryList(){
+    var invoiceIds=new Set();Object.keys(cxLinks).forEach(function(k){if(k.indexOf('invoice:')===0){var p=cxResolve(cxLinks[k]);if(p)invoiceIds.add(p.id);}});
+    if(typeof ivmRecent==='function')ivmRecent().forEach(function(r){var p=cxForInvoice(r.data);if(p)invoiceIds.add(p.id);});
+    return cxList().filter(function(p){return p.phones.some(cxPhone)||p.emails.some(cxEmail)||!(p.source==='invoice'||invoiceIds.has(p.id));});
+  }
   function cxOrderPerson(o){var p=cxForOrder(o);return p?{name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr}:{name:'',company:'',phone:'',email:'',addr:''};}
   function cxAttachOrder(o,p){o.customerId=p?p.id:'';o.customerUnlinked=!p;cxLink('order',o.id,o.customerId);o.customerProfile=p?{name:p.name,company:p.company}:null;o.custPhone=p?p.phones[0]||'':'';o.contact=o.custPhone;o.custEmail=p?p.emails[0]||'':'';o.updatedAt=Date.now();if(editing===o)livePersist();else persist();}
   async function cxSync(read){
@@ -6864,7 +6869,7 @@
     cxOverlay=cxEl('div','cx-overlay');cxOverlay.hidden=true;cxOverlay.setAttribute('role','dialog');cxOverlay.setAttribute('aria-modal','true');cxOverlay.setAttribute('aria-label','Customer workspace');
     var box=cxEl('div','cx-workspace'),head=cxEl('header','cx-head'),brand=cxEl('div');brand.append(cxEl('small','','BROCH CUSTOM'),cxEl('h2','','Customers'));
     var headActions=cxEl('div','cx-head-actions'),searchButton=cxButton('⌕',function(){var open=cxSearch.parentNode.hidden;cxSearch.parentNode.hidden=!open;if(open)cxSearch.focus();else{cxSearch.value='';cxPaint();}},'cx-button cx-icon');searchButton.setAttribute('aria-label','Find customer');searchButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
-    var add=cxButton('+',function(){cxEdit(null);},'cx-button cx-icon');add.setAttribute('aria-label','New customer');
+    var add=cxButton('',function(){cxEdit(null);},'cx-button cx-invoice-add cx-customer-add');add.setAttribute('aria-label','Add customer');add.title='Add customer';add.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     var more=cxEl('details','cx-more'),moreLabel=cxEl('summary','','⋯');moreLabel.setAttribute('aria-label','Customer options');var moreMenu=cxEl('div','cx-more-menu');moreMenu.append(cxButton('Refresh',function(){more.open=false;cxRefresh();}),cxButton('Backup',function(){more.open=false;cxBackup();}));more.append(moreLabel,moreMenu);
     headActions.append(searchButton,add,more,cxButton('Done',cxClose,'cx-button cx-quiet'));head.append(brand,headActions);box.append(head);
     var toolbar=cxEl('div','cx-toolbar');toolbar.hidden=true;cxSearch=cxEl('input');cxSearch.type='search';cxSearch.placeholder='Find a customer';cxSearch.setAttribute('aria-label',cxSearch.placeholder);cxSearch.oninput=cxPaint;toolbar.append(cxSearch);box.append(toolbar);
@@ -7058,8 +7063,6 @@
   $('adminOpen').addEventListener('click',emOpen);
   window.addEventListener('online',function(){if(emOverlay)emSync();});
   window.addEventListener('storage',function(e){if(e.key!==EM_LOCAL)return;try{var data=JSON.parse(e.newValue||'{}');Object.assign(emEvents,data.events||{});Object.assign(emPending,data.pending||{});if(emOverlay&&!emOverlay.hidden&&emView==='employees'&&!emDirty)emEmployees();}catch(_){}});
-  // Compact Guides launcher retains the existing tool panels and data.
-  var guidesOverlay=cxEl('div','cx-overlay');guidesOverlay.hidden=true;guidesOverlay.setAttribute('role','dialog');guidesOverlay.setAttribute('aria-modal','true');guidesOverlay.setAttribute('aria-label','Guides');var guidesBox=cxEl('div','cx-workspace cx-channel-box'),guidesHead=cxEl('header','cx-head'),guidesBody=cxEl('div','em-content');guidesHead.append(cxEl('h2','','Guides'),cxButton('Done',closeGuides,'cx-button cx-quiet'));guidesBox.append(guidesHead,guidesBody);guidesOverlay.append(guidesBox);document.body.append(guidesOverlay);['sizesOpen','colorCodesOpen','heatSettingsOpen'].forEach(function(id){var tool=$(id);tool.classList.add('cx-person');guidesBody.append(tool);tool.addEventListener('click',closeGuides);});var guidesOverflow='';function closeGuides(){guidesOverlay.hidden=true;document.body.style.overflow=guidesOverflow;$('guidesOpen').focus();}$('guidesOpen').addEventListener('click',function(){guidesOverflow=document.body.style.overflow;document.body.style.overflow='hidden';guidesOverlay.hidden=false;guidesOverlay.querySelector('button').focus();});guidesOverlay.onclick=function(e){if(e.target===guidesOverlay)closeGuides();};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!guidesOverlay.hidden){e.preventDefault();closeGuides();}});
 
   cxInit();cxToolsInit();
   load(); checkHash(); ivmCloudInit();
