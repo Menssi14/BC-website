@@ -6784,7 +6784,7 @@
       if(e&&e.v===2&&e.patch&&e.patch.link){var link=e.patch.link;if(['order','invoice'].indexOf(link.kind)>=0&&typeof link.recordId==='string'&&typeof link.customerId==='string')cxLinks[link.kind+':'+link.recordId]=link.customerId;return;}
       if(!e||e.v!==2||!/^[-a-zA-Z0-9]{8,100}$/.test(e.customerId)||!e.patch)return;
       var p=cxProfiles[e.customerId]||(cxProfiles[e.customerId]={id:e.customerId,name:'',company:'',phones:[],emails:[],aliases:[],addr:'',notes:'',createdAt:e.at});
-      ['name','company','addr','notes','mergedInto'].forEach(function(k){if(typeof e.patch[k]==='string')p[k]=e.patch[k].slice(0,k==='notes'?3000:500);});
+      ['name','company','addr','notes','mergedInto','source'].forEach(function(k){if(typeof e.patch[k]==='string')p[k]=e.patch[k].slice(0,k==='notes'?3000:500);});
       ['phones','emails','aliases'].forEach(function(k){var norm=k==='phones'?cxPhone:k==='emails'?cxEmail:function(v){return v.toLowerCase();};if(Array.isArray(e.patch[k]))p[k]=cxUnique(p[k].concat(e.patch[k]),norm).map(k==='emails'?cxEmail:function(v){return v;});var removed=e.patch['_remove_'+k];if(Array.isArray(removed))p[k]=p[k].filter(function(v){return !removed.some(function(x){return norm(x)===norm(v);});});});
       p.updatedAt=e.at;
     });
@@ -6806,23 +6806,35 @@
   function cxLink(kind,recordId,customerId){if(!recordId)return;var key=kind+':'+recordId;if(cxLinks[key]===customerId)return;cxWrite(customerId||'unlinked-records',{link:{kind:kind,recordId:String(recordId),customerId:customerId||''}});}
   function cxForOrder(o){if(!o)return null;var key='order:'+o.id;if(Object.hasOwn(cxLinks,key))return cxResolve(cxLinks[key]);if(o.customerId)return cxResolve(o.customerId);return null;}
   function cxForInvoice(x){if(!x)return null;var key='invoice:'+x.no;if(Object.hasOwn(cxLinks,key))return cxResolve(cxLinks[key]);if(x.customerId)return cxResolve(x.customerId);return null;}
-  // Invoice identities are explicit customer data; order titles are never imported.
+  // Invoice snapshots remain billing records. Auto-create only reachable contacts.
   function cxSaveInvoiceCustomer(x){
     if(!x||x.deleted||!x.no||!x.cust)return null;
-    var linked=cxForInvoice(x);if(linked)return linked;
-    if(x.customerUnlinked||Object.hasOwn(cxLinks,'invoice:'+x.no))return null;
-    var c=x.cust,name=cxText(c.name),company=cxText(c.company);if(!name&&!company)return null;
-    var phones=cxUnique([c.phone],cxPhone),emails=cxUnique([c.email],cxEmail),matches=cxMatch(phones,emails);
+    var c=x.cust,name=cxText(c.name),company=cxText(c.company),phones=cxUnique([c.phone],cxPhone),emails=cxUnique([c.email],cxEmail),linked=cxForInvoice(x);
+    if(!name&&!company)return linked;
+    if(!phones.length&&!emails.length)return linked;
+    var matches=cxMatch(phones,emails);if(matches.length>1)return linked;
+    // Never put another customer's number onto an already linked customer.
+    if(linked&&matches.length&&matches[0].id!==linked.id)return linked;
+    if(!linked&&(x.customerUnlinked||Object.hasOwn(cxLinks,'invoice:'+x.no)))return null;
+    if(!linked&&!matches.length){matches=cxList().filter(function(p){return p.name.toLowerCase()===name.toLowerCase()&&p.company.toLowerCase()===company.toLowerCase()&&!(phones.length&&p.phones.length)&&!(emails.length&&p.emails.length);});}
     if(matches.length>1)return null;
-    // Names alone cannot distinguish two people. Reuse an exact name/business
-    // only when neither side has a conflicting phone or email.
-    if(!matches.length){matches=cxList().filter(function(p){return p.name.toLowerCase()===name.toLowerCase()&&p.company.toLowerCase()===company.toLowerCase()&&!(phones.length&&p.phones.length)&&!(emails.length&&p.emails.length);});}
-    if(matches.length>1)return null;
-    var p=matches[0],patch=p?{name:p.name||name,company:p.company||company,phones:p.phones.concat(phones),emails:p.emails.concat(emails),addr:p.addr||cxText(c.addr),aliases:p.aliases.concat([name,company].filter(function(v){return v&&v!==p.name&&v!==p.company;}))}:{name:name,company:company,phones:phones,emails:emails,addr:cxText(c.addr),aliases:[]};
+    var p=linked||matches[0],patch=p?{name:p.name||name,company:p.company||company,phones:p.phones.concat(phones),emails:p.emails.concat(emails),addr:p.addr||cxText(c.addr),aliases:p.aliases.concat([name,company].filter(function(v){return v&&v!==p.name&&v!==p.company;}))}:{source:'invoice',name:name,company:company,phones:phones,emails:emails,addr:cxText(c.addr),aliases:[]};
+    if(linked){
+      patch.phones=cxUnique(p.phones.concat(phones.filter(function(v){return !cxContactRemoved(p.id,'phones',v);})),cxPhone);
+      patch.emails=cxUnique(p.emails.concat(emails.filter(function(v){return !cxContactRemoved(p.id,'emails',v);})),cxEmail);
+    }
     p=cxWrite(p?p.id:cxId(),patch);if(!p)return null;
     cxLink('invoice',x.no,p.id);x.customerId=p.id;return p;
   }
   function cxImportInvoiceCustomers(){if(typeof ivmRecent!=='function')return;ivmRecent().forEach(function(r){cxSaveInvoiceCustomer(r.data);});cxPaint();}
+  function cxContactRemoved(id,field,value){
+    var norm=field==='phones'?cxPhone:cxEmail,key=norm(value),removed=false;
+    Object.values(cxEvents).filter(function(e){var p=cxResolve(e.customerId);return p&&p.id===id;}).sort(function(a,b){return a.at-b.at||a.eid.localeCompare(b.eid);}).forEach(function(e){
+      if((e.patch[field]||[]).some(function(v){return norm(v)===key;}))removed=false;
+      if((e.patch['_remove_'+field]||[]).some(function(v){return norm(v)===key;}))removed=true;
+    });return removed;
+  }
+  function cxDirectoryList(){return cxList();}
   function cxOrderPerson(o){var p=cxForOrder(o);return p?{name:p.name,company:p.company,phone:p.phones[0]||'',email:p.emails[0]||'',addr:p.addr}:{name:'',company:'',phone:'',email:'',addr:''};}
   function cxAttachOrder(o,p){o.customerId=p?p.id:'';o.customerUnlinked=!p;cxLink('order',o.id,o.customerId);o.customerProfile=p?{name:p.name,company:p.company}:null;o.custPhone=p?p.phones[0]||'':'';o.contact=o.custPhone;o.custEmail=p?p.emails[0]||'':'';o.updatedAt=Date.now();if(editing===o)livePersist();else persist();}
   async function cxSync(read){
@@ -6862,7 +6874,7 @@
   function cxCanLeave(){return cxDetail.dataset.dirty!=='true'||confirm('Discard the unsaved customer changes?');}
   function cxOpen(id,pick){if(!cxOverlay.hidden&&!cxCanLeave())return;if(cxOverlay.hidden){cxPreviousFocus=document.activeElement;cxPreviousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxBody.classList.remove('cx-has-detail');cxReturn=pick||null;cxCurrent=id||'';cxOverlay.hidden=false;cxSearch.value='';cxPaint();cxRefresh();setTimeout(function(){var first=cxListBox.querySelector('button');if(first)first.focus();},30);}
   function cxClose(){if(!cxCanLeave())return false;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxOverlay.hidden=true;cxReturn=null;document.body.style.overflow=cxPreviousOverflow;if(cxPreviousFocus&&cxPreviousFocus.isConnected)cxPreviousFocus.focus();return true;}
-  function cxPaint(){if(!cxOverlay||cxOverlay.hidden)return;cxSyncLabel.textContent=cxStatus;if(cxDetail.dataset.editing==='true')return;var q=cxText(cxSearch.value).toLowerCase(),digits=cxPhone(q),rows=cxList().filter(function(p){return !q||[p.name,p.company].concat(p.phones,p.emails,p.aliases).join(' ').toLowerCase().includes(q)||(digits&&p.phones.some(function(v){return cxPhone(v).includes(digits);}));});
+  function cxPaint(){if(!cxOverlay||cxOverlay.hidden)return;cxSyncLabel.textContent=cxStatus;if(cxDetail.dataset.editing==='true')return;var q=cxText(cxSearch.value).toLowerCase(),digits=cxPhone(q),rows=cxDirectoryList().filter(function(p){return !q||[p.name,p.company].concat(p.phones,p.emails,p.aliases).join(' ').toLowerCase().includes(q)||(digits&&p.phones.some(function(v){return cxPhone(v).includes(digits);}));});
     cxListBox.replaceChildren();cxListBox.append(cxEl('div','cx-caption',rows.length+' customer'+(rows.length===1?'':'s')));
     if(!rows.length)cxListBox.append(cxEl('p','cx-empty',q?'No matching customers.':'No customers yet. Tap + to add one.'));
     var lastLetter='';rows.forEach(function(p){var letter=cxLabel(p).charAt(0).toLocaleUpperCase();if(letter!==lastLetter){cxListBox.append(cxEl('h3','cx-letter',letter));lastLetter=letter;}var b=cxButton(cxLabel(p),function(){if(!cxCanLeave())return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';if(cxReturn&&cxReturn.pickDirect){var choose=cxReturn;cxClose();choose(p);return;}cxCurrent=p.id;cxTab='overview';cxPaint();},'cx-person'+(cxCurrent===p.id?' active':''));cxListBox.append(b);});
@@ -6894,7 +6906,7 @@
     if(!cxCanLeave())return;cxBody.classList.add('cx-has-detail');cxDetail.dataset.editing='true';cxDetail.dataset.dirty='false';cxDetail.replaceChildren();cxDetail.append(cxEl('h2','',p?'Edit customer':'New customer'));var form=cxEl('form','cx-form');form.addEventListener('input',function(){cxDetail.dataset.dirty='true';});
     seed=seed||p||{};var optional=cxEl('details','cx-contact-optional'),optionalTitle=cxEl('summary','','More details');optional.append(optionalTitle);if(seed.addr||seed.notes||(seed.aliases||[]).length)optional.open=true;var fields={};[['name','Person name',seed.name||''],['company','Business name',seed.company],['phones','Phone numbers — one per line',(seed.phones||[]).join('\n'),'textarea'],['emails','Emails — one per line',(seed.emails||[]).join('\n'),'textarea'],['aliases','Other names — one per line',(seed.aliases||[]).join('\n'),'textarea'],['addr','Address',seed.addr],['notes','Notes',seed.notes,'textarea']].forEach(function(x){var f=cxField(x[1],x[2],x[3]);fields[x[0]]=f.input;f.input.maxLength=x[0]==='notes'?3000:1000;if(x[0]==='name')f.input.autocomplete='name';if(x[0]==='company')f.input.autocomplete='organization';if(['aliases','addr','notes'].indexOf(x[0])>=0)optional.append(f.root);else form.append(f.root);});
     form.append(optional);var status=cxEl('p','cx-form-status');status.setAttribute('role','alert');var actions=cxEl('div','cx-actions'),save=cxEl('button','cx-button cx-primary','Save customer');save.type='submit';actions.append(save,cxButton('Cancel',function(){if(!cxCanLeave())return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';if(p)cxCurrent=p.id;else cxBody.classList.remove('cx-has-detail');cxPaint();}));form.append(status,actions);
-    form.onsubmit=function(e){e.preventDefault();var patch={name:cxText(fields.name.value),company:cxText(fields.company.value),addr:cxText(fields.addr.value),notes:fields.notes.value.trim().slice(0,3000)};
+    form.onsubmit=function(e){e.preventDefault();var patch={source:'manual',name:cxText(fields.name.value),company:cxText(fields.company.value),addr:cxText(fields.addr.value),notes:fields.notes.value.trim().slice(0,3000)};
       if(!patch.name&&!patch.company){status.textContent='Add a person name or business name.';fields.name.focus();return;}
       function lines(k){return fields[k].value.split(/\n|;/).map(cxText).filter(Boolean);}
       var phones=lines('phones'),emails=lines('emails');if(phones.some(function(v){return !cxPhone(v);})||emails.some(function(v){return !cxEmail(v);})) {status.textContent='Check the phone numbers and email addresses. Use one per line.';return;}
