@@ -20,13 +20,35 @@
 // ============================================================
 
 import nodemailer from 'nodemailer';
+import {createHash} from 'node:crypto';
+
+// Optional idempotency for reviewed assistant sends. Existing composers stay compatible.
+async function claimEmail(id,fingerprint){
+  if(!/^[-a-zA-Z0-9]{16,80}$/.test(id))throw Error('Invalid message request.');
+  const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_KEY;
+  if(!base||!key)throw Error('Message history is unavailable. Use Contact Customer.');
+  const url=base.replace(/\/+$/,'')+'/storage/v1/object/files/_office/message-sends-v1/email/'+id+'.json';
+  const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json','x-upsert':'false'};
+  const r=await fetch(url,{method:'POST',headers,body:JSON.stringify({fingerprint,state:'pending',at:Date.now()}),signal:AbortSignal.timeout(12000)});
+  if(!r.ok){
+    let data={};try{data=await r.json();}catch{}
+    if(r.status===409||String(data.statusCode)==='409'){
+      const old=await fetch(url,{headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(12000)});
+      const row=old.ok?await old.json():{};
+      return {repeated:row.fingerprint===fingerprint&&row.state==='accepted',uncertain:true};
+    }
+    throw Error('Message history could not be saved. Nothing was sent.');
+  }
+  return {finish:async()=>{const done=await fetch(url,{method:'POST',headers:{...headers,'x-upsert':'true'},body:JSON.stringify({fingerprint,state:'accepted',at:Date.now()}),signal:AbortSignal.timeout(12000)});return done.ok;}};
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  const b = req.body || {};
+  let b;try{b=typeof req.body==='string'?JSON.parse(req.body):req.body||{};}catch{return res.status(400).json({ok:false,error:'Invalid request.'});}
+  if(!b||typeof b!=='object'||Array.isArray(b))return res.status(400).json({ok:false,error:'Invalid request.'});
   const email = (b.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) ? String(b.email).slice(0, 200) : '';
   const name  = String(b.name || '').slice(0, 120).trim();
 
@@ -131,6 +153,15 @@ export default async function handler(req, res) {
     `</table>` +
     `</body></html>`;
 
+  let claim=null;
+  if(b.requestId!==undefined){
+    try{
+      const fingerprint=createHash('sha256').update(JSON.stringify([email,name,kind,subject,headingText,bodyText])).digest('hex');
+      claim=await claimEmail(String(b.requestId),fingerprint);
+      if(claim.repeated)return res.status(200).json({ok:true,repeated:true});
+      if(claim.uncertain)return res.status(409).json({ok:false,uncertain:true,error:'This email was already attempted. Check Sent mail before sending again.'});
+    }catch(e){return res.status(503).json({ok:false,uncertain:false,error:e.message||'Message history is unavailable. Nothing was sent.'});}
+  }
   try {
     const mailer = nodemailer.createTransport({
       service: 'gmail',
@@ -142,9 +173,10 @@ export default async function handler(req, res) {
       subject,
       text, html
     });
-    return res.status(200).json({ ok: true });
+    let logPending=false;if(claim?.finish)try{logPending=!(await claim.finish());}catch{logPending=true;}
+    return res.status(200).json({ ok: true, ...(logPending?{logPending:true}:{}) });
   } catch (e) {
     console.error('[notify] send failed:', e);
-    return res.status(500).json({ ok: false, error: 'Could not send the email.' });
+    return res.status(500).json({ ok: false, uncertain:!!claim, error:claim?'Could not confirm the email. Check Sent mail before sending again.':'Could not send the email.' });
   }
 }
