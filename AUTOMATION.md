@@ -36,6 +36,14 @@ SMS uses its existing stable request ID and gateway deduplication. Reviewed emai
 
 Text and email tests use mock transports. Do not send live test messages to customer records.
 
+## Employee notifications
+
+Staff remain in `_office/employees-v1`, separate from Customers. Employee sync returns a fresh-read result without requiring the Admin UI to be opened. `search_records` and `get_record` support `employees`, including the master notification switch and quote channel preferences.
+
+`notify_employees` takes 1–50 explicit employee IDs, a text/email channel, a message, and an email subject when applicable. It shows the exact named recipients and message in one Send review. Master opt-outs always block sends; quote notifications also honor the selected quote channel. Missing contacts, duplicate destinations and stale employee details block the proposal. The assistant has no tool to change staff notification preferences.
+
+Each recipient gets a unique request ID through the existing messaging routes. Group results retain individual accepted/failed/uncertain outcomes; partial success never retries the whole group. Employee sends do not create customers or write customer message activity. The local message journal records employee IDs, and Admin shows recent assistant notification results. Gateway acceptance does not confirm delivery. Admin → Employees → Notify employees provides the same composer and validated Send flow without a model call, with locally saved drafts. These are on-demand reviewed notifications. Existing automatic new-quote alerts are unchanged; this action does not register new background triggers.
+
 ## Existing persistence
 
 Keep existing IDs and schemas: _orders/orders.json and its lifecycle journal; _customers/events-v2; _invoices/invoices.json; _office/inventory-events-v2; _office/need-to-buy.json. Permanent deletion, charges, quote acceptance and stock deduction remain outside the assistant's automatic powers.
