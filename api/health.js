@@ -14,12 +14,21 @@
 // ============================================================
 
 import nodemailer from 'nodemailer';
+import assistant from '../lib/broch-ai.js';
+
+// Share a function to stay within Vercel Hobby's 12-function limit.
+// /api/broch-ai is rewritten here; ordinary health checks stay unchanged.
+export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '512kb' } } };
 
 const timed = (p, ms = 6000) => Promise.race([
   p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
 ]);
 
 export default async function handler(req, res) {
+  const route = new URL(req.url || '/api/health', 'https://brochcustom.com');
+  if (req.query?.brochAssistant === '1' || route.searchParams.get('brochAssistant') === '1' || route.pathname === '/api/broch-ai') {
+    return assistant(req, res);
+  }
   const SB = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_KEY;
   const sbHdr = { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` };
   const self = 'https://' + (req.headers.host || 'brochcustom.com');
