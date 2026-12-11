@@ -1,3 +1,9 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/broch-ai",
+      "destination": "/api/health?brochAssistant=1"
+    }
+  ]
 }
