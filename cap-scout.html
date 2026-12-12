@@ -54,11 +54,11 @@ function sample(){
  return values;
 }
 function difference(a,b){if(!a||!b)return 999;let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);return sum/a.length}
-function frame(){
+function frame(detail=false){
  const v=$('camera'),c=$('capture');if(!v.videoWidth)return '';
- const scale=Math.min(1,1024/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+ const scale=Math.min(1,(detail?1280:1024)/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
- return c.toDataURL('image/jpeg',.77).split(',')[1];
+ return c.toDataURL('image/jpeg',detail?.82:.77).split(',')[1];
 }
 async function analyze(views,mark){
  busy=true;say('Looking closely at the item…');
@@ -93,7 +93,7 @@ async function watch(){
  }
  if(phase==='detail'){
   if(difference(current,lastDetailSample||firstSample)<12)return;
-  const data=frame();if(!data)return;
+  const data=frame(true);if(!data)return;
   const mark=epoch;lastDetailSample=current;detailAttempts++;phase='analyzing';
   const result=await analyze([{role:'front',data:firstFrame},{role:'detail',data}],mark);if(mark!==epoch)return;
   if(result)accept(result);
