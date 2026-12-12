@@ -4,6 +4,10 @@
     {
       "source": "/api/broch-ai",
       "destination": "/api/health?brochAssistant=1"
+    },
+    {
+      "source": "/api/blank-vision",
+      "destination": "/api/health?blankVision=1"
     }
   ]
 }
