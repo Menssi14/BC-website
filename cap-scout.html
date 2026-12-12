@@ -69,7 +69,7 @@ async function analyze(views,mark){
  finally{busy=false}
 }
 function accept(result){item=result;display();$('next').disabled=false;
- if(result.kind==='none'){phase='seeking';cooldown=Date.now()+14000;$('cue').textContent='Show one shirt or cap in the center.';say('I do not see a shirt or cap yet.');return}
+ if(result.kind==='none'){phase='seeking';cooldown=Infinity;$('cue').textContent='Show one shirt or cap in the center.';say('I do not see a shirt or cap yet.');return}
  if(result.kind==='cap'&&(result.mesh==='unknown'||result.backColor==='unknown')&&detailAttempts<2){phase='detail';$('cue').textContent='I see a cap. Turn it around so I can see the back.';say('I see a '+description(result)+'. I’m watching for the back panels.');return}
  if(result.kind==='shirt'&&(result.material==='unknown'||result.size==='unknown')&&detailAttempts<1){phase='detail';$('cue').textContent='I see a shirt. A close tag view can add fabric and size.';say('I see a '+description(result)+'. I’m watching for a visible tag.');return}
  phase='complete';$('cue').textContent='I see '+description(result)+'.';say('Description ready. Unverified details stay out of the result.');
