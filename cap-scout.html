@@ -1,18 +1,38 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Broch · Live Cap Scout</title>
 <style>
-:root{font-family:system-ui,sans-serif;color:#172b20;background:#f3f1ea}*{box-sizing:border-box}body{margin:0}header{background:#183a2a;color:white;padding:17px}header div,main{max-width:650px;margin:auto}h1{font-size:1.25rem;margin:0}small{color:#c5d9ca}main{padding:13px}.view{position:relative;aspect-ratio:4/5;max-height:65vh;background:#16241d;border-radius:16px;overflow:hidden}video{width:100%;height:100%;object-fit:cover}.outline{position:absolute;inset:12% 10% 20%;border:2px dashed #fff9;border-radius:45% 45% 25% 25%;pointer-events:none}.cue{position:absolute;bottom:0;left:0;right:0;color:white;font-weight:700;padding:30px 15px 16px;background:linear-gradient(transparent,#000c)}.card{background:white;border-radius:14px;padding:15px;margin:12px 0}#result{font-size:1.38rem;font-weight:750;color:#19442d}p{line-height:1.4;color:#536158}.row{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:10px;background:#215d3e;color:white;padding:12px;font:inherit;font-weight:700;flex:1 1 130px;cursor:pointer}button.alt{background:#e6eee8;color:#1b432c}button:disabled{opacity:.45}input{width:100%;padding:12px;margin:8px 0 12px;border:1px solid #b7c7bb;border-radius:9px;font:inherit}ul{padding-left:22px}li{padding:4px}.note{font-size:.83rem}
+:root{font-family:system-ui,sans-serif;color:#172b20;background:#f3f1ea}*{box-sizing:border-box}body{margin:0}header{background:#183a2a;color:white;padding:17px}header div,main{max-width:650px;margin:auto}h1{font-size:1.25rem;margin:0}small{color:#c5d9ca}main{padding:13px}.view{position:relative;aspect-ratio:4/5;max-height:65vh;background:#16241d;border-radius:16px;overflow:hidden}video{width:100%;height:100%;object-fit:cover}.outline{position:absolute;inset:12% 10% 20%;border:2px dashed #fff9;border-radius:45% 45% 25% 25%;pointer-events:none}.cue{position:absolute;bottom:0;left:0;right:0;color:white;font-weight:700;padding:30px 15px 16px;background:linear-gradient(transparent,#000c)}.card{background:white;border-radius:14px;padding:15px;margin:12px 0}#result{font-size:1.38rem;font-weight:750;color:#19442d}p{line-height:1.4;color:#536158}.row{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:10px;background:#215d3e;color:white;padding:12px;font:inherit;font-weight:700;flex:1 1 130px;cursor:pointer}button.alt{background:#e6eee8;color:#1b432c}button:disabled{opacity:.45}input,select{width:100%;padding:12px;margin:8px 0 12px;border:1px solid #b7c7bb;border-radius:9px;font:inherit;background:white;color:#172b20}.fields{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}.fields label{font-size:.85rem;font-weight:650}ul{padding-left:22px}li{padding:4px}.note{font-size:.83rem}
 </style></head><body><header><div><h1>Broch Custom · Live Cap Scout</h1><small>Show me the cap. I’ll describe it.</small></div></header><main>
-<div class="view"><video id="camera" autoplay playsinline muted></video><div class="outline"></div><div class="cue" id="cue">Tap Start and show me the front of the cap.</div></div>
-<div class="card"><div class="row"><button id="capType">Cap</button><button class="alt" id="shirtType">Shirt</button></div><div id="result">Waiting for a cap…</div><p id="status" role="status">I’ll look at the front color and style, then ask you to show me the back.</p><div class="row"><button id="start">Start camera</button><button class="alt" id="back" disabled>Show the back</button><button class="alt" id="next" disabled>Next item</button></div></div>
-<div class="card"><label for="description">Inventory description</label><input id="description" placeholder="Red/red mesh trucker cap"><div class="row"><button id="add">Add one item</button><button class="alt" id="csv">Export CSV</button></div><p class="note">Correct the description before adding it. Each confirmed scan teaches this browser what your blanks look like; photos are never saved. The first scan downloads an on-device vision model (about 66 MB). Use HTTPS for camera access.</p></div>
+<div class="view"><video id="camera" autoplay playsinline muted></video><div class="outline"></div><div class="cue" id="cue">Tap Start and show me the whole shirt.</div></div>
+<div class="card"><div class="row"><button class="alt" id="capType">Cap</button><button id="shirtType">Shirt</button></div><div id="result">Waiting for a shirt…</div><p id="status" role="status">I’ll look for sleeve length and color. Show me a garment tag for size and fabric.</p><div class="row"><button id="start">Start camera</button><button class="alt" id="back" hidden disabled>Show the back</button><button class="alt" id="readTag" disabled>Read garment tag</button><button class="alt" id="next" disabled>Next item</button></div></div>
+<div class="card"><div id="shirtFields"><div class="fields"><label for="sleeve">Sleeves<select id="sleeve"><option value="">Not sure</option><option value="short sleeve">Short sleeve</option><option value="long sleeve">Long sleeve</option><option value="sleeveless">Sleeveless</option></select></label><label for="fabric">Fabric<select id="fabric"><option value="">Read tag or select</option><option value="polyester">Polyester</option><option value="cotton">Cotton</option><option value="poly/cotton blend">Poly/cotton blend</option></select></label><label for="sizeGroup">Size range<select id="sizeGroup"><option value="">Read tag or select</option><option value="adult">Adult</option><option value="youth">Teen / Youth</option><option value="toddler">Toddler</option></select></label><label for="size">Size<select id="size"><option value="">Select size</option></select></label></div></div><label for="description">Inventory description</label><input id="description" placeholder="White short sleeve cotton tee · Adult L"><div class="row"><button id="add">Add one item</button><button class="alt" id="csv">Export CSV</button></div><p class="note">The live image estimates style and color. A tag or your selection supplies size and fabric; those cannot be judged reliably by sight. Correct the description before saving. Photos are never saved.</p></div>
 <div class="card"><strong id="count">0 items</strong><ul id="list"></ul><button class="alt" id="clear">Clear trial and learned examples</button></div><canvas id="canvas" width="320" height="320" hidden></canvas>
 <script type="module">
-const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,phase='idle',busy=false,version=0,front='',rear='',shape='',itemType='cap',rows=[],examples=[],lastVector=null,frontVector=null,rearVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
+const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,ocrWorker,phase='idle',busy=false,version=0,front='',rear='',shape='',itemType='shirt',rows=[],examples=[],lastVector=null,frontVector=null,rearVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
 const colors=['red','burgundy','orange','yellow','green','olive','blue','navy blue','purple','pink','brown','tan','gray','black','white'],colorLabels=colors.map(c=>'a close-up photo of '+c+' fabric on a baseball cap'),frontLabels=['a curved brim baseball cap','a flat brim snapback cap','an unstructured dad cap','a foam front trucker cap'],backLabels=['a trucker cap with a see through mesh back','a cap with a solid fabric back','a cap with an adjustable plastic snapback closure','a cap with a fabric strap in back'];
-const shirtLabels=['a short sleeve performance polyester t-shirt','a short sleeve cotton t-shirt','a cotton blend t-shirt','a polo shirt with a collar','a long sleeve t-shirt','a hoodie sweatshirt','a crewneck sweatshirt','a sleeveless tank top'],shirtStyles=['performance tee','cotton tee','blend tee','polo','long sleeve tee','hoodie','sweatshirt','tank top'];
+const shirtLabels=['a short sleeve t-shirt','a long sleeve t-shirt','a short sleeve polo shirt with a collar','a long sleeve polo shirt with a collar','a hoodie sweatshirt','a crewneck sweatshirt','a sleeveless tank top'],shirtStyles=['tee','tee','polo','polo','hoodie','sweatshirt','tank top'];
 const shirtColorLabels=colors.map(c=>'a photo of a '+c+' shirt');
 const line=s=>$('status').textContent=s,uc=s=>s?s[0].toUpperCase()+s.slice(1):s;
-function show(){let name=itemType==='shirt'?(front?uc(front)+' '+(shape||'shirt'):'Looking at the shirt…'):(front&&rear?uc(front)+'/'+rear+' '+(shape||'cap'):front?uc(front)+' '+(shape||'cap'):'Looking at the cap…');$('result').textContent=name;if((front&&rear)||itemType==='shirt'&&front)$('description').value=name}
+function shirtDescription(){
+ const range={adult:'Adult',youth:'Youth/Teen',toddler:'Toddler'}[$('sizeGroup').value]||'';
+ const fit=[range,$('size').value].filter(Boolean).join(' ');
+ return [uc(front),$('sleeve').value,$('fabric').value,shape||'shirt'].filter(Boolean).join(' ')+(fit?' · '+fit:'');
+}
+function show(){
+ const name=itemType==='shirt'?(front?shirtDescription():'Looking at the shirt…'):(front&&rear?uc(front)+'/'+rear+' '+(shape||'cap'):front?uc(front)+' '+(shape||'cap'):'Looking at the cap…');
+ $('result').textContent=name;
+ if((front&&rear)||itemType==='shirt'&&front)$('description').value=name;
+}
+const sizeOptions={adult:['XS','S','M','L','XL','2XL','3XL','4XL','5XL'],youth:['XS','S','M','L','XL'],toddler:['2T','3T','4T','5T','6T']};
+function sizes(){
+ const chosen=$('size').value;
+ const all=$('sizeGroup').value?sizeOptions[$('sizeGroup').value]:[...new Set(Object.values(sizeOptions).flat())];
+ $('size').replaceChildren(...['',...all].map(value=>{const option=document.createElement('option');option.value=value;option.textContent=value||'Select size';return option}));
+ if(all.includes(chosen))$('size').value=chosen;
+}
+for(const id of ['sleeve','fabric','sizeGroup','size']){
+ $(id).onchange=()=>{if(id==='sizeGroup')sizes();if(itemType==='shirt'&&front)show()};
+}
+sizes();
 function list(){let groups={};for(const r of rows)groups[r.description]=(groups[r.description]||0)+1;$('count').textContent=rows.length+' item'+(rows.length===1?'':'s')+' · '+examples.length+' learned example'+(examples.length===1?'':'s');$('list').replaceChildren();for(const [s,n] of Object.entries(groups).reverse()){let li=document.createElement('li');li.textContent=n+' × '+s;$('list').append(li)}}
 async function getModel(){
  if(model)return model;
@@ -29,6 +49,42 @@ async function getModel(){
  return model;
 }
 function image(){const v=$('camera'),c=$('canvas');if(!v.videoWidth)return null;let side=Math.min(v.videoWidth,v.videoHeight)*.8;c.getContext('2d').drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,320,320);return c.toDataURL('image/jpeg',.75)}
+function labelFrame(){
+ const v=$('camera'),c=document.createElement('canvas');
+ if(!v.videoWidth)return null;
+ const scale=Math.min(1,1400/v.videoWidth);
+ c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+ c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ return c;
+}
+async function readTag(){
+ if(!stream||itemType!=='shirt')return;
+ $('readTag').disabled=true;
+ try{
+  line('Reading the tag shown in the camera…');
+  const frame=labelFrame();if(!frame)throw new Error('Camera frame is not ready');
+  if(!window.Tesseract){
+   await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('OCR download failed'));document.head.append(script)});
+  }
+  if(!ocrWorker)ocrWorker=await window.Tesseract.createWorker('eng');
+  const {data}=await ocrWorker.recognize(frame);
+  const text=(data.text||'').toUpperCase().replace(/\s+/g,' ');
+  if(/100\s*%\s*(?:POLYESTER|POLY)|ALL\s*POLYESTER/.test(text))$('fabric').value='polyester';
+  else if(/100\s*%\s*COTTON|ALL\s*COTTON/.test(text))$('fabric').value='cotton';
+  else if(/COTTON/.test(text)&&/POLYESTER|\bPOLY\b/.test(text))$('fabric').value='poly/cotton blend';
+  const toddler=text.match(/\b([2-6])\s*T\b/);
+  if(toddler)$('sizeGroup').value='toddler';
+  else if(/\b(YOUTH|TEEN|JUNIOR|KIDS?|BOYS?|GIRLS?)\b/.test(text))$('sizeGroup').value='youth';
+  else if(/\b(ADULT|MENS?|WOMENS?|UNISEX)\b/.test(text))$('sizeGroup').value='adult';
+  sizes();
+  const found=toddler?toddler[1]+'T':(text.match(/\b(?:SIZE|SZ)\s*[:#-]?\s*(XS|S|M|L|XL|2XL|3XL|4XL|5XL|XXL)\b/)||[])[1];
+  const normalized=found==='XXL'?'2XL':found;
+  if(normalized&&[...$('size').options].some(o=>o.value===normalized))$('size').value=normalized;
+  if(front)show();
+  line($('fabric').value||$('size').value?'I read part of the tag. Check size range, size, and fabric below.':'I could not read size or fabric. Move closer, hold steady, and try again.');
+ }catch(e){line('Tag reading failed: '+String(e?.message||e).slice(0,160));console.error(e)}
+ finally{$('readTag').disabled=false}
+}
 async function pick(img,labels,withConfidence=false){
  const m=model;
  const cacheKey=labels.join('|');
@@ -86,11 +142,12 @@ async function look(){
    front=color;
    frontVector=lastVector;
    shape=itemType==='shirt'?(shirtStyles[type]||'shirt'):(['baseball cap','snapback cap','dad cap','trucker cap'][type]||'cap');
+   if(itemType==='shirt'&&type>=0)$('sleeve').value=['short sleeve','long sleeve','short sleeve','long sleeve','long sleeve','long sleeve','sleeveless'][type];
    if(itemType==='shirt'){
     phase='done';$('next').disabled=false;show();
     const known=learnedMatch();if(known){$('description').value=known.description;$('result').textContent=known.description}
-    $('cue').textContent='Check the shirt description below.';
-    line(known?'This looks like a shirt you saved before. Check my suggestion.':'I see a '+(front||'colored')+' '+shape+'. Check my suggestion.');
+    $('cue').textContent='Now show a garment tag and tap Read garment tag for size and fabric.';
+    line(known?'This looks like a shirt you saved before. Check my suggestion and show the tag.':'I see a '+(front||'colored')+' '+$('sleeve').value+' '+shape+'. Show the tag for size and fabric.');
    }else{
     phase='frontReady';$('back').disabled=false;
     $('cue').textContent='Turn the cap around, then tap Show the back.';show();
@@ -115,19 +172,21 @@ async function look(){
 }
 function tick(){if(['front','rear'].includes(phase))look().finally(()=>{if(['front','rear'].includes(phase))setTimeout(tick,1100)})}
 function cameraProblem(e){let origin=location.protocol+'//'+location.host;let embedded=window.self!==window.top;let policy=document.permissionsPolicy||document.featurePolicy;let blocked=policy?.allowsFeature&& !policy.allowsFeature('camera');let name=e?.name||'UnknownError';if(!isSecureContext)return 'Camera blocked: this address is not secure ('+origin+'). Open the page directly at an HTTPS address in Chrome.';if(blocked||embedded)return 'Camera blocked inside a preview or embedded page. Open the direct HTTPS page in a Chrome tab. Technical reason: '+name;if(name==='NotAllowedError'||name==='PermissionDeniedError')return 'Camera permission denied. In Chrome, tap the site icon by the address, allow Camera, then retry. Technical reason: '+name;if(name==='NotFoundError'||name==='OverconstrainedError')return 'No matching camera found. Trying another camera may help. Technical reason: '+name;if(name==='NotReadableError')return 'The camera is in use by another app. Close it and retry. Technical reason: '+name;return 'Camera could not start ('+name+'): '+String(e?.message||'Open a direct HTTPS page in Chrome.').slice(0,140)}
-$('start').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia is unavailable at '+location.protocol+'//'+location.host);try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){if(e.name==='NotFoundError'||e.name==='OverconstrainedError')stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});else throw e}$('camera').srcObject=stream;await $('camera').play();$('start').disabled=true;$('next').disabled=false;version++;phase='front';$('cue').textContent='Show me the front panel and bill. Hold still.';tick()}catch(e){line(cameraProblem(e));console.error('Camera start failed',e)}};
+$('start').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia is unavailable at '+location.protocol+'//'+location.host);try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){if(e.name==='NotFoundError'||e.name==='OverconstrainedError')stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});else throw e}$('camera').srcObject=stream;await $('camera').play();$('start').disabled=true;$('next').disabled=false;$('readTag').disabled=itemType!=='shirt';version++;phase='front';$('cue').textContent=itemType==='shirt'?'Show me the whole shirt and its sleeves. Hold still.':'Show me the front panel and bill. Hold still.';tick()}catch(e){line(cameraProblem(e));console.error('Camera start failed',e)}};
 $('back').onclick=()=>{version++;rear='';phase='rear';$('back').disabled=true;$('cue').textContent='Show me the back panel and mesh. Hold still.';tick()};
-$('next').onclick=()=>{version++;front=rear=shape='';lastVector=frontVector=rearVector=null;lastImage='';lastEmbedding=null;$('description').value='';$('back').disabled=true;$('next').textContent='Next item';phase='front';show();$('cue').textContent='Show me the front of the '+itemType+'.';tick()};
+$('readTag').onclick=readTag;
+$('next').onclick=()=>{version++;front=rear=shape='';lastVector=frontVector=rearVector=null;lastImage='';lastEmbedding=null;$('description').value='';for(const id of ['sleeve','fabric','sizeGroup','size'])$(id).value='';sizes();$('back').disabled=true;$('next').textContent='Next item';phase='front';show();$('cue').textContent=itemType==='shirt'?'Show me the whole shirt and its sleeves.':'Show me the front of the cap.';tick()};
 function setType(type){
  if(itemType===type)return;
  itemType=type;$('capType').classList.toggle('alt',type!=='cap');$('shirtType').classList.toggle('alt',type!=='shirt');
- $('back').hidden=type==='shirt';$('description').placeholder=type==='cap'?'Red/red mesh trucker cap':'White performance tee';
+ $('back').hidden=type==='shirt';$('readTag').hidden=type==='cap';$('readTag').disabled=!stream||type==='cap';$('shirtFields').hidden=type==='cap';$('description').placeholder=type==='cap'?'Red/red mesh trucker cap':'White short sleeve cotton tee · Adult L';
  $('next').click();
  if(!stream){phase='idle';$('cue').textContent='Tap Start and show me the '+type+'.'}
 }
 $('capType').onclick=()=>setType('cap');$('shirtType').onclick=()=>setType('shirt');
 $('add').onclick=()=>{
  const description=$('description').value.trim();if(!description){line('Show an item or type a description first.');return}
+ if(itemType==='shirt'&&(!$('sleeve').value||!$('fabric').value||!$('sizeGroup').value||!$('size').value)){line('Choose sleeves, fabric, size range, and size before adding this shirt. You can show the neck tag to fill some of these.');return}
  rows.push({date:new Date().toISOString(),type:itemType,description});
  if(frontVector&&(itemType==='shirt'||rearVector)){examples.push({type:itemType,description,frontVector,rearVector});if(examples.length>80)examples.shift()}
  try{localStorage.setItem(key,JSON.stringify(rows));localStorage.setItem(learnKey,JSON.stringify(examples))}
@@ -136,5 +195,5 @@ $('add').onclick=()=>{
 };
 $('csv').onclick=()=>{let q=s=>'"'+String(s).replaceAll('"','""')+'"',csv=['date,type,description',...rows.map(r=>q(r.date)+','+q(r.type||'cap')+','+q(r.description))].join('\r\n'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='broch-blank-scout.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('clear').onclick=()=>{if(confirm('Clear the trial inventory and learned examples?')){rows=[];examples=[];localStorage.removeItem(key);localStorage.removeItem(learnKey);list()}};
-window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));list();
+window.addEventListener('pagehide',()=>{stream?.getTracks().forEach(t=>t.stop());ocrWorker?.terminate()});list();
 </script></main></body></html>
