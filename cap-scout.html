@@ -185,9 +185,11 @@ async function look(){
    $('meshToggle').disabled=false;$('meshToggle').textContent='Mesh back: '+(meshBack===null?'Unsure':meshBack?'Yes':'No');
    rearVector=lastVector;
    phase='done';$('next').disabled=false;show();
-   const known=learnedMatch();if(known&&(!meshBack||/mesh/i.test(known.description))){$('description').value=known.description;$('result').textContent=known.description}
+   const known=learnedMatch();
+   const matchingMaterial=known&&(meshBack===true&&/mesh/i.test(known.description)||meshBack===false&&!/mesh/i.test(known.description));
+   if(matchingMaterial){$('description').value=known.description;$('result').textContent=known.description}
    $('cue').textContent='Check the description below, or show me another cap.';
-   line(known?'This looks like a cap you saved before. Check my suggestion.':'I see '+(front||'an unknown front color')+' in front and '+(rear||'an unknown back color')+' in back. Correct me if needed.');
+   line(matchingMaterial?'This looks like a cap you saved before. Check my suggestion.':'I see '+(front||'an unknown front color')+' in front and '+(rear||'an unknown back color')+' in back. '+(meshBack===null?'The mesh is unclear; confirm it before saving.':'Correct me if needed.'));
   }
  }catch(e){
   if(current!==version)return;
