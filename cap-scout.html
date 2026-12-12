@@ -8,7 +8,7 @@
 <div class="card"><strong id="count">0 items</strong><ul id="list"></ul><button class="alt" id="clear">Clear trial and learned examples</button></div><canvas id="canvas" width="320" height="320" hidden></canvas>
 <script type="module">
 const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,phase='idle',busy=false,version=0,front='',rear='',shape='',itemType='cap',rows=[],examples=[],lastVector=null,frontVector=null,rearVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
-const colors=['red','burgundy','orange','yellow','green','olive','blue','navy blue','purple','pink','brown','tan','gray','black','white'],colorLabels=colors.map(c=>'a close-up photo of '+c+' fabric on a baseball cap'),frontLabels=['a curved brim baseball cap','a flat brim snapback cap','an unstructured dad cap','a foam front trucker cap','a knit beanie'],backLabels=['a trucker cap with a see through mesh back','a cap with a solid fabric back','a cap with an adjustable plastic snapback closure','a cap with a fabric strap in back'];
+const colors=['red','burgundy','orange','yellow','green','olive','blue','navy blue','purple','pink','brown','tan','gray','black','white'],colorLabels=colors.map(c=>'a close-up photo of '+c+' fabric on a baseball cap'),frontLabels=['a curved brim baseball cap','a flat brim snapback cap','an unstructured dad cap','a foam front trucker cap'],backLabels=['a trucker cap with a see through mesh back','a cap with a solid fabric back','a cap with an adjustable plastic snapback closure','a cap with a fabric strap in back'];
 const shirtLabels=['a short sleeve performance polyester t-shirt','a short sleeve cotton t-shirt','a cotton blend t-shirt','a polo shirt with a collar','a long sleeve t-shirt','a hoodie sweatshirt','a crewneck sweatshirt','a sleeveless tank top'],shirtStyles=['performance tee','cotton tee','blend tee','polo','long sleeve tee','hoodie','sweatshirt','tank top'];
 const shirtColorLabels=colors.map(c=>'a photo of a '+c+' shirt');
 const line=s=>$('status').textContent=s,uc=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -29,7 +29,7 @@ async function getModel(){
  return model;
 }
 function image(){const v=$('camera'),c=$('canvas');if(!v.videoWidth)return null;let side=Math.min(v.videoWidth,v.videoHeight)*.8;c.getContext('2d').drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,320,320);return c.toDataURL('image/jpeg',.75)}
-async function pick(img,labels){
+async function pick(img,labels,withConfidence=false){
  const m=model;
  const cacheKey=labels.join('|');
  let textVectors=m.textCache.get(cacheKey);
@@ -49,7 +49,10 @@ async function pick(img,labels){
  lastVector=vector;
  const scores=textVectors.map(v=>m.lib.dot(vector,v));
  let best=0;for(let i=1;i<scores.length;i++)if(scores[i]>scores[best])best=i;
- return labels[best];
+ if(!withConfidence)return labels[best];
+ const weights=scores.map(s=>Math.exp((s-scores[best])*100));
+ const probability=1/weights.reduce((sum,value)=>sum+value,0);
+ return {label:labels[best],probability};
 }
 function learnedMatch(){
  if(!frontVector||itemType==='cap'&&!rearVector)return null;
@@ -77,11 +80,12 @@ async function look(){
   if(current!==version)return;
   if(phase==='front'){
    const types=itemType==='shirt'?shirtLabels:frontLabels;
-   const type=types.indexOf(await pick(img,types));
+   const choice=await pick(img,types,true);
+   const type=choice.probability>=.5?types.indexOf(choice.label):-1;
    if(current!==version)return;
    front=color;
    frontVector=lastVector;
-   shape=itemType==='shirt'?(shirtStyles[type]||'shirt'):(['baseball cap','snapback cap','dad cap','trucker cap','beanie'][type]||'cap');
+   shape=itemType==='shirt'?(shirtStyles[type]||'shirt'):(['baseball cap','snapback cap','dad cap','trucker cap'][type]||'cap');
    if(itemType==='shirt'){
     phase='done';$('next').disabled=false;show();
     const known=learnedMatch();if(known){$('description').value=known.description;$('result').textContent=known.description}
@@ -93,8 +97,9 @@ async function look(){
     line('I see a '+(front||'colored')+' front. Show me its back for mesh and the second color.');
    }
   }else{
-   const type=backLabels.indexOf(await pick(img,backLabels));if(current!==version)return;
-   rear=color;if(type===0)shape='mesh trucker cap';else if(type===2)shape='snapback cap';else if(shape==='trucker cap')shape='baseball cap';
+   const choice=await pick(img,backLabels,true);if(current!==version)return;
+   const type=choice.probability>=.5?backLabels.indexOf(choice.label):-1;
+   rear=color;if(type===0)shape='mesh trucker cap';else if(type===2)shape='snapback cap';else if(shape==='trucker cap')shape='cap';
    rearVector=lastVector;
    phase='done';$('next').disabled=false;show();
    const known=learnedMatch();if(known){$('description').value=known.description;$('result').textContent=known.description}
