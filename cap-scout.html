@@ -180,8 +180,12 @@ function setType(type){
  if(itemType===type)return;
  itemType=type;$('capType').classList.toggle('alt',type!=='cap');$('shirtType').classList.toggle('alt',type!=='shirt');
  $('back').hidden=type==='shirt';$('readTag').hidden=type==='cap';$('readTag').disabled=!stream||type==='cap';$('shirtFields').hidden=type==='cap';$('description').placeholder=type==='cap'?'Red/red mesh trucker cap':'White short sleeve cotton tee · Adult L';
- $('next').click();
- if(!stream){phase='idle';$('cue').textContent='Tap Start and show me the '+type+'.'}
+ if(stream)$('next').click();
+ else{
+  front=rear=shape='';lastVector=frontVector=rearVector=null;
+  $('description').value='';$('back').disabled=true;phase='idle';show();
+  $('cue').textContent='Tap Start and show me the '+type+'.';
+ }
 }
 $('capType').onclick=()=>setType('cap');$('shirtType').onclick=()=>setType('shirt');
 $('add').onclick=()=>{
