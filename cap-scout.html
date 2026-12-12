@@ -7,18 +7,19 @@
 <div class="card"><div id="manual" hidden><div id="shirtFields" hidden><div class="fields"><label for="sleeve">Sleeves<select id="sleeve"><option value="">Not sure</option><option value="short sleeve">Short sleeve</option><option value="long sleeve">Long sleeve</option></select></label><label for="fabric">Fabric<select id="fabric"><option value="">Read tag or select</option><option value="polyester">Polyester</option><option value="cotton">Cotton</option><option value="poly/cotton blend">Poly/cotton blend</option></select></label><label for="sizeGroup">Size range<select id="sizeGroup"><option value="">Read tag or select</option><option value="adult">Adult</option><option value="youth">Teen / Youth</option><option value="toddler">Toddler</option></select></label><label for="size">Size<select id="size"><option value="">Select size</option></select></label></div></div><details id="colorCorrection" hidden><summary>Correct color</summary><div class="fields"><label for="frontColor">Shirt / front panel<select id="frontColor"></select></label><label for="rearColor" id="rearColorLabel">Back mesh / panel<select id="rearColor"></select></label></div></details><label for="description">Inventory description</label><input id="description" placeholder="Show a shirt or cap"></div><div class="row"><button id="add">Add one item</button><button class="alt" id="csv">Export CSV</button><button class="alt" id="train">Training mode</button></div><p class="note">The live image estimates style and color. A tag or your selection supplies size and fabric; those cannot be judged reliably by sight. Unverified details stay blank. Training mode lets you correct a result. Camera frames are never saved.</p></div>
 <div class="card"><strong id="count">0 items</strong><ul id="list"></ul><button class="alt" id="clear" hidden>Clear trial and learned examples</button></div><canvas id="canvas" width="320" height="320" hidden></canvas>
 <script type="module">
-const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,ocrWorker,phase='idle',busy=false,torchOn=false,version=0,front='',rear='',shape='',itemType='auto',trainingMode=false,tagBusy=false,tagCheckedAt=0,observations=[],presenceStreak=0,rearStreak=0,typeStreak=0,typeCandidate='',capBase='cap',meshBack=null,snapClosure=false,rows=[],examples=[],lastVector=null,frontVector=null,rearVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
+const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,ocrWorker,phase='idle',busy=false,torchOn=false,version=0,front='',rear='',shape='',itemType='auto',trainingMode=false,tagBusy=false,tagCheckedAt=0,observations=[],rearObservations=[],presenceStreak=0,rearStreak=0,typeStreak=0,typeCandidate='',capBase='cap',meshBack=null,snapClosure=false,rows=[],examples=[],lastVector=null,frontVector=null,rearVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
 const colors=['red','burgundy','orange','yellow','green','olive','blue','navy blue','purple','pink','brown','tan','gray','black','white'],colorLabels=colors.map(c=>'a close-up photo of '+c+' fabric on a baseball cap'),frontLabels=['a curved brim baseball cap','a flat brim snapback cap','an unstructured dad cap','a foam front trucker cap'];
 const capPresence=['a baseball cap filling the center of the camera view','an empty table surface','a computer keyboard on a desk','a room interior','a shirt on a table'];
 const shirtPresence=['a shirt filling the center of the camera view','an empty table surface','a computer keyboard on a desk','a room interior','a baseball cap on a table'];
 const itemLabels=['a baseball cap with a bill placed in the center of a table','a whole shirt with sleeves placed in the center of a table','an empty table with no clothing','a computer keyboard on a desk','a room interior with no clothing'];
 const itemConfirm=['a photo showing a baseball cap and its brim','a photo showing a shirt with a neck opening and sleeves','a photo of an empty work surface','a photo of miscellaneous objects on a desk'];
 const backMaterialLabels=['a close-up of a baseball cap back made of open net mesh','a close-up of a baseball cap back made of solid fabric','a cap seen from the side with the back panel unclear'];
+const meshCheckLabels=['a trucker cap with see-through mesh holes covering its back panels','a baseball cap with smooth continuous cloth across its back panels','a cap back too far away to tell its material'];
 const closureLabels=['a baseball cap with a plastic snapback closure','a baseball cap with a fabric strap and buckle','a fitted baseball cap with a closed back'];
 const shirtLabels=['a plain t-shirt without a hood or collar','a polo shirt with a collar'],shirtStyles=['tee','polo'];
 const sleeveLabels=['a shirt with clearly visible long sleeves down to the wrists','a shirt with clearly visible short sleeves ending above the elbows','a folded shirt with the sleeves not visible'];
 const sleeveCheckLabels=['a full-length long sleeve shirt laid flat with two long arms of fabric','a short sleeve t-shirt laid flat with two short arms of fabric','a garment whose sleeve length is hidden'];
-const backViewLabels=['the back of a baseball cap showing its rear panels and closure','the front of a baseball cap showing its bill and front panel','the side of a baseball cap with the rear hidden'];
+const backViewLabels=['the back of a baseball cap showing its rear panels and closure','a close view of the rear panels of a baseball cap','the front of a baseball cap showing its bill and front panel','the side of a baseball cap with the rear hidden'];
 const shirtColorLabels=colors.map(c=>'a photo of a '+c+' shirt');
 const line=s=>$('status').textContent=s,uc=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function shirtDescription(){
@@ -98,11 +99,11 @@ function neutralFabricColor(){
  let neutral=0,total=0;const light=[];
  for(let y=105;y<215;y+=5)for(let x=105;x<215;x+=5){
   const i=(y*320+x)*4,r=data[i],g=data[i+1],b=data[i+2];
-  if(Math.max(r,g,b)-Math.min(r,g,b)<20){neutral++;light.push(.2126*r+.7152*g+.0722*b)}total++;
+  if(Math.max(r,g,b)-Math.min(r,g,b)<25){neutral++;light.push(.2126*r+.7152*g+.0722*b)}total++;
  }
- if(neutral/total<.68)return '';
- light.sort((a,b)=>a-b);const middle=light[Math.floor(light.length/2)];
- return middle<65?'black':middle>205?'white':'gray';
+ if(neutral/total<.55)return '';
+ light.sort((a,b)=>a-b);const upper=light[Math.floor(light.length*.75)];
+ return upper<58?'black':upper>210?'white':'gray';
 }
 function labelFrame(){
  const v=$('camera'),c=document.createElement('canvas');
@@ -222,12 +223,13 @@ async function look(){
   line(phase==='front'?'Looking at the front…':'Looking at the back…');
   const labels=itemType==='shirt'?shirtColorLabels:colorLabels;
   const colorGuess=await pick(img,labels,true);
-  const color=neutralFabricColor()||(colorGuess.probability>=.38?colors[labels.indexOf(colorGuess.label)]:'')||'';
+  const measured=neutralFabricColor();
+  const color=(itemType==='shirt'||measured==='black'||measured==='white'?measured:'')||(colorGuess.probability>=.38?colors[labels.indexOf(colorGuess.label)]:'')||'';
   if(current!==version)return;
   if(phase==='rear'){
    const view=await pick(img,backViewLabels,true);
    if(current!==version)return;
-   if(view.label!==backViewLabels[0]||view.probability<.6){rearStreak=0;line('I still see the front. Turn the cap to show its back.');return}
+   if(backViewLabels.indexOf(view.label)>1||view.probability<.52){rearStreak=0;rearObservations=[];line('I still see the front. Turn the cap to show its back.');return}
    if(++rearStreak<2){line('I see the back. Hold still…');return}
   }
   if(phase==='front'){
@@ -250,17 +252,24 @@ async function look(){
    }else{
     front=color;frontVector=lastVector;
     capBase=['baseball cap','snapback cap','dad cap','baseball cap'][type]||'cap';shape=capShape();
-    phase='rear';presenceStreak=rearStreak=0;
+    phase='rear';presenceStreak=rearStreak=0;rearObservations=[];
     $('cue').textContent='I see a cap. Turn it around to show the back.';show();
     line('I see a '+(front||'colored')+' cap. I’m watching for the back and its mesh.');
    }
   }else{
    const material=await pick(img,backMaterialLabels,true);
+   const meshCheck=await pick(img,meshCheckLabels,true);
    const closure=await pick(img,closureLabels,true);
    if(current!==version)return;
-   meshBack=material.probability>=.85?material.label===backMaterialLabels[0]?true:material.label===backMaterialLabels[1]?false:null:null;
+   const a=backMaterialLabels.indexOf(material.label),b=meshCheckLabels.indexOf(meshCheck.label);
+   const mesh=a===b&&a<2&&material.probability>=.53&&meshCheck.probability>=.53?(a===0?true:false):null;
+   rearObservations.push({mesh,color});
+   const meshVotes=rearObservations.filter(o=>o.mesh===true).length,solidVotes=rearObservations.filter(o=>o.mesh===false).length;
+   if(meshVotes<2&&solidVotes<2&&rearObservations.length<12){line('I see the back. Looking closer for mesh holes…');return}
+   meshBack=meshVotes>=2?true:solidVotes>=2?false:null;
    snapClosure=closure.label===closureLabels[0]&&closure.probability>=.55;
-   rear=meshBack===true&&['blue','navy blue'].includes(color)&&darkMeshAgainstBlue()?'':color;
+   rear=majority(rearObservations.map(o=>o.color))||color;
+   if(meshBack===true&&['blue','navy blue'].includes(rear)&&darkMeshAgainstBlue())rear='';
    shape=capShape();
    $('meshToggle').disabled=false;$('meshToggle').hidden=!trainingMode;$('meshToggle').textContent='Mesh back: '+(meshBack===null?'Unsure':meshBack?'Yes':'No');
    rearVector=lastVector;
@@ -284,7 +293,7 @@ $('start').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw 
 $('flash').onclick=async()=>{try{const track=stream?.getVideoTracks()[0];await track.applyConstraints({advanced:[{torch:!torchOn}]});torchOn=!torchOn;$('flash').textContent=torchOn?'Flashlight off':'Flashlight';}catch(e){line('This camera could not switch the flashlight: '+String(e?.message||e).slice(0,100))}};
 $('readTag').onclick=()=>readTag(false);
 $('meshToggle').onclick=()=>{if(itemType!=='cap'||phase!=='done')return;meshBack=meshBack===null?true:meshBack?false:null;shape=capShape();$('meshToggle').textContent='Mesh back: '+(meshBack===null?'Unsure':meshBack?'Yes':'No');show();line('Mesh correction applied. Check the description before saving.')};
-$('next').onclick=()=>{version++;itemType='auto';typeCandidate='';typeStreak=presenceStreak=rearStreak=0;observations=[];tagCheckedAt=0;front=rear=shape='';capBase='cap';meshBack=null;snapClosure=false;lastVector=frontVector=rearVector=null;lastImage='';lastEmbedding=null;$('description').value='';for(const id of ['sleeve','fabric','sizeGroup','size'])$(id).value='';sizes();$('meshToggle').hidden=true;$('meshToggle').disabled=true;$('meshToggle').textContent='Mesh back: Unsure';$('readTag').hidden=true;$('readTag').disabled=true;$('shirtFields').hidden=true;$('colorCorrection').hidden=true;$('description').placeholder='Show a shirt or cap';$('outline').style.borderRadius='14%';$('next').textContent='Next item';phase='front';show();$('cue').textContent='Show me the next shirt or cap.';line('Waiting for a shirt or cap…');tick()};
+$('next').onclick=()=>{version++;itemType='auto';typeCandidate='';typeStreak=presenceStreak=rearStreak=0;observations=[];rearObservations=[];tagCheckedAt=0;front=rear=shape='';capBase='cap';meshBack=null;snapClosure=false;lastVector=frontVector=rearVector=null;lastImage='';lastEmbedding=null;$('description').value='';for(const id of ['sleeve','fabric','sizeGroup','size'])$(id).value='';sizes();$('meshToggle').hidden=true;$('meshToggle').disabled=true;$('meshToggle').textContent='Mesh back: Unsure';$('readTag').hidden=true;$('readTag').disabled=true;$('shirtFields').hidden=true;$('colorCorrection').hidden=true;$('description').placeholder='Show a shirt or cap';$('outline').style.borderRadius='14%';$('next').textContent='Next item';phase='front';show();$('cue').textContent='Show me the next shirt or cap.';line('Waiting for a shirt or cap…');tick()};
 $('train').onclick=()=>{
  trainingMode=!trainingMode;$('train').textContent=trainingMode?'Exit training mode':'Training mode';
  $('manual').hidden=!trainingMode;$('clear').hidden=!trainingMode;
