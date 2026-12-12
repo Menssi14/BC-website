@@ -3,26 +3,127 @@
 :root{font-family:system-ui,sans-serif;color:#172b20;background:#f3f1ea}*{box-sizing:border-box}body{margin:0}header{background:#183a2a;color:white;padding:17px}header div,main{max-width:650px;margin:auto}h1{font-size:1.25rem;margin:0}small{color:#c5d9ca}main{padding:13px}.view{position:relative;aspect-ratio:4/5;max-height:65vh;background:#16241d;border-radius:16px;overflow:hidden}video{width:100%;height:100%;object-fit:cover}.outline{position:absolute;inset:12% 10% 20%;border:2px dashed #fff9;border-radius:45% 45% 25% 25%;pointer-events:none}.cue{position:absolute;bottom:0;left:0;right:0;color:white;font-weight:700;padding:30px 15px 16px;background:linear-gradient(transparent,#000c)}.card{background:white;border-radius:14px;padding:15px;margin:12px 0}#result{font-size:1.38rem;font-weight:750;color:#19442d}p{line-height:1.4;color:#536158}.row{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:10px;background:#215d3e;color:white;padding:12px;font:inherit;font-weight:700;flex:1 1 130px;cursor:pointer}button.alt{background:#e6eee8;color:#1b432c}button:disabled{opacity:.45}input{width:100%;padding:12px;margin:8px 0 12px;border:1px solid #b7c7bb;border-radius:9px;font:inherit}ul{padding-left:22px}li{padding:4px}.note{font-size:.83rem}
 </style></head><body><header><div><h1>Broch Custom · Live Cap Scout</h1><small>Show me the cap. I’ll describe it.</small></div></header><main>
 <div class="view"><video id="camera" autoplay playsinline muted></video><div class="outline"></div><div class="cue" id="cue">Tap Start and show me the front of the cap.</div></div>
-<div class="card"><div id="result">Waiting for a cap…</div><p id="status" role="status">I’ll look at the front color and style, then ask you to show me the back.</p><div class="row"><button id="start">Start camera</button><button class="alt" id="back" disabled>Show the back</button><button class="alt" id="next" disabled>Next cap</button></div></div>
-<div class="card"><label for="description">Inventory description</label><input id="description" placeholder="Red/red mesh trucker cap"><div class="row"><button id="add">Add one cap</button><button class="alt" id="csv">Export CSV</button></div><p class="note">Edit the description if I get it wrong. The first scan downloads an on-device vision model and can take a few minutes. No photos are saved. Use on an HTTPS page for live camera access.</p></div>
-<div class="card"><strong id="count">0 caps</strong><ul id="list"></ul><button class="alt" id="clear">Clear trial</button></div><canvas id="canvas" width="320" height="320" hidden></canvas>
+<div class="card"><div class="row"><button id="capType">Cap</button><button class="alt" id="shirtType">Shirt</button></div><div id="result">Waiting for a cap…</div><p id="status" role="status">I’ll look at the front color and style, then ask you to show me the back.</p><div class="row"><button id="start">Start camera</button><button class="alt" id="back" disabled>Show the back</button><button class="alt" id="next" disabled>Next item</button></div></div>
+<div class="card"><label for="description">Inventory description</label><input id="description" placeholder="Red/red mesh trucker cap"><div class="row"><button id="add">Add one item</button><button class="alt" id="csv">Export CSV</button></div><p class="note">Correct the description before adding it. Each confirmed scan teaches this browser what your blanks look like; photos are never saved. The first scan downloads an on-device vision model (about 66 MB). Use HTTPS for camera access.</p></div>
+<div class="card"><strong id="count">0 items</strong><ul id="list"></ul><button class="alt" id="clear">Clear trial and learned examples</button></div><canvas id="canvas" width="320" height="320" hidden></canvas>
 <script type="module">
-const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1';let stream,model,phase='idle',busy=false,version=0,front='',rear='',shape='',rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch{}if(!Array.isArray(rows))rows=[];
+const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,phase='idle',busy=false,version=0,front='',rear='',shape='',itemType='cap',rows=[],examples=[],lastVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
 const colors=['red','burgundy','orange','yellow','green','olive','blue','navy blue','purple','pink','brown','tan','gray','black','white'],colorLabels=colors.map(c=>'a close-up photo of '+c+' fabric on a baseball cap'),frontLabels=['a curved brim baseball cap','a flat brim snapback cap','an unstructured dad cap','a foam front trucker cap','a knit beanie'],backLabels=['a trucker cap with a see through mesh back','a cap with a solid fabric back','a cap with an adjustable plastic snapback closure','a cap with a fabric strap in back'];
+const shirtLabels=['a short sleeve performance polyester t-shirt','a short sleeve cotton t-shirt','a cotton blend t-shirt','a polo shirt with a collar','a long sleeve t-shirt','a hoodie sweatshirt','a crewneck sweatshirt','a sleeveless tank top'],shirtStyles=['performance tee','cotton tee','blend tee','polo','long sleeve tee','hoodie','sweatshirt','tank top'];
+const shirtColorLabels=colors.map(c=>'a photo of a '+c+' shirt');
 const line=s=>$('status').textContent=s,uc=s=>s?s[0].toUpperCase()+s.slice(1):s;
-function show(){let name=front&&rear?uc(front)+'/'+rear+' '+(shape||'cap'):front?uc(front)+' '+(shape||'cap'):'Looking at the cap…';$('result').textContent=name;if(front&&rear)$('description').value=name}
-function list(){let groups={};for(const r of rows)groups[r.description]=(groups[r.description]||0)+1;$('count').textContent=rows.length+' cap'+(rows.length===1?'':'s');$('list').replaceChildren();for(const [s,n] of Object.entries(groups).reverse()){let li=document.createElement('li');li.textContent=n+' × '+s;$('list').append(li)}}
-async function getModel(){if(model)return model;line('Loading the vision model on this phone. The first scan may take a few minutes…');const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');model=await pipeline('zero-shot-image-classification','Xenova/mobileclip_s0',{dtype:'q8'});return model}
+function show(){let name=itemType==='shirt'?(front?uc(front)+' '+(shape||'shirt'):'Looking at the shirt…'):(front&&rear?uc(front)+'/'+rear+' '+(shape||'cap'):front?uc(front)+' '+(shape||'cap'):'Looking at the cap…');$('result').textContent=name;if((front&&rear)||itemType==='shirt'&&front)$('description').value=name}
+function list(){let groups={};for(const r of rows)groups[r.description]=(groups[r.description]||0)+1;$('count').textContent=rows.length+' item'+(rows.length===1?'':'s')+' · '+examples.length+' learned example'+(examples.length===1?'':'s');$('list').replaceChildren();for(const [s,n] of Object.entries(groups).reverse()){let li=document.createElement('li');li.textContent=n+' × '+s;$('list').append(li)}}
+async function getModel(){
+ if(model)return model;
+ line('Loading the vision engine… This first download is about 66 MB.');
+ const lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+ const id='Xenova/mobileclip_s0';
+ const tokenizer=await lib.AutoTokenizer.from_pretrained(id);
+ line('Loading the text model…');
+ const textModel=await lib.CLIPTextModelWithProjection.from_pretrained(id,{dtype:'q8'});
+ const processor=await lib.AutoProcessor.from_pretrained(id);
+ line('Loading the image model…');
+ const visionModel=await lib.CLIPVisionModelWithProjection.from_pretrained(id,{dtype:'fp16'});
+ model={lib,tokenizer,textModel,processor,visionModel,textCache:new Map()};
+ return model;
+}
 function image(){const v=$('camera'),c=$('canvas');if(!v.videoWidth)return null;let side=Math.min(v.videoWidth,v.videoHeight)*.8;c.getContext('2d').drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,320,320);return c.toDataURL('image/jpeg',.75)}
-async function pick(img,labels){return (await model(img,labels))[0]?.label}
-async function look(){if(busy||!stream||!['front','rear'].includes(phase))return;busy=true;let current=version;try{let img=image();if(!img)return;await getModel();if(current!==version)return;let color=colors[colorLabels.indexOf(await pick(img,colorLabels))]||'';if(current!==version)return;if(phase==='front'){let kind=frontLabels.indexOf(await pick(img,frontLabels));if(current!==version)return;front=color;shape=['baseball cap','snapback cap','dad cap','trucker cap','beanie'][kind]||'cap';phase='frontReady';$('back').disabled=false;$('cue').textContent='Turn the cap around, then tap Show the back.';show();line('I see a '+(front||'colored')+' front. Show me its back so I can check for mesh and the second color.')}else{let kind=backLabels.indexOf(await pick(img,backLabels));if(current!==version)return;rear=color;if(kind===0)shape='mesh trucker cap';else if(kind===2)shape='snapback cap';else if(shape==='trucker cap')shape='baseball cap';phase='done';$('next').disabled=false;show();$('cue').textContent='Check the description below, or show me another cap.';line('I see '+(front||'an unknown front color')+' in front and '+(rear||'an unknown back color')+' in back. Correct me if needed.')}}catch(e){line('I could not analyze this view. Check internet access and try again.');console.error(e)}finally{busy=false}}
+async function pick(img,labels){
+ const m=model;
+ const cacheKey=labels.join('|');
+ let textVectors=m.textCache.get(cacheKey);
+ if(!textVectors){
+  const tokens=m.tokenizer(labels,{padding:'max_length',max_length:77,truncation:true});
+  const {text_embeds}=await m.textModel(tokens);
+  textVectors=text_embeds.normalize().tolist();
+  m.textCache.set(cacheKey,textVectors);
+ }
+ if(img!==lastImage){
+  const pixels=await m.lib.RawImage.read(img);
+  const {image_embeds}=await m.visionModel(await m.processor(pixels));
+  lastEmbedding=image_embeds.normalize().tolist()[0];
+  lastImage=img;
+ }
+ const vector=lastEmbedding;
+ lastVector=vector;
+ const scores=textVectors.map(v=>m.lib.dot(vector,v));
+ let best=0;for(let i=1;i<scores.length;i++)if(scores[i]>scores[best])best=i;
+ return labels[best];
+}
+function learnedMatch(){
+ if(!lastVector)return null;
+ let best=null,score=0;
+ for(const example of examples){
+  if(example.type!==itemType||!Array.isArray(example.vector)||example.vector.length!==lastVector.length)continue;
+  const similarity=model.lib.dot(lastVector,example.vector);
+  if(similarity>score){score=similarity;best=example}
+ }
+ return score>=.94?best:null;
+}
+async function look(){
+ if(busy||!stream||!['front','rear'].includes(phase))return;
+ busy=true;const current=version;
+ try{
+  const img=image();if(!img)return;
+  await getModel();if(current!==version)return;
+  line(phase==='front'?'Looking at the front…':'Looking at the back…');
+  const labels=itemType==='shirt'?shirtColorLabels:colorLabels;
+  const color=colors[labels.indexOf(await pick(img,labels))]||'';
+  if(current!==version)return;
+  if(phase==='front'){
+   const types=itemType==='shirt'?shirtLabels:frontLabels;
+   const type=types.indexOf(await pick(img,types));
+   if(current!==version)return;
+   front=color;
+   shape=itemType==='shirt'?(shirtStyles[type]||'shirt'):(['baseball cap','snapback cap','dad cap','trucker cap','beanie'][type]||'cap');
+   if(itemType==='shirt'){
+    phase='done';$('next').disabled=false;show();
+    const known=learnedMatch();if(known){$('description').value=known.description;$('result').textContent=known.description}
+    $('cue').textContent='Check the shirt description below.';
+    line(known?'This looks like a shirt you saved before. Check my suggestion.':'I see a '+(front||'colored')+' '+shape+'. Check my suggestion.');
+   }else{
+    phase='frontReady';$('back').disabled=false;
+    $('cue').textContent='Turn the cap around, then tap Show the back.';show();
+    line('I see a '+(front||'colored')+' front. Show me its back for mesh and the second color.');
+   }
+  }else{
+   const type=backLabels.indexOf(await pick(img,backLabels));if(current!==version)return;
+   rear=color;if(type===0)shape='mesh trucker cap';else if(type===2)shape='snapback cap';else if(shape==='trucker cap')shape='baseball cap';
+   phase='done';$('next').disabled=false;show();
+   const known=learnedMatch();if(known){$('description').value=known.description;$('result').textContent=known.description}
+   $('cue').textContent='Check the description below, or show me another cap.';
+   line(known?'This looks like a cap you saved before. Check my suggestion.':'I see '+(front||'an unknown front color')+' in front and '+(rear||'an unknown back color')+' in back. Correct me if needed.');
+  }
+ }catch(e){
+  if(current!==version)return;
+  phase='failed';$('next').disabled=false;$('next').textContent='Retry analysis';
+  $('cue').textContent='Analysis stopped. Tap Retry analysis or type a description below.';
+  line('Visual analysis failed: '+String(e?.message||e).slice(0,220));console.error(e);
+ }finally{busy=false}
+}
 function tick(){if(['front','rear'].includes(phase))look().finally(()=>{if(['front','rear'].includes(phase))setTimeout(tick,1100)})}
 function cameraProblem(e){let origin=location.protocol+'//'+location.host;let embedded=window.self!==window.top;let policy=document.permissionsPolicy||document.featurePolicy;let blocked=policy?.allowsFeature&& !policy.allowsFeature('camera');let name=e?.name||'UnknownError';if(!isSecureContext)return 'Camera blocked: this address is not secure ('+origin+'). Open the page directly at an HTTPS address in Chrome.';if(blocked||embedded)return 'Camera blocked inside a preview or embedded page. Open the direct HTTPS page in a Chrome tab. Technical reason: '+name;if(name==='NotAllowedError'||name==='PermissionDeniedError')return 'Camera permission denied. In Chrome, tap the site icon by the address, allow Camera, then retry. Technical reason: '+name;if(name==='NotFoundError'||name==='OverconstrainedError')return 'No matching camera found. Trying another camera may help. Technical reason: '+name;if(name==='NotReadableError')return 'The camera is in use by another app. Close it and retry. Technical reason: '+name;return 'Camera could not start ('+name+'): '+String(e?.message||'Open a direct HTTPS page in Chrome.').slice(0,140)}
 $('start').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia is unavailable at '+location.protocol+'//'+location.host);try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){if(e.name==='NotFoundError'||e.name==='OverconstrainedError')stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});else throw e}$('camera').srcObject=stream;await $('camera').play();$('start').disabled=true;$('next').disabled=false;version++;phase='front';$('cue').textContent='Show me the front panel and bill. Hold still.';tick()}catch(e){line(cameraProblem(e));console.error('Camera start failed',e)}};
 $('back').onclick=()=>{version++;rear='';phase='rear';$('back').disabled=true;$('cue').textContent='Show me the back panel and mesh. Hold still.';tick()};
-$('next').onclick=()=>{version++;front=rear=shape='';$('description').value='';$('back').disabled=true;phase='front';show();$('cue').textContent='Show me the front of the next cap.';tick()};
-$('add').onclick=()=>{let description=$('description').value.trim();if(!description){line('Show a cap or type a description first.');return}rows.push({date:new Date().toISOString(),description});try{localStorage.setItem(key,JSON.stringify(rows))}catch{line('Storage failed; export CSV to keep the trial.')}list();line('Added '+description+'. Show me the next cap.');if(stream)$('next').click()};
-$('csv').onclick=()=>{let q=s=>'"'+String(s).replaceAll('"','""')+'"',csv=['date,description',...rows.map(r=>q(r.date)+','+q(r.description))].join('\r\n'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='broch-cap-scout.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('clear').onclick=()=>{if(confirm('Clear the trial inventory?')){rows=[];localStorage.removeItem(key);list()}};
+$('next').onclick=()=>{version++;front=rear=shape='';lastVector=null;lastImage='';lastEmbedding=null;$('description').value='';$('back').disabled=true;$('next').textContent='Next item';phase='front';show();$('cue').textContent='Show me the front of the '+itemType+'.';tick()};
+function setType(type){
+ if(itemType===type)return;
+ itemType=type;$('capType').classList.toggle('alt',type!=='cap');$('shirtType').classList.toggle('alt',type!=='shirt');
+ $('back').hidden=type==='shirt';$('description').placeholder=type==='cap'?'Red/red mesh trucker cap':'White performance tee';
+ $('next').click();
+ if(!stream){phase='idle';$('cue').textContent='Tap Start and show me the '+type+'.'}
+}
+$('capType').onclick=()=>setType('cap');$('shirtType').onclick=()=>setType('shirt');
+$('add').onclick=()=>{
+ const description=$('description').value.trim();if(!description){line('Show an item or type a description first.');return}
+ rows.push({date:new Date().toISOString(),type:itemType,description});
+ if(lastVector){examples.push({type:itemType,description,vector:lastVector});if(examples.length>80)examples.shift()}
+ try{localStorage.setItem(key,JSON.stringify(rows));localStorage.setItem(learnKey,JSON.stringify(examples))}
+ catch{line('Storage failed; export CSV to keep the inventory.')}
+ list();line('Added '+description+'. Show me the next item.');if(stream)$('next').click();
+};
+$('csv').onclick=()=>{let q=s=>'"'+String(s).replaceAll('"','""')+'"',csv=['date,type,description',...rows.map(r=>q(r.date)+','+q(r.type||'cap')+','+q(r.description))].join('\r\n'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='broch-blank-scout.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('clear').onclick=()=>{if(confirm('Clear the trial inventory and learned examples?')){rows=[];examples=[];localStorage.removeItem(key);localStorage.removeItem(learnKey);list()}};
 window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));list();
 </script></main></body></html>
