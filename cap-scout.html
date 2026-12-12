@@ -5,7 +5,7 @@
 </style></head><body><header><div><h1>Broch Custom · Live Blank Scout</h1><p>Show a shirt or cap. I’ll describe what I can see.</p></div></header><main>
 <div class="camera"><video id="camera" autoplay playsinline muted></video><div class="frame"></div><div class="cue" id="cue">Start the camera and show me one item.</div></div>
 <section class="panel"><div class="result" id="result">Waiting for a shirt or cap…</div><p class="status" id="status" role="status">The AI examines a steady view, then watches for a cap back or garment tag.</p><div class="row"><button id="start">Start camera</button><button id="flash" class="alt" hidden>Flashlight</button><button id="next" class="alt" disabled>Next item</button></div></section>
-<section class="panel"><div class="row"><button id="add" disabled>Add one item</button><button id="csv" class="alt">Export CSV</button><button id="train" class="alt">Training mode</button></div><div id="training" hidden><p class="meta">Correct this item before adding it. These controls appear only in Training mode.</p><div class="fields"><label>Item<select id="kind"><option value="shirt">Shirt</option><option value="cap">Cap</option></select></label><label>Style<select id="style"></select></label><label>Color<select id="color"></select></label><label id="backColorLabel">Back color<select id="backColor"></select></label><label id="sleeveLabel">Sleeves<select id="sleeve"><option value="unknown">Unverified</option><option value="short sleeve">Short sleeve</option><option value="long sleeve">Long sleeve</option></select></label><label id="meshLabel">Mesh back<select id="mesh"><option value="unknown">Unverified</option><option value="yes">Yes</option><option value="no">No</option></select></label><label id="materialLabel">Fabric<select id="material"><option value="unknown">Unverified</option><option value="polyester">Polyester</option><option value="cotton">Cotton</option><option value="poly/cotton blend">Poly/cotton blend</option></select></label><label id="sizeGroupLabel">Size range<select id="sizeGroup"><option value="unknown">Unverified</option><option value="adult">Adult</option><option value="youth">Youth / Teen</option><option value="toddler">Toddler</option></select></label><label id="sizeLabel">Size<select id="size"></select></label></div><label>Inventory description<input id="description" type="text" maxlength="180"></label></div><p class="meta">The live camera sends a steady frame to your site’s AI for analysis. Frames are not stored. Fabric and size appear only when a tag is readable. Each item uses a limited number of AI requests.</p></section>
+<section class="panel"><div class="row"><button id="add" disabled>Add one item</button><button id="csv" class="alt">Export CSV</button><button id="train" class="alt">Training mode</button></div><div id="training" hidden><p class="meta">Correct this item before adding it. These controls appear only in Training mode.</p><div class="fields"><label>Item<select id="kind"><option value="shirt">Shirt</option><option value="cap">Cap</option></select></label><label>Style<select id="style"></select></label><label>Color<select id="color"></select></label><label id="backColorLabel">Back color<select id="backColor"></select></label><label id="capBrandLabel">Brand<select id="brand"><option value="unknown">Unverified</option><option value="Richardson">Richardson</option></select></label><label id="capModelLabel">Cap model<input id="modelCode" maxlength="16" placeholder="e.g. 112"></label><label id="sleeveLabel">Sleeves<select id="sleeve"><option value="unknown">Unverified</option><option value="short sleeve">Short sleeve</option><option value="long sleeve">Long sleeve</option></select></label><label id="meshLabel">Mesh back<select id="mesh"><option value="unknown">Unverified</option><option value="yes">Yes</option><option value="no">No</option></select></label><label id="materialLabel">Fabric<select id="material"><option value="unknown">Unverified</option><option value="polyester">Polyester</option><option value="cotton">Cotton</option><option value="poly/cotton blend">Poly/cotton blend</option></select></label><label id="sizeGroupLabel">Size range<select id="sizeGroup"><option value="unknown">Unverified</option><option value="adult">Adult</option><option value="youth">Youth / Teen</option><option value="toddler">Toddler</option></select></label><label id="sizeLabel">Size<select id="size"></select></label></div><label>Inventory description<input id="description" type="text" maxlength="180"></label></div><p class="meta">The live camera sends a steady frame to your site’s AI for analysis. Frames are not stored. Fabric and size appear only when a tag is readable. Each item uses a limited number of AI requests.</p></section>
 <section class="panel"><strong id="count">0 items</strong><ul id="list"></ul><button id="clear" class="alt" hidden>Clear trial inventory</button></section>
 <canvas id="capture" hidden></canvas><canvas id="sample" width="32" height="24" hidden></canvas>
 <script type="module">
@@ -20,7 +20,7 @@ function options(id,values){$(id).replaceChildren(...values.map(value=>{const o=
 options('color',colors);options('backColor',colors);options('size',sizes);options('style',styles.shirt);
 function fields(){
  const kind=$('kind').value;options('style',styles[kind]);$('style').value=styles[kind].includes(item?.style)?item.style:'unknown';
- for(const id of ['backColorLabel','meshLabel'])$(id).hidden=kind!=='cap';
+ for(const id of ['backColorLabel','meshLabel','capBrandLabel','capModelLabel'])$(id).hidden=kind!=='cap';
  for(const id of ['sleeveLabel','materialLabel','sizeGroupLabel','sizeLabel'])$(id).hidden=kind!=='shirt';
 }
 function description(r){
@@ -31,13 +31,15 @@ function description(r){
  }
  const shade=r.color==='unknown'?'':r.backColor!=='unknown'?cap(r.color)+'/'+r.backColor:cap(r.color);
  const shape=r.style==='unknown'?'cap':r.style;
- return [shade,r.mesh==='yes'?'mesh':'',shape].filter(Boolean).join(' ');
+ const model=r.brand==='Richardson'&&r.modelCode&&r.modelCode!=='unknown'?'Richardson '+r.modelCode:'';
+ return [shade,model,r.mesh==='yes'?'mesh':'',shape].filter(Boolean).join(' ');
 }
 function display(){
  $('result').textContent=description(item);$('add').disabled=!item||item.kind==='none';
  if(!item||item.kind==='none')return;
  $('kind').value=item.kind;fields();
- for(const id of ['color','backColor','sleeve','mesh','material','sizeGroup','size'])$(id).value=item[id]||'unknown';
+ for(const id of ['color','backColor','sleeve','mesh','material','sizeGroup','size','brand'])$(id).value=item[id]||'unknown';
+ $('modelCode').value=item.modelCode==='unknown'?'':item.modelCode||'';
  $('description').value=description(item);
 }
 function listing(){
@@ -70,7 +72,10 @@ async function analyze(views,mark){
 }
 function accept(result){item=result;display();$('next').disabled=false;
  if(result.kind==='none'){phase='seeking';cooldown=Infinity;$('cue').textContent='Show one shirt or cap in the center.';say('I do not see a shirt or cap yet.');return}
- if(result.kind==='cap'&&(result.mesh==='unknown'||result.backColor==='unknown')&&detailAttempts<2){phase='detail';$('cue').textContent='I see a cap. Turn it around so I can see the back.';say('I see a '+description(result)+'. I’m watching for the back panels.');return}
+ if(result.kind==='cap'&&detailAttempts<2&&(result.mesh==='unknown'||result.backColor==='unknown'||result.modelCode==='unknown')){
+  phase='detail';$('cue').textContent=result.mesh==='unknown'||result.backColor==='unknown'?'Turn the cap to show its back, or move close to the bill sticker.':'I see the cap. A close bill sticker may show its model.';
+  say('I see a '+description(result)+'. I’m watching for a back view or readable sticker.');return;
+ }
  if(result.kind==='shirt'&&(result.material==='unknown'||result.size==='unknown')&&detailAttempts<1){phase='detail';$('cue').textContent='I see a shirt. A close tag view can add fabric and size.';say('I see a '+description(result)+'. I’m watching for a visible tag.');return}
  phase='complete';$('cue').textContent='I see '+description(result)+'.';say('Description ready. Unverified details stay out of the result.');
 }
@@ -114,6 +119,8 @@ $('add').onclick=()=>{
 $('train').onclick=()=>{training=!training;$('training').hidden=!training;$('clear').hidden=!training;$('train').textContent=training?'Exit training mode':'Training mode';display();say(training?'Training mode: correct this item before saving.':'Automatic scan is on.')};
 $('kind').onchange=()=>{if(!item)return;item.kind=$('kind').value;item.style='unknown';fields();display()};
 for(const id of ['style','color','backColor','sleeve','mesh','material','sizeGroup','size'])$(id).onchange=()=>{if(!item)return;item[id]=$(id).value;$('result').textContent=description(item);$('description').value=description(item)};
+$('brand').onchange=()=>{if(!item)return;item.brand=$('brand').value;display()};
+$('modelCode').onchange=()=>{if(!item)return;item.modelCode=$('modelCode').value.trim().toUpperCase()||'unknown';$('result').textContent=description(item);$('description').value=description(item)};
 $('csv').onclick=()=>{const q=s=>'"'+String(s).replaceAll('"','""')+'"',csv=['date,type,description',...rows.map(r=>[r.date,r.type,r.description].map(q).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='broch-blank-scout.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('clear').onclick=()=>{if(confirm('Clear trial inventory?')){rows=[];localStorage.removeItem(storage);listing()}};
 setInterval(watch,1000);window.addEventListener('pagehide',()=>stream?.getTracks().forEach(track=>track.stop()));listing();
