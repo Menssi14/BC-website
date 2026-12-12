@@ -4,7 +4,7 @@
 </style></head><body><header><div><h1>Broch Custom · Live Blank Scout</h1><small>Show me a shirt or cap. I’ll describe it.</small></div></header><main>
 <div class="view"><video id="camera" autoplay playsinline muted></video><div class="outline"></div><div class="cue" id="cue">Tap Start and show me the whole shirt.</div></div>
 <div class="card"><div class="row"><button class="alt" id="capType">Cap</button><button id="shirtType">Shirt</button></div><div id="result">Waiting for a shirt…</div><p id="status" role="status">I’ll look for sleeve length and color. Show me a garment tag for size and fabric.</p><div class="row"><button id="start">Start camera</button><button class="alt" id="flash" hidden>Flashlight</button><button class="alt" id="back" hidden disabled>Show the back</button><button class="alt" id="meshToggle" hidden disabled>Mesh back: Unsure</button><button class="alt" id="readTag" disabled>Read garment tag</button><button class="alt" id="next" disabled>Next item</button></div></div>
-<div class="card"><div id="shirtFields"><div class="fields"><label for="sleeve">Sleeves<select id="sleeve"><option value="">Not sure</option><option value="short sleeve">Short sleeve</option><option value="long sleeve">Long sleeve</option></select></label><label for="fabric">Fabric<select id="fabric"><option value="">Read tag or select</option><option value="polyester">Polyester</option><option value="cotton">Cotton</option><option value="poly/cotton blend">Poly/cotton blend</option></select></label><label for="sizeGroup">Size range<select id="sizeGroup"><option value="">Read tag or select</option><option value="adult">Adult</option><option value="youth">Teen / Youth</option><option value="toddler">Toddler</option></select></label><label for="size">Size<select id="size"><option value="">Select size</option></select></label></div></div><label for="description">Inventory description</label><input id="description" placeholder="White short sleeve cotton tee · Adult L"><div class="row"><button id="add">Add one item</button><button class="alt" id="csv">Export CSV</button></div><p class="note">The live image estimates style and color. A tag or your selection supplies size and fabric; those cannot be judged reliably by sight. Correct the description before saving. Photos are never saved.</p></div>
+<div class="card"><div id="shirtFields"><div class="fields"><label for="sleeve">Sleeves<select id="sleeve"><option value="">Not sure</option><option value="short sleeve">Short sleeve</option><option value="long sleeve">Long sleeve</option></select></label><label for="fabric">Fabric<select id="fabric"><option value="">Read tag or select</option><option value="polyester">Polyester</option><option value="cotton">Cotton</option><option value="poly/cotton blend">Poly/cotton blend</option></select></label><label for="sizeGroup">Size range<select id="sizeGroup"><option value="">Read tag or select</option><option value="adult">Adult</option><option value="youth">Teen / Youth</option><option value="toddler">Toddler</option></select></label><label for="size">Size<select id="size"><option value="">Select size</option></select></label></div></div><details id="colorCorrection"><summary>Correct color</summary><div class="fields"><label for="frontColor">Shirt / front panel<select id="frontColor"></select></label><label for="rearColor" id="rearColorLabel">Back mesh / panel<select id="rearColor"></select></label></div></details><label for="description">Inventory description</label><input id="description" placeholder="White short sleeve cotton tee · Adult L"><div class="row"><button id="add">Add one item</button><button class="alt" id="csv">Export CSV</button></div><p class="note">The live image estimates style and color. A tag or your selection supplies size and fabric; those cannot be judged reliably by sight. Correct the description before saving. Photos are never saved.</p></div>
 <div class="card"><strong id="count">0 items</strong><ul id="list"></ul><button class="alt" id="clear">Clear trial and learned examples</button></div><canvas id="canvas" width="320" height="320" hidden></canvas>
 <script type="module">
 const $=id=>document.getElementById(id),key='broch-live-cap-scout-v1',learnKey='broch-blank-examples-v1';let stream,model,sleeveModel,ocrWorker,phase='idle',busy=false,torchOn=false,version=0,front='',rear='',shape='',itemType='shirt',presenceStreak=0,capBase='cap',meshBack=null,snapClosure=false,rows=[],examples=[],lastVector=null,frontVector=null,rearVector=null,lastImage='',lastEmbedding=null;try{rows=JSON.parse(localStorage.getItem(key)||'[]');examples=JSON.parse(localStorage.getItem(learnKey)||'[]')}catch{}if(!Array.isArray(rows))rows=[];if(!Array.isArray(examples))examples=[];
@@ -13,7 +13,7 @@ const capPresence=['a baseball cap filling the center of the camera view','an em
 const shirtPresence=['a shirt filling the center of the camera view','an empty table surface','a computer keyboard on a desk','a room interior','a baseball cap on a table'];
 const backMaterialLabels=['a close-up of a baseball cap back made of open net mesh','a close-up of a baseball cap back made of solid fabric','a cap seen from the side with the back panel unclear'];
 const closureLabels=['a baseball cap with a plastic snapback closure','a baseball cap with a fabric strap and buckle','a fitted baseball cap with a closed back'];
-const shirtLabels=['a plain t-shirt','a polo shirt with a collar','a hoodie sweatshirt','a crewneck sweatshirt'],shirtStyles=['tee','polo','hoodie','sweatshirt'];
+const shirtLabels=['a plain t-shirt without a hood or collar','a polo shirt with a collar'],shirtStyles=['tee','polo'];
 const sleeveLabels=['a shirt with clearly visible long sleeves down to the wrists','a shirt with clearly visible short sleeves ending above the elbows','a folded shirt with the sleeves not visible'];
 const shirtColorLabels=colors.map(c=>'a photo of a '+c+' shirt');
 const line=s=>$('status').textContent=s,uc=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -30,7 +30,8 @@ function capShape(){
 function show(){
  const name=itemType==='shirt'?(front?shirtDescription():'Looking at the shirt…'):(front&&rear?uc(front)+'/'+rear+' '+(shape||'cap'):front?uc(front)+' '+(shape||'cap'):'Looking at the cap…');
  $('result').textContent=name;
- if((front&&rear)||itemType==='shirt'&&front)$('description').value=name;
+ $('frontColor').value=front;$('rearColor').value=rear;
+ if(front)$('description').value=name;
 }
 const sizeOptions={adult:['XS','S','M','L','XL','2XL','3XL','4XL','5XL'],youth:['XS','S','M','L','XL'],toddler:['2T','3T','4T','5T','6T']};
 function sizes(){
@@ -43,6 +44,10 @@ for(const id of ['sleeve','fabric','sizeGroup','size']){
  $(id).onchange=()=>{if(id==='sizeGroup')sizes();if(itemType==='shirt'&&front)show()};
 }
 sizes();
+for(const id of ['frontColor','rearColor']){
+ $(id).replaceChildren(...['',...colors].map(value=>{const option=document.createElement('option');option.value=value;option.textContent=value||'Not sure';return option}));
+ $(id).onchange=()=>{if(!stream)return;if(id==='frontColor')front=$(id).value;else rear=$(id).value;show();line('Color corrected. Check the description before saving.')};
+}
 function list(){let groups={};for(const r of rows)groups[r.description]=(groups[r.description]||0)+1;$('count').textContent=rows.length+' item'+(rows.length===1?'':'s')+' · '+examples.length+' learned example'+(examples.length===1?'':'s');$('list').replaceChildren();for(const [s,n] of Object.entries(groups).reverse()){let li=document.createElement('li');li.textContent=n+' × '+s;$('list').append(li)}}
 async function getModel(){
  if(model)return model;
@@ -72,6 +77,15 @@ function frameLighting(){
  if(p95-p5<24)return 'The item blends into the background. Put it on a contrasting surface.';
  if(washed/light.length>.72)return 'The view is washed out. Tilt the item or move away from direct light.';
  return '';
+}
+function darkMeshAgainstBlue(){
+ const data=$('canvas').getContext('2d',{willReadFrequently:true}).getImageData(0,0,320,320).data;
+ let dark=0,blue=0,total=0;
+ for(let y=70;y<250;y+=4)for(let x=70;x<250;x+=4){
+  const i=(y*320+x)*4,r=data[i],g=data[i+1],b=data[i+2],l=.2126*r+.7152*g+.0722*b;
+  if(l<65)dark++;if(b>r*1.25&&b>g*1.12&&b>65)blue++;total++;
+ }
+ return dark/total>.16&&blue/total>.12;
 }
 async function trainedSleeve(){
  try{
@@ -214,7 +228,7 @@ async function look(){
     shape=shirtStyles[type]||'shirt';
     const sleeveChoice=await pick(img,sleeveLabels,true);if(current!==version)return;
     let sleeve=sleeveChoice.probability>=.75?(sleeveChoice.label===sleeveLabels[0]?'long sleeve':sleeveChoice.label===sleeveLabels[1]?'short sleeve':''):'';
-    if(!sleeve&&shape==='tee')sleeve=await trainedSleeve();
+    if(shape==='tee')sleeve=(await trainedSleeve())||sleeve;
     if(current!==version)return;
     $('sleeve').value=sleeve;
    }else{capBase=['baseball cap','snapback cap','dad cap','baseball cap'][type]||'cap';shape=capShape()}
@@ -234,7 +248,8 @@ async function look(){
    if(current!==version)return;
    meshBack=material.probability>=.85?material.label===backMaterialLabels[0]?true:material.label===backMaterialLabels[1]?false:null:null;
    snapClosure=closure.label===closureLabels[0]&&closure.probability>=.55;
-   rear=color;shape=capShape();
+   rear=meshBack===true&&['blue','navy blue'].includes(color)&&darkMeshAgainstBlue()?'':color;
+   shape=capShape();
    $('meshToggle').disabled=false;$('meshToggle').textContent='Mesh back: '+(meshBack===null?'Unsure':meshBack?'Yes':'No');
    rearVector=lastVector;
    phase='done';$('next').disabled=false;show();
@@ -242,7 +257,7 @@ async function look(){
    const matchingMaterial=known&&(meshBack===true&&/mesh/i.test(known.description)||meshBack===false&&!/mesh/i.test(known.description));
    if(matchingMaterial){$('description').value=known.description;$('result').textContent=known.description}
    $('cue').textContent='Check the description below, or show me another cap.';
-   line(matchingMaterial?'This looks like a cap you saved before. Check my suggestion.':'I see '+(front||'an unknown front color')+' in front and '+(rear||'an unknown back color')+' in back. '+(meshBack===null?'The mesh is unclear; confirm it before saving.':'Correct me if needed.'));
+   line(matchingMaterial?'This looks like a cap you saved before. Check my suggestion.':'I see '+(front||'an unknown front color')+' in front and '+(rear||'an uncertain back color')+' in back. '+(!rear?'The blue may be the background showing through dark mesh. Use Correct color below.':meshBack===null?'The mesh is unclear; confirm it before saving.':'Correct me if needed.'));
   }
  }catch(e){
   if(current!==version)return;
@@ -262,7 +277,7 @@ $('next').onclick=()=>{version++;presenceStreak=0;front=rear=shape='';capBase='c
 function setType(type){
  if(itemType===type)return;
  itemType=type;$('capType').classList.toggle('alt',type!=='cap');$('shirtType').classList.toggle('alt',type!=='shirt');
- $('back').hidden=type==='shirt';$('meshToggle').hidden=type==='shirt';$('readTag').hidden=type==='cap';$('readTag').disabled=!stream||type==='cap';$('shirtFields').hidden=type==='cap';$('description').placeholder=type==='cap'?'Red/red mesh snapback cap':'White short sleeve cotton tee · Adult L';
+ $('back').hidden=type==='shirt';$('meshToggle').hidden=type==='shirt';$('readTag').hidden=type==='cap';$('readTag').disabled=!stream||type==='cap';$('shirtFields').hidden=type==='cap';$('rearColorLabel').hidden=type==='shirt';$('description').placeholder=type==='cap'?'Red/red mesh snapback cap':'White short sleeve cotton tee · Adult L';
  if(stream)$('next').click();
  else{
   front=rear=shape='';lastVector=frontVector=rearVector=null;
