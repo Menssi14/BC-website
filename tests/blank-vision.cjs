@@ -18,5 +18,9 @@ function req(views=[{role:'front',data:jpeg}]){return {method:'POST',headers:{ho
  r=res();await handler(req(),r);assert.equal(r.code,200);assert.equal(r.body.result.color,'gray');assert.equal(r.body.result.sleeve,'long sleeve');assert.equal(r.body.result.material,'polyester');assert.equal(r.body.result.mesh,'unknown');
  global.fetch=async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({kind:'cap',style:'snapback cap',color:'red',backColor:'red',mesh:'yes',backVisible:'no'})}]}}]})});
  r=res();await handler(req(),r);assert.equal(r.body.result.mesh,'unknown');assert.equal(r.body.result.backColor,'unknown');
+ global.fetch=async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({kind:'cap',style:'unknown',color:'red',backColor:'blue',mesh:'unknown',backVisible:'no',brand:'Richardson',modelCode:'112',modelTagVisible:'yes'})}]}}]})});
+ r=res();await handler(req(),r);assert.equal(r.body.result.modelCode,'112');assert.equal(r.body.result.brand,'Richardson');assert.equal(r.body.result.style,'trucker cap');assert.equal(r.body.result.mesh,'yes');assert.equal(r.body.result.backColor,'unknown');
+ global.fetch=async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({kind:'cap',style:'unknown',color:'red',brand:'Richardson',modelCode:'112',modelTagVisible:'no'})}]}}]})});
+ r=res();await handler(req(),r);assert.equal(r.body.result.modelCode,'unknown');assert.equal(r.body.result.mesh,'unknown');
  console.log('Blank vision route checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
