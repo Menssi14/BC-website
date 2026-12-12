@@ -186,6 +186,7 @@ function setType(type){
   $('description').value='';$('back').disabled=true;phase='idle';show();
   $('cue').textContent='Tap Start and show me the '+type+'.';
  }
+ line(type==='shirt'?'I’ll look for sleeve length and color. Show me a garment tag for size and fabric.':'I’ll look at the front color and style, then ask you to show me the back.');
 }
 $('capType').onclick=()=>setType('cap');$('shirtType').onclick=()=>setType('shirt');
 $('add').onclick=()=>{
