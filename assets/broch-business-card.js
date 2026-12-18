@@ -4,8 +4,10 @@
   const load = src => new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = src; });
   async function render() {
     await document.fonts.ready;
-    await document.fonts.load("500 44px 'Teko'");
-    if (!document.fonts.check("500 44px 'Teko'")) throw new Error('Approved brand font unavailable');
+    await Promise.all([
+      document.fonts.load("30px 'Schadow'"), document.fonts.load("500 44px 'Teko'")
+    ]);
+    if (!document.fonts.check("30px 'Schadow'") || !document.fonts.check("500 44px 'Teko'")) throw new Error('Approved brand font unavailable');
     const [texture, wordmark] = await Promise.all([
       load('/assets/qr/broch-qr-texture.png'), load('/assets/brand/logo-light.svg')
     ]);
@@ -19,16 +21,19 @@
     const left=370,right=1030,qrX=730,qrY=48,qrSize=600;
     c.textAlign='center';c.fillStyle='#E5D8BF';
     c.drawImage(wordmark,left-285,110,570,570*wordmark.height/wordmark.width);
-    c.font="500 30px 'Teko'";
-    const caption='MADE IN THE RIO GRANDE VALLEY',spacing=2;
+    c.font="30px 'Schadow'";
+    const caption='MADE IN THE RIO GRANDE VALLEY',spacing=1.5;
     const captionWidth=c.measureText(caption).width+spacing*(caption.length-1);
     c.save();c.textAlign='left';let pen=left-captionWidth/2;
     for(const letter of caption){c.fillText(letter,pen,414);pen+=c.measureText(letter).width+spacing;}
     c.restore();
-    c.font="500 30px 'Teko'";
-    c.fillText('EMBROIDERY  ·  PRINTING  ·  ENGRAVING',left,476);
-    c.strokeStyle='#C7A87A';c.lineWidth=4;c.lineCap='round';
-    c.beginPath();c.moveTo(left-260,540);c.lineTo(left+260,540);c.stroke();
+    // The Facebook banner's Schadow service line, framed by paired gold rules.
+    c.font="36px 'Schadow'";
+    c.fillText('EMBROIDERY · PRINTING · ENGRAVING',left,504);
+    c.strokeStyle='#C7A87A';c.lineWidth=6;c.lineCap='round';
+    for(const y of [450,530]){
+      c.beginPath();c.moveTo(left-260,y);c.lineTo(left+260,y);c.stroke();
+    }
     c.font="500 46px 'Teko'";c.fillText('(956) 225-5859',left,634);
     c.font="500 38px 'Teko'";c.fillText('brochcustom@gmail.com',left,700);
     await BrochQR.composite(card,{data:'https://brochcustom.com/',x:qrX,y:qrY,size:qrSize});
