@@ -2,3 +2,6 @@
 .hero-logo-panel .hero-wordmark { display: block; width: min(76%, 440px); height: auto; position: relative; z-index: 1; }
 .brand .brand-wordmark { width: 200px; height: auto; border-radius: 0; }
 @media (max-width: 480px) { .brand .brand-wordmark { width: 160px; } }
+
+/* Match the logo panel to the approved brown QR and card texture. */
+.hero-logo-panel { background-color: #4C4037; background-image: url('/assets/qr/broch-qr-texture.png'); background-size: cover; background-position: center; }

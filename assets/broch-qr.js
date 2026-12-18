@@ -168,7 +168,7 @@
     if (input.variant !== 'standard') { try { assets = await art(); } catch (_) { /* Validated plain fallback remains available. */ } }
     const specs = [];
     if (input.variant !== 'standard' && assets) {
-      if (input.includeLogo !== false) specs.push({ name: 'brand', texture: true, logo: .24, dot: .88 }, { name: 'brand-small-logo', texture: true, logo: .17, dot: .88 });
+      if (input.includeLogo !== false) specs.push({ name: 'brand-large-logo', texture: true, logo: .30, dot: .92 }, { name: 'brand-medium-logo', texture: true, logo: .27, dot: .92 }, { name: 'brand', texture: true, logo: .24, dot: .88 }, { name: 'brand-small-logo', texture: true, logo: .17, dot: .88 });
       specs.push({ name: 'brand-no-logo', texture: true, logo: 0, dot: .88 }, { name: 'brand-solid', texture: false, logo: 0, dot: 1, square: true }, { name: 'brand-compact', texture: true, logo: 0, dot: .88, compact: true });
     }
     specs.push({ name: 'standard', standard: true, logo: 0, dot: 1, square: true }, { name: 'standard-compact', standard: true, logo: 0, dot: 1, square: true, compact: true });
