@@ -14,3 +14,6 @@ Run `npm run test:qr` for QR changes. Test the actual UI and downloads as well a
 
 
 Owner-supplied logo pair (December 18): use `assets/brand/logo-light.svg` exactly as supplied on dark backgrounds and `assets/brand/logo-dark.svg` on light backgrounds. Do not recolor or reconstruct either. The business card uses one continuous texture; `BrochQR.composite` draws only logo-free modules onto that existing background and validates the final composite. Standalone QRs may retain a centered Logo Light.
+
+
+Read `docs/BRAND-KIT.md` before visual changes. Only Schadow, Teko, and Vintage Signature are approved. Use Teko for business-card contact details and supporting text; center the two columns on the documented axes. Preserve the approved logo vectors and continuous texture.

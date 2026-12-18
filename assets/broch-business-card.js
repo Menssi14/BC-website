@@ -4,7 +4,8 @@
   const load = src => new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = src; });
   async function render() {
     await document.fonts.ready;
-    await Promise.all([document.fonts.load("500 34px 'Teko'"), document.fonts.load("42px 'Schadow'")]);
+    await document.fonts.load("500 44px 'Teko'");
+    if (!document.fonts.check("500 44px 'Teko'")) throw new Error('Approved brand font unavailable');
     const [texture, wordmark] = await Promise.all([
       load('/assets/qr/broch-qr-texture.png'), load('/assets/brand/logo-light.svg')
     ]);
@@ -14,20 +15,27 @@
     c.fillStyle='#4C4037';c.fillRect(0,0,1400,800);
     const scale=Math.max(1400/texture.width,800/texture.height);
     c.drawImage(texture,(1400-texture.width*scale)/2,(800-texture.height*scale)/2,texture.width*scale,texture.height*scale);
-    c.fillStyle='#D9C6A3';c.font="500 25px 'Teko',sans-serif";
-    c.fillText('RIO GRANDE VALLEY',90,94);
-    c.drawImage(wordmark,90,145,570,570*wordmark.height/wordmark.width);
-    c.fillStyle='#E5D8BF';c.font="500 30px 'Teko',sans-serif";
-    c.fillText('EMBROIDERY  ·  PRINTING  ·  ENGRAVING',90,455);
-    c.strokeStyle='rgba(217,198,163,.35)';c.lineWidth=2;
-    c.beginPath();c.moveTo(90,492);c.lineTo(700,492);c.stroke();
-    c.font="42px 'Schadow',sans-serif";c.fillText('(956) 225-5859',90,567);
-    c.font="36px 'Schadow',sans-serif";c.fillText('brochcustom@gmail.com',90,628);
-    await BrochQR.composite(card,{data:'https://brochcustom.com/',x:830,y:135,size:480});
-    c.textAlign='center';c.font="500 29px 'Teko',sans-serif";c.fillText('brochcustom.com',1070,665);
+    // Two equal 600px columns, 70px outer margins, and a 60px gutter.
+    const left=370,right=1030,qrX=730,qrY=48,qrSize=600;
+    c.textAlign='center';c.fillStyle='#E5D8BF';
+    c.drawImage(wordmark,left-285,110,570,570*wordmark.height/wordmark.width);
+    c.font="500 30px 'Teko'";
+    const caption='MADE IN THE RIO GRANDE VALLEY',spacing=2;
+    const captionWidth=c.measureText(caption).width+spacing*(caption.length-1);
+    c.save();c.textAlign='left';let pen=left-captionWidth/2;
+    for(const letter of caption){c.fillText(letter,pen,414);pen+=c.measureText(letter).width+spacing;}
+    c.restore();
+    c.font="500 30px 'Teko'";
+    c.fillText('EMBROIDERY  ·  PRINTING  ·  ENGRAVING',left,476);
+    c.strokeStyle='#C7A87A';c.lineWidth=4;c.lineCap='round';
+    c.beginPath();c.moveTo(left-260,540);c.lineTo(left+260,540);c.stroke();
+    c.font="500 46px 'Teko'";c.fillText('(956) 225-5859',left,634);
+    c.font="500 38px 'Teko'";c.fillText('brochcustom@gmail.com',left,700);
+    await BrochQR.composite(card,{data:'https://brochcustom.com/',x:qrX,y:qrY,size:qrSize});
+    c.font="500 32px 'Teko'";c.fillText('brochcustom.com',right,700);
     // Verify the QR after compositing onto the actual card, not only in isolation.
-    const check=document.createElement('canvas');check.width=check.height=480;
-    check.getContext('2d').drawImage(card,830,135,480,480,0,0,480,480);
+    const check=document.createElement('canvas');check.width=check.height=qrSize;
+    check.getContext('2d').drawImage(card,qrX,qrY,qrSize,qrSize,0,0,qrSize,qrSize);
     if(BrochQR.decode(check)!=='https://brochcustom.com/')throw new Error('Card QR could not be verified');
     return card;
   }
