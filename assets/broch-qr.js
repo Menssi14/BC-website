@@ -26,7 +26,7 @@
     return dependencies;
   }
   async function asset(name, type) {
-    const response = await fetch(ASSET + name);
+    const response = await fetch(name.startsWith('/') ? name : ASSET + name);
     if (!response.ok) throw new Error('QR artwork unavailable');
     const bytes = new Uint8Array(await response.arrayBuffer());
     let str = '';
@@ -36,7 +36,7 @@
   }
   function art() {
     if (!artwork) artwork = Promise.all([
-      asset('broch-qr-texture.png', 'image/png'), asset('broch-qr-wordmark.svg', 'image/svg+xml')
+      asset('broch-qr-texture.png', 'image/png'), asset('/assets/brand/logo-light.svg', 'image/svg+xml')
     ]).then(([texture, logo]) => ({ texture, logo })).catch(e => { artwork = null; throw e; });
     return artwork;
   }
@@ -70,7 +70,7 @@
   }
   function logoArea(n, protectedGrid, fraction) {
     if (!fraction) return null;
-    const w = n * fraction, h = w / 2.27655, pad = .55;
+    const w = n * fraction, h = w / 2.31507, pad = .55;
     const box = { x: (n - w) / 2 - pad, y: (n - h) / 2 - pad, w: w + pad * 2, h: h + pad * 2, pad };
     for (let r = Math.floor(box.y); r < Math.ceil(box.y + box.h); r++)
       for (let c = Math.floor(box.x); c < Math.ceil(box.x + box.w); c++) if (protectedGrid[r][c]) return null;
@@ -107,17 +107,28 @@
     ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
     ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); ctx.fill();
   }
-  function paint(p, assets, size) {
+  function paint(p, assets, size, transparent = false) {
     const c = canvas(size), ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.scale(size / 1000, size / 1000);
     ctx.beginPath(); ctx.roundRect(0, 0, 1000, 1000, 44); ctx.clip();
-    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1000, 1000);
-    if (p.textured && assets) ctx.drawImage(assets.texture.image, 0, 0, 1000, 1000);
-    for (const s of p.shapes) {
+    if (!transparent) {
+      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1000, 1000);
+      if (p.textured && assets) ctx.drawImage(assets.texture.image, 0, 0, 1000, 1000);
+    }
+    for (const s of (transparent ? p.shapes.slice(0,-9) : p.shapes)) {
       ctx.fillStyle = s.fill;
       if (s.type === 'circle') { ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2); ctx.fill(); }
       else if (s.radius) rounded(ctx, s);
       else ctx.fillRect(s.x, s.y, s.w, s.h);
+    }
+    if(transparent) {
+      for(let i=p.shapes.length-9;i<p.shapes.length;i+=3) {
+        const outer=p.shapes[i],hole=p.shapes[i+1],center=p.shapes[i+2];
+        ctx.fillStyle=outer.fill;ctx.beginPath();
+        ctx.roundRect(outer.x,outer.y,outer.w,outer.h,outer.radius);
+        ctx.roundRect(hole.x,hole.y,hole.w,hole.h,hole.radius);ctx.fill('evenodd');
+        ctx.beginPath();ctx.roundRect(center.x,center.y,center.w,center.h,center.radius);ctx.fill();
+      }
     }
     if (p.mark && assets) ctx.drawImage(assets.logo.image, p.mark.x, p.mark.y, p.mark.w, p.mark.h);
     return c;
@@ -214,5 +225,23 @@
     delete target.dataset.qrVariant; delete target.dataset.qrVerified;
     target.setAttribute('aria-busy', 'false');
   }
-  root.BrochQR = Object.freeze({ render, clear, generate: result, download, decode, version: '1.1.0' });
+  async function composite(target, input) {
+    await ready();
+    const {data, x, y, size} = input;
+    if(typeof data !== 'string' || !data || ![x,y,size].every(Number.isInteger) || size < 224 || x < 0 || y < 0 || x + size > target.width || y + size > target.height) throw new Error('Invalid QR placement');
+    const background = canvas(size);background.getContext('2d').drawImage(target,x,y,size,size,0,0,size,size);
+    // Try only transparent, logo-free layers. The card's actual background is part of validation.
+    for(const compact of [false,true]) for(const dot of [.88,1]) {
+      const q=matrix(data,compact?'M':'H');
+      const p=plan(q,{name:'embedded',texture:false,logo:0,dot,square:dot===1});
+      const layer=paint(p,null,size,true),check=canvas(size),c=check.getContext('2d');
+      c.drawImage(background,0,0);c.drawImage(layer,0,0);
+      if(verified(check,data,224)) {
+        target.getContext('2d').drawImage(layer,x,y);
+        return {data,verified:true,logo:false,variant:'embedded',grid:p.n};
+      }
+    }
+    throw new Error('QR could not be verified on this background');
+  }
+  root.BrochQR = Object.freeze({ render, clear, composite, generate: result, download, decode, version: '1.2.0' });
 }(typeof window === 'undefined' ? globalThis : window));

@@ -96,3 +96,7 @@ This is a conceptual API, not a claim that an existing repository uses these nam
 ## Owner refinement — December 18, 2026
 
 Round the outer corners of QR artwork in both the on-screen view and downloaded PNG/SVG. Keep the entire quiet zone and all functional modules intact. Use the original brown texture across the whole business card, the exact wordmark outlines in khaki/gold, and light khaki contact information. Preserve rounded card corners. Zelle may also receive a branded QR generated from its exact original encoded destination; keep the original bank-provided code available as a fallback and validate the branded output before displaying it.
+
+
+### Consolidated artwork refinement
+Use the owner's latest Logo Light on dark surfaces and Logo Dark on light surfaces, with their original colors and paths. On the business card, keep the logo outside the QR only. Embed the QR modules directly over the card's single continuous texture without a separate square panel, knockout plate, or second logo. Validate the actual resulting composite.

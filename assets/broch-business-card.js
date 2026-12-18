@@ -5,13 +5,9 @@
   async function render() {
     await document.fonts.ready;
     await Promise.all([document.fonts.load("500 34px 'Teko'"), document.fonts.load("42px 'Schadow'")]);
-    const [texture, response, qr] = await Promise.all([
-      load('/assets/qr/broch-qr-texture.png'), fetch('/assets/qr/broch-qr-wordmark.svg'),
-      BrochQR.generate({data:'https://brochcustom.com/',size:2000,displaySize:400})
+    const [texture, wordmark] = await Promise.all([
+      load('/assets/qr/broch-qr-texture.png'), load('/assets/brand/logo-light.svg')
     ]);
-    if (!response.ok) throw new Error('Wordmark unavailable');
-    const mark = (await response.text()).replace(/#fff8f0/gi,'#D9C6A3');
-    const wordmark = await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(mark));
     const card=document.createElement('canvas'); card.width=1400;card.height=800;
     const c=card.getContext('2d');
     c.beginPath();c.roundRect(0,0,1400,800,52);c.clip();
@@ -27,7 +23,7 @@
     c.beginPath();c.moveTo(90,492);c.lineTo(700,492);c.stroke();
     c.font="42px 'Schadow',sans-serif";c.fillText('(956) 225-5859',90,567);
     c.font="36px 'Schadow',sans-serif";c.fillText('brochcustom@gmail.com',90,628);
-    c.drawImage(qr.canvas,830,135,480,480);
+    await BrochQR.composite(card,{data:'https://brochcustom.com/',x:830,y:135,size:480});
     c.textAlign='center';c.font="500 29px 'Teko',sans-serif";c.fillText('brochcustom.com',1070,665);
     // Verify the QR after compositing onto the actual card, not only in isolation.
     const check=document.createElement('canvas');check.width=check.height=480;

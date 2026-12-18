@@ -36,3 +36,6 @@ Open the homepage and shop QR sheets, switch language, and download both PNG and
 
 
 The December 18 refinement adds a textured brown business card using the original wordmark paths in khaki/gold. `assets/broch-business-card.js` verifies the QR again after compositing it onto the actual card. All QR PNG/SVG outputs have real transparent rounded outer corners. The dense Zelle payload uses a validated compact brand variant without an overlaid logo; this preserves the full payment payload and functional patterns. Physical Zelle-app scanning is still a manual check.
+
+
+Owner-supplied logo pair (December 18): use `assets/brand/logo-light.svg` exactly as supplied on dark backgrounds and `assets/brand/logo-dark.svg` on light backgrounds. Do not recolor or reconstruct either. The business card uses one continuous texture; `BrochQR.composite` draws only logo-free modules onto that existing background and validates the final composite. Standalone QRs may retain a centered Logo Light.

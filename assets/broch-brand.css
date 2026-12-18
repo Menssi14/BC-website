@@ -1,0 +1,4 @@
+/* Exact owner-supplied wordmarks: Light for dark surfaces, Dark for light surfaces. */
+.hero-logo-panel .hero-wordmark { display: block; width: min(76%, 440px); height: auto; position: relative; z-index: 1; }
+.brand .brand-wordmark { width: 200px; height: auto; border-radius: 0; }
+@media (max-width: 480px) { .brand .brand-wordmark { width: 160px; } }

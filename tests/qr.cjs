@@ -21,7 +21,7 @@ function context() {
     },
     btoa: s => Buffer.from(s, 'binary').toString('base64'),
     fetch: async u => {
-      assert.match(u, /^\/assets\/qr\/(broch-qr-texture\.png|broch-qr-wordmark\.svg)$/);
+      assert.match(u, /^\/assets\/(qr\/broch-qr-texture\.png|brand\/logo-light\.svg)$/);
       return {ok: true, arrayBuffer: async () => {
         const b = fs.readFileSync(path.join(root, u)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
       }};
@@ -38,14 +38,14 @@ function scaled(im, size) { const c = target(size); c.getContext('2d').drawImage
 async function main() {
   const ctx = context(), Q = ctx.BrochQR;
   const cases = [
-    {name:'zelle',data:'https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQ0FSTE9TIiwiYWN0aW9uIjoicGF5bWVudCIsInRva2VuIjoiYnJvY2hjdXN0b21AZ21haWwuY29tIn0='},
+    {name:'dense-qr',data:'https://example.org/qr-codes?data='+'A'.repeat(140)},
     {name: 'site', data: 'https://brochcustom.com/'},
-    {name: 'checkout', data: 'https://brochcustom.com/pay'},
-    {name: 'amount', data: 'https://brochcustom.com/pay?amount=125.50'},
-    {name: 'tokens', data: 'https://brochcustom.com/pay?amount=999999.00&order=ord-27&token=abc%2Bdef%3D&lang=es'},
-    {name: 'long', data: 'https://brochcustom.com/invoice?id=' + 'a'.repeat(220)},
-    {name: 'unicode', data: 'https://brochcustom.com/?customer=José&note=👕'},
-    {name: 'plain', data: 'https://brochcustom.com/pay?amount=0.50', variant: 'standard'},
+    {name: 'checkout', data: 'https://example.org/demo'},
+    {name: 'amount', data: 'https://example.org/demo?amount=125.50'},
+    {name: 'tokens', data: 'https://example.org/demo?amount=999999.00&order=TEST_ONLY_27&token=TEST_ONLY_ABC%2BDEF%3D&lang=es'},
+    {name: 'long', data: 'https://example.org/document?id=' + 'a'.repeat(220)},
+    {name: 'unicode', data: 'TEST ONLY — é 👕'},
+    {name: 'plain', data: 'https://example.org/demo?amount=0.50', variant: 'standard'},
     {name: 'without-logo', data: 'https://brochcustom.com/', includeLogo: false}
   ];
   for (const item of cases) {
@@ -76,6 +76,16 @@ async function main() {
       for(let r=y-2;r<=y+2;r++)for(let c=x-2;c<=x+2;c++)assert.equal(reserved[r][c],true,`v${version} alignment ${x},${y}`);
     }
   }
+  // The embedded QR shares the actual card background; its quiet zone is untouched.
+  const card=target();card.width=1400;card.height=800;
+  const texture=await loadImage(fs.readFileSync(path.join(root,'assets/qr/broch-qr-texture.png')));
+  const cardContext=card.getContext('2d');cardContext.drawImage(texture,0,-300,1400,1400);
+  const before=Array.from(cardContext.getImageData(830,135,1,1).data);
+  const embedded=await Q.composite(card,{data:'https://brochcustom.com/',x:830,y:135,size:480});
+  assert.equal(embedded.logo,false);assert.equal(embedded.verified,true);
+  assert.deepEqual(Array.from(cardContext.getImageData(830,135,1,1).data),before);
+  const crop=target(480);crop.getContext('2d').drawImage(card,830,135,480,480,0,0,480,480);
+  assert.equal(Q.decode(crop),'https://brochcustom.com/');
   // Independent targets coexist; the latest requested payload wins on one target.
   const a = target(), b = target();
   await Promise.all([Q.render(a,{data:cases[0].data,size:800}),Q.render(b,{data:cases[2].data,size:800})]);

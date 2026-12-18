@@ -11,3 +11,6 @@ Generate every code from its exact original payload, retaining URL parameters, a
 Validate the final composited output against the exact payload. If the branded code fails, reduce decoration or use the verified plain fallback. Failed codes must stay hidden, with the original link available. Keep original third-party-controlled payment codes intact as a fallback. The owner permits a verified branded Zelle alternative using its exact original payload. QR exports and business cards must have rounded outer corners; the business card uses the full brown texture and khaki/gold lettering.
 
 Run `npm run test:qr` for QR changes. Test the actual UI and downloads as well as the generator; record real-device and physical-print checks separately from automated decoding.
+
+
+Owner-supplied logo pair (December 18): use `assets/brand/logo-light.svg` exactly as supplied on dark backgrounds and `assets/brand/logo-dark.svg` on light backgrounds. Do not recolor or reconstruct either. The business card uses one continuous texture; `BrochQR.composite` draws only logo-free modules onto that existing background and validates the final composite. Standalone QRs may retain a centered Logo Light.
