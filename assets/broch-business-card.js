@@ -20,6 +20,7 @@
     // Two equal 600px columns, 70px outer margins, and a 60px gutter.
     const left=370,right=1030,qrX=730,qrY=48,qrSize=600;
     c.textAlign='center';c.fillStyle='#E5D8BF';
+    c.save();c.translate(0,16);
     c.drawImage(wordmark,left-285,110,570,570*wordmark.height/wordmark.width);
     c.font="30px 'Schadow'";
     const caption='MADE IN THE RIO GRANDE VALLEY',spacing=1.5;
@@ -28,14 +29,17 @@
     for(const letter of caption){c.fillText(letter,pen,414);pen+=c.measureText(letter).width+spacing;}
     c.restore();
     // The Facebook banner's Schadow service line, framed by paired gold rules.
+    c.fillStyle='#FFF8F0';
     c.font="36px 'Schadow'";
     c.fillText('EMBROIDERY · PRINTING · ENGRAVING',left,504);
     c.strokeStyle='#C7A87A';c.lineWidth=6;c.lineCap='round';
     for(const y of [450,530]){
       c.beginPath();c.moveTo(left-260,y);c.lineTo(left+260,y);c.stroke();
     }
-    c.font="500 46px 'Teko'";c.fillText('(956) 225-5859',left,634);
-    c.font="500 38px 'Teko'";c.fillText('brochcustom@gmail.com',left,700);
+    c.fillStyle='#E5D8BF';
+    c.font="500 46px 'Teko'";c.fillText('(956) 225-5859',left,602);
+    c.font="500 38px 'Teko'";c.fillText('brochcustom@gmail.com',left,656);
+    c.restore();
     await BrochQR.composite(card,{data:'https://brochcustom.com/',x:qrX,y:qrY,size:qrSize});
     c.font="500 32px 'Teko'";c.fillText('brochcustom.com',right,700);
     // Verify the QR after compositing onto the actual card, not only in isolation.
