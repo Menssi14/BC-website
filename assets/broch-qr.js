@@ -140,7 +140,7 @@
   }
   function verified(c, data, displaySize) {
     // Validate the composited export and actual small display, including downsampling.
-    for (const size of [...new Set([c.width, displaySize, 320])]) {
+    for (const size of [...new Set([c.width, displaySize, 280, 320, 480, 800])]) {
       let sample = c;
       if (size !== c.width) { sample = canvas(size); sample.getContext('2d').drawImage(c, 0, 0, size, size); }
       if (decode(sample) !== data) return false;
@@ -179,9 +179,13 @@
       const p = plan(encoded, spec);
       if (spec.logo && !p.mark) continue;
       const c = paint(p, assets, size);
-      if (verified(c, input.data, displaySize)) return {
+      if (!verified(c, input.data, displaySize)) continue;
+      const exportedSVG=svg(p,assets,size);
+      const svgImage=await image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(exportedSVG));
+      const svgCheck=canvas(size);svgCheck.getContext('2d').drawImage(svgImage,0,0,size,size);
+      if (verified(svgCheck, input.data, displaySize)) return {
         canvas: c, data: input.data, variant: spec.name, logo: !!p.mark, verified: true,
-        grid: p.n, quietZone: p.quiet, displaySize, svg: svg(p, assets, size)
+        grid: p.n, quietZone: p.quiet, displaySize, svg: exportedSVG
       };
     }
     throw new Error('This QR could not be verified. Use the link instead.');
