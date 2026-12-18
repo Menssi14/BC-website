@@ -34,10 +34,7 @@ After implementation, test existing flows and representative QR payload lengths 
 | assets/approved-reference.svg | Approved working Cash App design; visual reference only for different URLs |
 | assets/approved-reference-preview.png | 800 × 800 preview for easy visual comparison |
 
-Saved original references in ChatGPT Library:
-- Approved SVG: https://chatgpt.com/library?file_id=libfile_1a6f90fc91c081919ff92abbb01caedc&account_id=personal
-- Approved PNG: https://chatgpt.com/library?file_id=libfile_4d57a10ce5e08191b18376e99f77cdd2&account_id=personal
-- Original logo SVG: https://chatgpt.com/library?file_id=libfile_17aed8ca0fd0819194665e3007a89de0&account_id=personal
+Original artwork is stored in this repository under `assets/qr/`.
 
 ## 3. Exactly how the approved Cash App design was built
 
@@ -94,3 +91,8 @@ This is a conceptual API, not a claim that an existing repository uses these nam
 - [ ] Report the files changed, tests run, any exceptions or fallback behavior, and any real-device tests still pending.
 
 **Standing priority:** When a visual choice conflicts with reliable scanning or preserving the exact destination, choose reliability. This document defines the appearance and validation standard; it does not itself modify the website.
+
+
+## Owner refinement — December 18, 2026
+
+Round the outer corners of QR artwork in both the on-screen view and downloaded PNG/SVG. Keep the entire quiet zone and all functional modules intact. Use the original brown texture across the whole business card, the exact wordmark outlines in khaki/gold, and light khaki contact information. Preserve rounded card corners. Zelle may also receive a branded QR generated from its exact original encoded destination; keep the original bank-provided code available as a fallback and validate the branded output before displaying it.

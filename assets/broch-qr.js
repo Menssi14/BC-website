@@ -4,7 +4,7 @@
   const ASSET = '/assets/qr/', VENDOR = '/assets/vendor/';
   const CREAM = '#FFF8F0', BROWN = '#4C4037';
   const cache = new Map(), requests = new WeakMap();
-  let dependencies, artwork;
+  let dependencies, artwork, svgSequence = 0;
   const canvas = size => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
   const image = src => new Promise((resolve, reject) => {
     const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('QR artwork unavailable')); im.src = src;
@@ -109,7 +109,9 @@
   }
   function paint(p, assets, size) {
     const c = canvas(size), ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.scale(size / 1000, size / 1000); ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1000, 1000);
+    ctx.scale(size / 1000, size / 1000);
+    ctx.beginPath(); ctx.roundRect(0, 0, 1000, 1000, 44); ctx.clip();
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1000, 1000);
     if (p.textured && assets) ctx.drawImage(assets.texture.image, 0, 0, 1000, 1000);
     for (const s of p.shapes) {
       ctx.fillStyle = s.fill;
@@ -141,7 +143,8 @@
       ? `<circle cx="${s.x}" cy="${s.y}" r="${s.radius}" fill="${s.fill}"/>`
       : `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.radius}" fill="${s.fill}"/>`;
     if (p.mark && assets) body += `<image x="${p.mark.x}" y="${p.mark.y}" width="${p.mark.w}" height="${p.mark.h}" href="${assets.logo.uri}"/>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1000 1000">${body}</svg>`;
+    const clip = 'broch-qr-corner-' + (++svgSequence);
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1000 1000"><defs><clipPath id="${clip}"><rect width="1000" height="1000" rx="44"/></clipPath></defs><g clip-path="url(#${clip})">${body}</g></svg>`;
   }
   async function generate(input) {
     if (!input || typeof input.data !== 'string' || !input.data.length) throw new Error('A QR destination is required');
@@ -155,7 +158,7 @@
     const specs = [];
     if (input.variant !== 'standard' && assets) {
       if (input.includeLogo !== false) specs.push({ name: 'brand', texture: true, logo: .24, dot: .88 }, { name: 'brand-small-logo', texture: true, logo: .17, dot: .88 });
-      specs.push({ name: 'brand-no-logo', texture: true, logo: 0, dot: .88 }, { name: 'brand-solid', texture: false, logo: 0, dot: 1, square: true });
+      specs.push({ name: 'brand-no-logo', texture: true, logo: 0, dot: .88 }, { name: 'brand-solid', texture: false, logo: 0, dot: 1, square: true }, { name: 'brand-compact', texture: true, logo: 0, dot: .88, compact: true });
     }
     specs.push({ name: 'standard', standard: true, logo: 0, dot: 1, square: true }, { name: 'standard-compact', standard: true, logo: 0, dot: 1, square: true, compact: true });
     for (const spec of specs) {
@@ -211,5 +214,5 @@
     delete target.dataset.qrVariant; delete target.dataset.qrVerified;
     target.setAttribute('aria-busy', 'false');
   }
-  root.BrochQR = Object.freeze({ render, clear, generate: result, download, decode, version: '1.0.0' });
+  root.BrochQR = Object.freeze({ render, clear, generate: result, download, decode, version: '1.1.0' });
 }(typeof window === 'undefined' ? globalThis : window));

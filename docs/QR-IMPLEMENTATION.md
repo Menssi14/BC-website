@@ -4,7 +4,7 @@
 
 `assets/broch-qr.js` provides `BrochQR.render(canvas, input)`, `BrochQR.generate(input)`, `BrochQR.download(input)`, and `BrochQR.clear(canvas)`. Inputs contain the exact `data` string, optional `size` (default 2000 pixels), `displaySize` (default 224 pixels), `variant` (`brand` or `standard`), and `includeLogo`. Downloads also accept `format` (`png` or `svg`) and `filename`.
 
-Use the original texture and wordmark in `assets/qr/`. Assets and the vendored QR encoder/decoder load on demand from this site's own origin. No QR payload goes to another service. PNG output is the validated canvas; SVG embeds the original artwork as data URIs and retains vector QR modules. SVG exports are decoded again before downloading. There are no shared SVG IDs.
+Use the original texture and wordmark in `assets/qr/`. Assets and the vendored QR encoder/decoder load on demand from this site's own origin. No QR payload goes to another service. PNG output is the validated canvas; SVG embeds the original artwork as data URIs and retains vector QR modules. SVG exports are decoded again before downloading. SVG corner clips use instance-scoped IDs within standalone image documents. Rounded corners only affect the outer quiet-zone corners, never the module grid.
 
 Rendering uses the existing Kazuhiko Arase encoder, with UTF-8 and high error correction for brand variants. The functional mask protects finder separators, timing, alignment, format/version information, and the fixed dark module. A centered logo is omitted if its clear area touches a reserved module. The quiet zone is at least four modules and expands with density.
 
@@ -22,7 +22,7 @@ The final composition is verified with jsQR at the export size, intended small d
 | PNG / SVG downloads | The exact input used by the sheet, including payment amounts |
 | `broch-custom-payment-qr.png` | Regenerated branded asset for the original `https://brochcustom.com/pay` destination |
 
-The embedded bank/Zelle SVG is third-party-controlled and remains byte-for-byte unchanged. Cash App links, card SDK, payment calculations, submission contracts, and access controls remain unchanged. There are no QR renderers in the current Orders, Office, invoice, or API sources. The separate `tools-brochcustom` repository was inspected; its current index/model source contains no QR generator or QR sharing surface. Future QR features in these apps should use this shared component and the permanent design rule rather than adding a separate renderer.
+The original bank/Zelle SVG remains byte-for-byte unchanged inside an Original Zelle code disclosure. A branded Zelle alternative is generated from the exact original `https://enroll.zellepay.com/qr-codes?data=…` payload and decoded before display; failure automatically reveals the original bank code. Cash App links, card SDK, payment calculations, submission contracts, and access controls remain unchanged. There are no QR renderers in the current Orders, Office, invoice, or API sources. The separate `tools-brochcustom` repository was inspected; its current index/model source contains no QR generator or QR sharing surface. Future QR features in these apps should use this shared component and the permanent design rule rather than adding a separate renderer.
 
 ## Automated verification
 
@@ -33,3 +33,6 @@ An independent ZXing-C++ 3.2.2 decoder additionally verified the resulting eight
 ## Browser release checks
 
 Open the homepage and shop QR sheets, switch language, and download both PNG and SVG. Check that the business-card PNG contains a working site QR. On the payment page, open Payment QR, edit the amount, and confirm that the visible URL and decoded result track the latest amount before downloading. Check small-screen fit without cropping the quiet zone. Do not submit a real payment as part of QR testing.
+
+
+The December 18 refinement adds a textured brown business card using the original wordmark paths in khaki/gold. `assets/broch-business-card.js` verifies the QR again after compositing it onto the actual card. All QR PNG/SVG outputs have real transparent rounded outer corners. The dense Zelle payload uses a validated compact brand variant without an overlaid logo; this preserves the full payment payload and functional patterns. Physical Zelle-app scanning is still a manual check.

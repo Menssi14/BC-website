@@ -38,6 +38,7 @@ function scaled(im, size) { const c = target(size); c.getContext('2d').drawImage
 async function main() {
   const ctx = context(), Q = ctx.BrochQR;
   const cases = [
+    {name:'zelle',data:'https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQ0FSTE9TIiwiYWN0aW9uIjoicGF5bWVudCIsInRva2VuIjoiYnJvY2hjdXN0b21AZ21haWwuY29tIn0='},
     {name: 'site', data: 'https://brochcustom.com/'},
     {name: 'checkout', data: 'https://brochcustom.com/pay'},
     {name: 'amount', data: 'https://brochcustom.com/pay?amount=125.50'},
@@ -56,7 +57,8 @@ async function main() {
       assert.equal(Q.decode(scaled(qr.canvas, size)), item.data, item.name + ' PNG at ' + size);
       assert.equal(Q.decode(scaled(svg, size)), item.data, item.name + ' SVG at ' + size);
     }
-    assert.ok(!qr.svg.includes('id='), 'SVG instances must not collide');
+    assert.match(qr.svg,/clipPath id="broch-qr-corner-\d+"/);
+    assert.equal(qr.canvas.getContext('2d').getImageData(0,0,1,1).data[3],0,'Export corners must be transparent');
     assert.ok(!/href="https?:/.test(qr.svg), 'Exports must not reference remote assets');
     if (process.env.QR_TEST_OUTPUT) {
       fs.mkdirSync(process.env.QR_TEST_OUTPUT, {recursive: true});

@@ -1,5 +1,5 @@
 /* Square QR artwork; the original quiet zone stays inside the image. */
-.broch-qr { display: block; width: min(280px, 72vw, 100%); height: auto; aspect-ratio: 1; margin: 16px auto 8px; border: 0; border-radius: 0; background: #4C4037; }
+.broch-qr { display: block; width: min(280px, 72vw, 100%); height: auto; aspect-ratio: 1; margin: 16px auto 8px; border: 0; border-radius: 4.4%; background: transparent; }
 .broch-qr[hidden] { display: none !important; }
 .broch-qr-status { font: 18px/1.35 'Teko', 'Arial Narrow', sans-serif; color: #4A3424; text-align: center; margin: 10px 0; }
 .broch-qr-status:empty { display: none; }
