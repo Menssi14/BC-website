@@ -273,8 +273,7 @@
   #contact-dialog .contact-icons a:hover, #contact-dialog .contact-icons button:hover { background:var(--green); color:var(--cream); transform:translateY(-2px); }
   #contact-dialog .contact-icons .ti { font-size:26px; }
   #contact-dialog .dialog-card, #qr-dialog .dialog-card { text-align:center; }
-  #qr-svg svg { display:block; width:min(280px,72vw); height:auto; margin:16px auto 8px; border-radius:12px; box-shadow:0 6px 22px rgba(36,27,18,.18); }
-  #qr-dialog .qr-url { font-size:.95rem; letter-spacing:.04em; color:#4A3424; margin-top:2px; }
+#qr-dialog .qr-url { font-size:.95rem; letter-spacing:.04em; color:#4A3424; margin-top:2px; }
   /* ── FOOTER ──────────────────────────────────────── */
   /* ── shared footer (same in the shop, the orders app and the tools app) ── */
   .bc-foot{ background:#163829; color:rgba(242,234,221,.82); text-align:center;
@@ -1029,6 +1028,7 @@
     .glb-spin { animation-duration:1.4s !important; }
   }
 </style>
+<link rel="stylesheet" href="/assets/broch-qr.css">
 </head>
 <body class="store-paused">
 <svg class="svg-defs" aria-hidden="true">
@@ -1163,7 +1163,7 @@
     <p class="dialog-note">Send a photo, sketch, or rough idea &mdash; we&rsquo;ll take it from there.</p>
     <div class="contact-icons">
       <a href="https://www.facebook.com/BrochCustom" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ti" aria-hidden="true"><use href="#ti-brand-facebook"/></svg></a>
-      <button type="button" onclick="document.getElementById('qr-dialog').showModal()" aria-label="Share this page with QR code" title="Share QR"><svg class="ti" aria-hidden="true"><use href="#ti-qrcode"/></svg></button>
+      <button type="button" onclick="openQR()" aria-label="Share this page with QR code" title="Share QR"><svg class="ti" aria-hidden="true"><use href="#ti-qrcode"/></svg></button>
       <a href="https://wa.me/19562255859" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ti" aria-hidden="true"><use href="#ti-brand-whatsapp"/></svg></a>
     </div>
   </div>
@@ -1173,282 +1173,14 @@
     <button class="dialog-close" onclick="this.closest('dialog').close()" aria-label="Close">&times;</button>
     <p class="label">Share</p>
     <h3 class="dialog-title">Scan <em>me</em></h3>
-    <div id="qr-svg"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 370">
-<rect width="370" height="370" fill="#ffffff"/>
-<g fill="#000000">
-<circle cx="125.00" cy="45.00" r="4.50"/>
-<circle cx="155.00" cy="45.00" r="4.50"/>
-<circle cx="165.00" cy="45.00" r="4.50"/>
-<circle cx="185.00" cy="45.00" r="4.50"/>
-<circle cx="195.00" cy="45.00" r="4.50"/>
-<circle cx="205.00" cy="45.00" r="4.50"/>
-<circle cx="215.00" cy="45.00" r="4.50"/>
-<circle cx="225.00" cy="45.00" r="4.50"/>
-<circle cx="235.00" cy="45.00" r="4.50"/>
-<circle cx="245.00" cy="45.00" r="4.50"/>
-<circle cx="145.00" cy="55.00" r="4.50"/>
-<circle cx="155.00" cy="55.00" r="4.50"/>
-<circle cx="165.00" cy="55.00" r="4.50"/>
-<circle cx="195.00" cy="55.00" r="4.50"/>
-<circle cx="225.00" cy="55.00" r="4.50"/>
-<circle cx="235.00" cy="55.00" r="4.50"/>
-<circle cx="245.00" cy="55.00" r="4.50"/>
-<circle cx="135.00" cy="65.00" r="4.50"/>
-<circle cx="165.00" cy="65.00" r="4.50"/>
-<circle cx="195.00" cy="65.00" r="4.50"/>
-<circle cx="205.00" cy="65.00" r="4.50"/>
-<circle cx="125.00" cy="75.00" r="4.50"/>
-<circle cx="135.00" cy="75.00" r="4.50"/>
-<circle cx="145.00" cy="75.00" r="4.50"/>
-<circle cx="165.00" cy="75.00" r="4.50"/>
-<circle cx="175.00" cy="75.00" r="4.50"/>
-<circle cx="195.00" cy="75.00" r="4.50"/>
-<circle cx="225.00" cy="75.00" r="4.50"/>
-<circle cx="145.00" cy="85.00" r="4.50"/>
-<circle cx="155.00" cy="85.00" r="4.50"/>
-<circle cx="175.00" cy="85.00" r="4.50"/>
-<circle cx="205.00" cy="85.00" r="4.50"/>
-<circle cx="215.00" cy="85.00" r="4.50"/>
-<circle cx="225.00" cy="85.00" r="4.50"/>
-<circle cx="235.00" cy="85.00" r="4.50"/>
-<circle cx="135.00" cy="95.00" r="4.50"/>
-<circle cx="145.00" cy="95.00" r="4.50"/>
-<circle cx="155.00" cy="95.00" r="4.50"/>
-<circle cx="165.00" cy="95.00" r="4.50"/>
-<circle cx="175.00" cy="95.00" r="4.50"/>
-<circle cx="185.00" cy="95.00" r="4.50"/>
-<circle cx="225.00" cy="95.00" r="4.50"/>
-<circle cx="235.00" cy="95.00" r="4.50"/>
-<circle cx="125.00" cy="105.00" r="4.50"/>
-<circle cx="145.00" cy="105.00" r="4.50"/>
-<circle cx="165.00" cy="105.00" r="4.50"/>
-<circle cx="185.00" cy="105.00" r="4.50"/>
-<circle cx="205.00" cy="105.00" r="4.50"/>
-<circle cx="225.00" cy="105.00" r="4.50"/>
-<circle cx="245.00" cy="105.00" r="4.50"/>
-<circle cx="135.00" cy="115.00" r="4.50"/>
-<circle cx="175.00" cy="115.00" r="4.50"/>
-<circle cx="185.00" cy="115.00" r="4.50"/>
-<circle cx="195.00" cy="115.00" r="4.50"/>
-<circle cx="215.00" cy="115.00" r="4.50"/>
-<circle cx="225.00" cy="115.00" r="4.50"/>
-<circle cx="65.00" cy="125.00" r="4.50"/>
-<circle cx="85.00" cy="125.00" r="4.50"/>
-<circle cx="95.00" cy="125.00" r="4.50"/>
-<circle cx="105.00" cy="125.00" r="4.50"/>
-<circle cx="125.00" cy="125.00" r="4.50"/>
-<circle cx="135.00" cy="125.00" r="4.50"/>
-<circle cx="175.00" cy="125.00" r="4.50"/>
-<circle cx="185.00" cy="125.00" r="4.50"/>
-<circle cx="195.00" cy="125.00" r="4.50"/>
-<circle cx="225.00" cy="125.00" r="4.50"/>
-<circle cx="245.00" cy="125.00" r="4.50"/>
-<circle cx="255.00" cy="125.00" r="4.50"/>
-<circle cx="295.00" cy="125.00" r="4.50"/>
-<circle cx="325.00" cy="125.00" r="4.50"/>
-<circle cx="45.00" cy="135.00" r="4.50"/>
-<circle cx="55.00" cy="135.00" r="4.50"/>
-<circle cx="75.00" cy="135.00" r="4.50"/>
-<circle cx="95.00" cy="135.00" r="4.50"/>
-<circle cx="115.00" cy="135.00" r="4.50"/>
-<circle cx="245.00" cy="135.00" r="4.50"/>
-<circle cx="255.00" cy="135.00" r="4.50"/>
-<circle cx="265.00" cy="135.00" r="4.50"/>
-<circle cx="295.00" cy="135.00" r="4.50"/>
-<circle cx="325.00" cy="135.00" r="4.50"/>
-<circle cx="45.00" cy="145.00" r="4.50"/>
-<circle cx="55.00" cy="145.00" r="4.50"/>
-<circle cx="65.00" cy="145.00" r="4.50"/>
-<circle cx="75.00" cy="145.00" r="4.50"/>
-<circle cx="85.00" cy="145.00" r="4.50"/>
-<circle cx="105.00" cy="145.00" r="4.50"/>
-<circle cx="125.00" cy="145.00" r="4.50"/>
-<circle cx="275.00" cy="145.00" r="4.50"/>
-<circle cx="295.00" cy="145.00" r="4.50"/>
-<circle cx="315.00" cy="145.00" r="4.50"/>
-<circle cx="325.00" cy="145.00" r="4.50"/>
-<circle cx="55.00" cy="155.00" r="4.50"/>
-<circle cx="115.00" cy="155.00" r="4.50"/>
-<circle cx="245.00" cy="155.00" r="4.50"/>
-<circle cx="255.00" cy="155.00" r="4.50"/>
-<circle cx="265.00" cy="155.00" r="4.50"/>
-<circle cx="285.00" cy="155.00" r="4.50"/>
-<circle cx="315.00" cy="155.00" r="4.50"/>
-<circle cx="45.00" cy="165.00" r="4.50"/>
-<circle cx="55.00" cy="165.00" r="4.50"/>
-<circle cx="75.00" cy="165.00" r="4.50"/>
-<circle cx="85.00" cy="165.00" r="4.50"/>
-<circle cx="105.00" cy="165.00" r="4.50"/>
-<circle cx="115.00" cy="165.00" r="4.50"/>
-<circle cx="125.00" cy="165.00" r="4.50"/>
-<circle cx="265.00" cy="165.00" r="4.50"/>
-<circle cx="275.00" cy="165.00" r="4.50"/>
-<circle cx="295.00" cy="165.00" r="4.50"/>
-<circle cx="45.00" cy="175.00" r="4.50"/>
-<circle cx="55.00" cy="175.00" r="4.50"/>
-<circle cx="65.00" cy="175.00" r="4.50"/>
-<circle cx="125.00" cy="175.00" r="4.50"/>
-<circle cx="245.00" cy="175.00" r="4.50"/>
-<circle cx="255.00" cy="175.00" r="4.50"/>
-<circle cx="265.00" cy="175.00" r="4.50"/>
-<circle cx="275.00" cy="175.00" r="4.50"/>
-<circle cx="315.00" cy="175.00" r="4.50"/>
-<circle cx="325.00" cy="175.00" r="4.50"/>
-<circle cx="55.00" cy="185.00" r="4.50"/>
-<circle cx="65.00" cy="185.00" r="4.50"/>
-<circle cx="75.00" cy="185.00" r="4.50"/>
-<circle cx="95.00" cy="185.00" r="4.50"/>
-<circle cx="105.00" cy="185.00" r="4.50"/>
-<circle cx="245.00" cy="185.00" r="4.50"/>
-<circle cx="255.00" cy="185.00" r="4.50"/>
-<circle cx="275.00" cy="185.00" r="4.50"/>
-<circle cx="305.00" cy="185.00" r="4.50"/>
-<circle cx="315.00" cy="185.00" r="4.50"/>
-<circle cx="325.00" cy="185.00" r="4.50"/>
-<circle cx="45.00" cy="195.00" r="4.50"/>
-<circle cx="85.00" cy="195.00" r="4.50"/>
-<circle cx="115.00" cy="195.00" r="4.50"/>
-<circle cx="275.00" cy="195.00" r="4.50"/>
-<circle cx="315.00" cy="195.00" r="4.50"/>
-<circle cx="45.00" cy="205.00" r="4.50"/>
-<circle cx="55.00" cy="205.00" r="4.50"/>
-<circle cx="65.00" cy="205.00" r="4.50"/>
-<circle cx="85.00" cy="205.00" r="4.50"/>
-<circle cx="105.00" cy="205.00" r="4.50"/>
-<circle cx="125.00" cy="205.00" r="4.50"/>
-<circle cx="245.00" cy="205.00" r="4.50"/>
-<circle cx="265.00" cy="205.00" r="4.50"/>
-<circle cx="295.00" cy="205.00" r="4.50"/>
-<circle cx="65.00" cy="215.00" r="4.50"/>
-<circle cx="75.00" cy="215.00" r="4.50"/>
-<circle cx="95.00" cy="215.00" r="4.50"/>
-<circle cx="115.00" cy="215.00" r="4.50"/>
-<circle cx="125.00" cy="215.00" r="4.50"/>
-<circle cx="245.00" cy="215.00" r="4.50"/>
-<circle cx="255.00" cy="215.00" r="4.50"/>
-<circle cx="265.00" cy="215.00" r="4.50"/>
-<circle cx="315.00" cy="215.00" r="4.50"/>
-<circle cx="325.00" cy="215.00" r="4.50"/>
-<circle cx="45.00" cy="225.00" r="4.50"/>
-<circle cx="95.00" cy="225.00" r="4.50"/>
-<circle cx="105.00" cy="225.00" r="4.50"/>
-<circle cx="255.00" cy="225.00" r="4.50"/>
-<circle cx="285.00" cy="225.00" r="4.50"/>
-<circle cx="295.00" cy="225.00" r="4.50"/>
-<circle cx="305.00" cy="225.00" r="4.50"/>
-<circle cx="315.00" cy="225.00" r="4.50"/>
-<circle cx="325.00" cy="225.00" r="4.50"/>
-<circle cx="55.00" cy="235.00" r="4.50"/>
-<circle cx="65.00" cy="235.00" r="4.50"/>
-<circle cx="85.00" cy="235.00" r="4.50"/>
-<circle cx="95.00" cy="235.00" r="4.50"/>
-<circle cx="265.00" cy="235.00" r="4.50"/>
-<circle cx="315.00" cy="235.00" r="4.50"/>
-<circle cx="45.00" cy="245.00" r="4.50"/>
-<circle cx="75.00" cy="245.00" r="4.50"/>
-<circle cx="95.00" cy="245.00" r="4.50"/>
-<circle cx="105.00" cy="245.00" r="4.50"/>
-<circle cx="145.00" cy="245.00" r="4.50"/>
-<circle cx="155.00" cy="245.00" r="4.50"/>
-<circle cx="165.00" cy="245.00" r="4.50"/>
-<circle cx="195.00" cy="245.00" r="4.50"/>
-<circle cx="225.00" cy="245.00" r="4.50"/>
-<circle cx="245.00" cy="245.00" r="4.50"/>
-<circle cx="255.00" cy="245.00" r="4.50"/>
-<circle cx="265.00" cy="245.00" r="4.50"/>
-<circle cx="275.00" cy="245.00" r="4.50"/>
-<circle cx="285.00" cy="245.00" r="4.50"/>
-<circle cx="295.00" cy="245.00" r="4.50"/>
-<circle cx="125.00" cy="255.00" r="4.50"/>
-<circle cx="135.00" cy="255.00" r="4.50"/>
-<circle cx="145.00" cy="255.00" r="4.50"/>
-<circle cx="165.00" cy="255.00" r="4.50"/>
-<circle cx="175.00" cy="255.00" r="4.50"/>
-<circle cx="185.00" cy="255.00" r="4.50"/>
-<circle cx="195.00" cy="255.00" r="4.50"/>
-<circle cx="205.00" cy="255.00" r="4.50"/>
-<circle cx="235.00" cy="255.00" r="4.50"/>
-<circle cx="245.00" cy="255.00" r="4.50"/>
-<circle cx="285.00" cy="255.00" r="4.50"/>
-<circle cx="315.00" cy="255.00" r="4.50"/>
-<circle cx="325.00" cy="255.00" r="4.50"/>
-<circle cx="145.00" cy="265.00" r="4.50"/>
-<circle cx="165.00" cy="265.00" r="4.50"/>
-<circle cx="195.00" cy="265.00" r="4.50"/>
-<circle cx="235.00" cy="265.00" r="4.50"/>
-<circle cx="245.00" cy="265.00" r="4.50"/>
-<circle cx="265.00" cy="265.00" r="4.50"/>
-<circle cx="285.00" cy="265.00" r="4.50"/>
-<circle cx="305.00" cy="265.00" r="4.50"/>
-<circle cx="315.00" cy="265.00" r="4.50"/>
-<circle cx="325.00" cy="265.00" r="4.50"/>
-<circle cx="125.00" cy="275.00" r="4.50"/>
-<circle cx="155.00" cy="275.00" r="4.50"/>
-<circle cx="185.00" cy="275.00" r="4.50"/>
-<circle cx="195.00" cy="275.00" r="4.50"/>
-<circle cx="205.00" cy="275.00" r="4.50"/>
-<circle cx="245.00" cy="275.00" r="4.50"/>
-<circle cx="285.00" cy="275.00" r="4.50"/>
-<circle cx="325.00" cy="275.00" r="4.50"/>
-<circle cx="125.00" cy="285.00" r="4.50"/>
-<circle cx="155.00" cy="285.00" r="4.50"/>
-<circle cx="175.00" cy="285.00" r="4.50"/>
-<circle cx="185.00" cy="285.00" r="4.50"/>
-<circle cx="225.00" cy="285.00" r="4.50"/>
-<circle cx="245.00" cy="285.00" r="4.50"/>
-<circle cx="255.00" cy="285.00" r="4.50"/>
-<circle cx="265.00" cy="285.00" r="4.50"/>
-<circle cx="275.00" cy="285.00" r="4.50"/>
-<circle cx="285.00" cy="285.00" r="4.50"/>
-<circle cx="295.00" cy="285.00" r="4.50"/>
-<circle cx="325.00" cy="285.00" r="4.50"/>
-<circle cx="145.00" cy="295.00" r="4.50"/>
-<circle cx="155.00" cy="295.00" r="4.50"/>
-<circle cx="185.00" cy="295.00" r="4.50"/>
-<circle cx="195.00" cy="295.00" r="4.50"/>
-<circle cx="205.00" cy="295.00" r="4.50"/>
-<circle cx="245.00" cy="295.00" r="4.50"/>
-<circle cx="255.00" cy="295.00" r="4.50"/>
-<circle cx="285.00" cy="295.00" r="4.50"/>
-<circle cx="295.00" cy="295.00" r="4.50"/>
-<circle cx="125.00" cy="305.00" r="4.50"/>
-<circle cx="135.00" cy="305.00" r="4.50"/>
-<circle cx="155.00" cy="305.00" r="4.50"/>
-<circle cx="185.00" cy="305.00" r="4.50"/>
-<circle cx="195.00" cy="305.00" r="4.50"/>
-<circle cx="235.00" cy="305.00" r="4.50"/>
-<circle cx="275.00" cy="305.00" r="4.50"/>
-<circle cx="285.00" cy="305.00" r="4.50"/>
-<circle cx="295.00" cy="305.00" r="4.50"/>
-<circle cx="325.00" cy="305.00" r="4.50"/>
-<circle cx="165.00" cy="315.00" r="4.50"/>
-<circle cx="175.00" cy="315.00" r="4.50"/>
-<circle cx="185.00" cy="315.00" r="4.50"/>
-<circle cx="205.00" cy="315.00" r="4.50"/>
-<circle cx="215.00" cy="315.00" r="4.50"/>
-<circle cx="235.00" cy="315.00" r="4.50"/>
-<circle cx="245.00" cy="315.00" r="4.50"/>
-<circle cx="265.00" cy="315.00" r="4.50"/>
-<circle cx="275.00" cy="315.00" r="4.50"/>
-<circle cx="315.00" cy="315.00" r="4.50"/>
-<circle cx="145.00" cy="325.00" r="4.50"/>
-<circle cx="155.00" cy="325.00" r="4.50"/>
-<circle cx="195.00" cy="325.00" r="4.50"/>
-<circle cx="225.00" cy="325.00" r="4.50"/>
-<circle cx="235.00" cy="325.00" r="4.50"/>
-<circle cx="245.00" cy="325.00" r="4.50"/>
-<circle cx="285.00" cy="325.00" r="4.50"/>
-<circle cx="295.00" cy="325.00" r="4.50"/>
-<circle cx="315.00" cy="325.00" r="4.50"/>
-<circle cx="325.00" cy="325.00" r="4.50"/>
-</g>
-<rect x="40" y="40" width="70" height="70" rx="19.0" ry="19.0" fill="#000000"/><rect x="50" y="50" width="50" height="50" rx="14.0" ry="14.0" fill="#ffffff"/><rect x="60" y="60" width="30" height="30" rx="10.0" ry="10.0" fill="#000000"/>
-<rect x="260" y="40" width="70" height="70" rx="19.0" ry="19.0" fill="#000000"/><rect x="270" y="50" width="50" height="50" rx="14.0" ry="14.0" fill="#ffffff"/><rect x="280" y="60" width="30" height="30" rx="10.0" ry="10.0" fill="#000000"/>
-<rect x="40" y="260" width="70" height="70" rx="19.0" ry="19.0" fill="#000000"/><rect x="50" y="270" width="50" height="50" rx="14.0" ry="14.0" fill="#ffffff"/><rect x="60" y="280" width="30" height="30" rx="10.0" ry="10.0" fill="#000000"/>
-<rect x="135.35" y="135.35" width="99.31" height="99.31" rx="13.90" ry="13.90" fill="#ffffff"/>
-<g transform="translate(-2.554,-11.100) scale(1.04225)"><path d="M157.51719480821876,159.3054351961934C157.94046436810223,159.3054351961934 158.3252548770872,159.42087234888888 158.71004538607215,159.42087234888888C163.2890524429932,159.42087234888888 164.7512563771361,161.19090869021971 164.7512563771361,165.2696880854603L164.7512563771361,177.19819386399416C164.7512563771361,182.27742858259566 163.2890524429932,184.04746492392647 157.51719480821876,184.16290207662195ZM140.93272387096684,223.14218063679866L161.24966274537292,223.14218063679866C175.21755822152707,223.14218063679866 179.83504432934663,220.21777276851293 179.83504432934663,209.17428516064453L179.83504432934663,197.93840229828362C179.83504432934663,189.62692730420844 176.67976215566995,186.9718727922122 166.25193936217744,186.58708228322723C174.75580961074513,185.50966885806935 177.75717558082783,182.39286573529114 177.75717558082783,174.96640891188136L177.75717558082783,164.88489757647534C177.75717558082783,155.68840441173472 173.75535428738422,153.2642242051295 163.78928010467368,153.2642242051295L140.93272387096684,153.2642242051295L140.93272387096684,159.61326760338136L144.357359400933,159.61326760338136L144.357359400933,216.79313723854676L140.93272387096684,216.79313723854676ZM166.6367298711624,208.98188990615205C166.6367298711624,215.02310089721595 165.05908878432405,216.87009534034377 157.51719480821876,217.10096964573475L157.51719480821876,190.08867591499038C157.51719480821876,190.08867591499038 157.82502721540675,190.08867591499038 158.90244064056463,190.08867591499038C163.98167535916616,190.08867591499038 166.6367298711624,192.66677232518964 166.6367298711624,197.55361178929866ZM218.5126471304792,153.2642242051295L210.00877688191153,153.2642242051295L210.00877688191153,157.76627316025355C207.27676426811828,154.1492423757949 203.8521287381521,152.30224793266706 199.15768452853555,152.30224793266706C191.1540419416483,152.30224793266706 186.26720247753929,157.07365024408062 186.26720247753929,165.3851252381558L186.26720247753929,207.98143458279114C186.26720247753929,219.7175451068325 189.88423326199793,224.02719880746406 202.58232005850175,224.02719880746406C214.5108258370356,224.02719880746406 219.01287479215966,219.90994036132497 219.01287479215966,208.78949465165957L219.01287479215966,190.9736940856558L212.85622664840025,190.9736940856558L212.85622664840025,208.3662250917761C212.85622664840025,214.33047798104303 211.66337607054686,217.6781554092122 206.58414135194533,217.6781554092122C201.31251137885135,217.6781554092122 200.35053510638895,214.4459151337385 200.35053510638895,208.3662250917761L200.35053510638895,165.88535289983625C200.35053510638895,161.65265730100165 200.8507627680694,158.72824943271596 205.04497931600548,158.72824943271596C209.04680060944912,158.72824943271596 209.73942352562204,161.3833039447122 209.73942352562204,165.88535289983625L209.73942352562204,178.08321203465954L218.5126471304792,178.08321203465954Z" fill="#000000"/></g>
-</svg></div>
-    <p class="qr-url">brochcustom.com</p>
+
+    <canvas id="qr-canvas" class="broch-qr" width="2000" height="2000" aria-label="Scan to visit Broch Custom" hidden></canvas>
+    <p id="qr-note" class="broch-qr-status" role="status" aria-live="polite"></p>
+    <a class="qr-url" id="qr-url" href="https://brochcustom.com/">brochcustom.com</a>
+    <div class="broch-qr-downloads">
+      <button type="button" data-qr-download onclick="downloadBrochQR('png')" data-es="Descargar PNG" disabled>Download PNG</button>
+      <button type="button" data-qr-download onclick="downloadBrochQR('svg')" data-es="Descargar SVG" disabled>Download SVG</button>
+    </div>
   </div>
 </dialog>
 
@@ -5340,5 +5072,7 @@
 
 
 
+<script src="/assets/broch-qr.js"></script>
+<script src="/assets/broch-qr-site.js"></script>
 </body>
 </html>

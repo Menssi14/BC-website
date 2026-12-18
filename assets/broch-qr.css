@@ -1,0 +1,9 @@
+/* Square QR artwork; the original quiet zone stays inside the image. */
+.broch-qr { display: block; width: min(280px, 72vw, 100%); height: auto; aspect-ratio: 1; margin: 16px auto 8px; border: 0; border-radius: 0; background: #4C4037; }
+.broch-qr[hidden] { display: none !important; }
+.broch-qr-status { font: 18px/1.35 'Teko', 'Arial Narrow', sans-serif; color: #4A3424; text-align: center; margin: 10px 0; }
+.broch-qr-status:empty { display: none; }
+.broch-qr-downloads { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.broch-qr-downloads button { font: 500 18px/1.2 'Teko', 'Arial Narrow', sans-serif; min-height: 44px; padding: 10px 18px; background: transparent; color: #1F4D3E; border: 1px solid rgba(31,77,62,.3); border-radius: 8px; cursor: pointer; }
+.broch-qr-downloads button:disabled { opacity: .45; cursor: wait; }
+.broch-qr-downloads button:focus-visible { outline: 3px solid #1F4D3E; outline-offset: 3px; }
