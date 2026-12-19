@@ -4,6 +4,38 @@
     {
       "source": "/api/broch-ai",
       "destination": "/api/health?brochAssistant=1"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tools.brochcustom.com"
+        }
+      ],
+      "destination": "/tools.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/fonts",
+      "destination": "/tools?tool=fonts#fonts",
+      "permanent": false
+    },
+    {
+      "source": "/file-share",
+      "destination": "/tools?tool=files#files",
+      "permanent": false
+    },
+    {
+      "source": "/model",
+      "destination": "/tools#fonts",
+      "permanent": false
+    },
+    {
+      "source": "/model.html",
+      "destination": "/tools#fonts",
+      "permanent": false
     }
   ]
 }

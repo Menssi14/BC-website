@@ -1029,6 +1029,7 @@
   }
 </style>
 <link rel="stylesheet" href="/assets/broch-qr.css">
+<link rel="stylesheet" href="/assets/store-library.css">
 </head>
 <body class="store-paused">
 <svg class="svg-defs" aria-hidden="true">
@@ -1120,7 +1121,7 @@
         <span class="da-title">This Collection</span>
         <svg class="ti da-caret" aria-hidden="true"><use href="#ti-chevron-up"/></svg>
       </button>
-      <button type="button" class="da-add" onclick="openDesignPicker('utrgv')"><svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg>Add Designs From Catalog</button>
+      <button type="button" class="da-add" onclick="openStoreLibrary()"><svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg>Design library</button>
       <div class="da-row">
         <button type="button" class="da-chip" onclick="collNew()"><svg class="ti" aria-hidden="true"><use href="#ti-folder-plus"/></svg>New Collection</button>
         <button type="button" class="da-chip" onclick="collRename()"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg>Rename</button>
@@ -1475,6 +1476,7 @@
     </div>
   </dialog>
 
+<script src="/assets/store-library.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
@@ -2409,6 +2411,7 @@
   })();
 
   $('admin-toggle').addEventListener('click', () => {
+    storeLibrary.lock();
     isAdmin = false;
     $('admin-toggle').hidden = true;
     renderProducts();
@@ -2423,6 +2426,7 @@
       $('admin-toggle').hidden = false;
       $('admin-toggle').classList.add('on');
       renderProducts();
+      openStoreLibrary();
     } else {
       $('admin-error').textContent = 'Wrong password.';
     }
@@ -2680,7 +2684,7 @@
   }
 
   // ── 3D viewer & builder (powered by the mockup engine) ──────────
-  const MOCKUP_ENGINE = 'https://tools.brochcustom.com/model.html';
+  const MOCKUP_ENGINE = '/assets/store-viewer.html';
   const COLOR_HEX = { 'White':'#FFFFFF','Black':'#202024','Gray':'#9AA0A6','Charcoal':'#46474B','Navy':'#1F2C49','Royal':'#2B4C9B','Carolina':'#7BA7D7','Teal':'#2E7F7A','Red':'#B3282D','Maroon':'#6B2734','Pink':'#E6D8BD','Orange':'#E07A3F','Gold':'#D9A441','Green':'#2E8B57','Forest':'#1F4D3E','Purple':'#5B3A7E','Brown':'#5C4433','Tan':'#C9B08A','Sand':'#D9CDB0' };
 
   const v3d = { frame:null, msgFn:null, sel:null, selFn:null };
@@ -3190,6 +3194,7 @@
   }
 
   async function fetchCatalogDesigns() {
+    if (!isAdmin) throw new Error('Open Store Admin to use the design library.');
     if (catalogDesigns) return catalogDesigns;
     if (!sb) throw new Error('no cloud');
     const { data, error } = await sb.storage.from('files').download('_catalog/catalog.json');
@@ -3203,7 +3208,6 @@
     catalogFolders.forEach(f => {
       let cur = f, off = false, guard = 0;
       while (cur && guard++ < 20) {                 // walk up to the top-level folder
-        if (cur.active === false) off = true;       // switched Off in the catalog → hide it here too
         if (!cur.parentId) break;
         cur = byId.get(cur.parentId);
       }
@@ -3213,7 +3217,7 @@
 
     catalogDesigns = (saved.designs || [])
       .filter(d => d.png || d.svg)
-      .filter(d => !hidden.has(d.folderId));
+      ;
 
     // one call covers every thumbnail in the picker
     try {
@@ -3239,6 +3243,7 @@
   let dpOpen = null;   // null = showing the category cards; otherwise the open category name
 
   async function openDesignPicker(mode) {
+    if (!isAdmin) return;
     const dlg = $('design-pick-dialog'), grid = $('design-pick-grid'), cats = $('design-pick-cats');
     const forBuilder = (mode === 'builder');
     const forUniform = (mode === 'uniform');
@@ -3865,7 +3870,7 @@
     if (saved || !failed) collDesigns.set(c.id, list);   // a dropped connection is tried again next time
     // Catalog metadata is useful to admin tools, but it is not needed to show the
     // storefront. Enrich in idle time, after the shirt is up, so the customer sees the collection first.
-    if (saved) Promise.race([drop3DSettled, dropWait(10000)]).then(() => runWhenIdle(async () => {
+    if (saved && isAdmin) Promise.race([drop3DSettled, dropWait(10000)]).then(() => runWhenIdle(async () => {
       try {
         const cat = await collCatalog();
         list.forEach(d => {
@@ -4986,6 +4991,56 @@
   }
 
 
+
+  // The library is mounted only after the existing Store Admin unlock.
+  async function readCollectionForPublish(id) {
+    if (!sb || !isAdmin) throw Error('Open Store Admin and check the cloud connection.');
+    const paths = id === 'utrgv' ? [collFile(id), DROP_FILE] : [collFile(id)];
+    for (const path of paths) {
+      const {data, error} = await sb.storage.from(PRODUCTS_BUCKET).download(path + '?publishRead=' + Date.now());
+      if (error) {
+        const status = Number(error.statusCode || error.status);
+        const missing = status === 404 || (status === 400 && /^(?:Object not found|The resource was not found)$/i.test(error.message || ''));
+        if (missing) continue;
+        throw Error('Could not verify the collection. Nothing was published.');
+      }
+      if (!data) throw Error('The collection could not be read. Nothing was published.');
+      const saved = JSON.parse(await data.text());
+      if (!saved || !Array.isArray(saved.designs)) throw Error('The collection is incomplete. Nothing was published.');
+      return saved.designs;
+    }
+    return [];
+  }
+  async function publishLibraryShirt(collectionId, design, name) {
+    if (!isAdmin || !collections.some(c => c.id === collectionId) || !/^[a-z0-9-]{1,40}$/i.test(collectionId)) {
+      throw Error('Choose a current store collection.');
+    }
+    const next = await BrochStoreLibrary.publish(design, name, {
+      read: () => readCollectionForPublish(collectionId),
+      thumbnail: async row => { await resolveDesignLinks([row.src]); await dropMakeThumb(row); },
+      write: async rows => {
+        if (!isAdmin) throw Error('Store Admin was closed. Nothing was published.');
+        const blob = new Blob([JSON.stringify({designs: rows})], {type:'application/json'});
+        const {error} = await sb.storage.from(PRODUCTS_BUCKET).upload(collFile(collectionId), blob, {upsert:true});
+        if (error) throw Error('Could not save to the store. Check your connection and retry.');
+      }
+    });
+    collDesigns.set(collectionId, next);
+    await setCollection(collections.findIndex(c => c.id === collectionId));
+    const status = $('drop-admin-status');
+    if (status) status.textContent = 'Published ' + name.trim() + '.';
+  }
+  var storeLibrary = BrochStoreLibrary.install({
+    isAdmin: () => isAdmin,
+    collections: () => collections.map(c => ({id:c.id, name:c.name || 'Collection'})),
+    currentCollection: () => coll().id,
+    pricing: () => 'Uses your shop’s current shirt pricing, sizes and colors. Base shirt: ' + fmt(SHIRT.basePrice) + '.',
+    editPricing: () => { openShirtAdmin(); return $('shirt-admin-dialog'); },
+    onChanged: () => { catalogDesigns = null; catCache = null; },
+    preview: async design => { await resolveDesignLinks([design.png || design.svg]); return designThumb(design); },
+    publish: publishLibraryShirt
+  });
+  function openStoreLibrary() { if (isAdmin) storeLibrary.open(); }
 
 </script>
   <!-- 3D VIEWER / BUILDER OVERLAY -->
