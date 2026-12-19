@@ -2408,6 +2408,13 @@
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => brand.addEventListener(ev, cancel));
     brand.addEventListener('click', e => { if (fired) { e.preventDefault(); fired = false; } });
     brand.addEventListener('contextmenu', e => e.preventDefault());
+    brand.setAttribute('aria-keyshortcuts', 'Shift+F10');
+    brand.addEventListener('keydown', e => {
+      if (e.key !== 'F10' || !e.shiftKey) return;
+      e.preventDefault();
+      if (isAdmin) openStoreLibrary();
+      else $('admin-login-dialog').showModal();
+    });
   })();
 
   $('admin-toggle').addEventListener('click', () => {

@@ -7,7 +7,7 @@ The main Vercel project now serves all current features. There is no runtime dep
 | Public tools | `/tools` | `tools.html` |
 | Focused font link | `/fonts` or `/tools?tool=fonts#fonts` | `tools.html` |
 | Focused large-file sharing | `/file-share` or `/tools?tool=files#files` | `tools.html` |
-| Staff design library | Store: hold the wordmark, enter existing admin password | `assets/store-design-library.html`, `assets/store-library.js`, `assets/store-library.css` |
+| Staff design library | Store: hold the wordmark (keyboard: focus it, Shift+F10), enter existing admin password | `assets/store-design-library.html`, `assets/store-library.js`, `assets/store-library.css` |
 | Published shirts | `/store` | `store.html` |
 | Product viewer component | Embedded only, loaded on demand | `assets/store-viewer.html` |
 | Standalone Mockup | Removed from public navigation and standalone routes | Desktop HTML delivered separately |
@@ -30,7 +30,7 @@ The owner chose the existing Store Admin unlock. The library loads only after th
 
 All active Tools source is now in this repository. The full former Mockup source is preserved in `assets/store-viewer.html`; the separately delivered desktop HTML bundles all four GLBs and supporting font and can run without the NAS. Old source snapshot: tools-brochcustom commit `065cf6f20b29cd709f0d72887b968946cb7878e7`.
 
-The old Tools deployment can redirect to the main `/tools` route. To retain previously shared `tools.brochcustom.com` URLs independently of its old deployment/repository, move that custom domain in Vercel to the BC-website project. This repository already contains a host-specific root rewrite preserving query parameters (including `orderUpload`) and browser fragments. DNS/custom-domain reassignment is separate from a Git commit; do not claim it happened unless verified in Vercel. Do not delete the old Vercel project until the domain is transferred if old links must remain usable.
+The `tools.brochcustom.com` custom domain was moved in Vercel from the old `tools` project to `bc-website` and showed Valid Configuration in the main project. Its root redirects to the canonical main `/tools` route, preserving query parameters (including `orderUpload`) and browser fragments. A redirect is used because a root rewrite can lose to the existing static homepage. The old repository/project is no longer needed to serve this domain. Repository deletion is left to the owner; no repository or Vercel project was deleted during migration.
 
 ## Validation
 

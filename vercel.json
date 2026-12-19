@@ -4,7 +4,9 @@
     {
       "source": "/api/broch-ai",
       "destination": "/api/health?brochAssistant=1"
-    },
+    }
+  ],
+  "redirects": [
     {
       "source": "/",
       "has": [
@@ -13,10 +15,9 @@
           "value": "tools.brochcustom.com"
         }
       ],
-      "destination": "/tools.html"
-    }
-  ],
-  "redirects": [
+      "destination": "https://brochcustom.com/tools",
+      "permanent": false
+    },
     {
       "source": "/fonts",
       "destination": "/tools?tool=fonts#fonts",
