@@ -19,6 +19,7 @@ import {
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { scanStorage } from '../lib/storage-stats.js';
 
 const UPLOAD_TTL = 900;    // 15 minutes to finish an upload
 const VIEW_TTL = 21600;    // 6 hours for a viewable image link
@@ -373,23 +374,13 @@ export default async function handler(req, res) {
     }
 
     if (action === 'storage-stats') {
-      // Read-only count of CURRENT objects. Older versions and Synology
-      // snapshots may occupy additional space not included in this figure.
-      let token;
-      let files = 0, bytes = 0, more = false;
-      do {
-        const out = await client.send(new ListObjectsV2Command({
+      const summary = await scanStorage((token, signal) => client.send(
+        new ListObjectsV2Command({
           Bucket: bucket, MaxKeys: 1000, ContinuationToken: token,
-        }));
-        for (const item of out.Contents || []) {
-          files++;
-          bytes += Number(item.Size || 0);
-        }
-        more = Boolean(out.IsTruncated);
-        token = more ? out.NextContinuationToken : undefined;
-      } while (more && token && files < 50000);
-      return res.status(200).json({ ok: true, files, bytes,
-        complete: !more, excludesVersionsAndSnapshots: true });
+        }), { abortSignal: signal }
+      ));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ ok: true, ...summary });
     }
 
     if (action === 'cleanup-unused') {
