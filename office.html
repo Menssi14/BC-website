@@ -1283,24 +1283,14 @@
   @keyframes wznew{ 0%,30%{ box-shadow:0 0 0 4px var(--go); } 100%{ box-shadow:var(--shadow); } }
 </style>
 
-<style id="office-categories">
-  .sales-app #linksOverlay .edit-opts{ align-items:start; gap:18px; }
-  .sales-app .sales-hero{ padding:2px 2px 6px; }
-  .office-category{ box-sizing:border-box; min-width:0; padding:18px; border:1px solid var(--line-strong);
-    border-radius:18px; background:var(--note); }
-  .office-category h2{ margin:0 0 12px; font:400 24px/1.1 'Schadow','Teko',sans-serif;
-    color:var(--green); overflow-wrap:anywhere; }
-  .office-tools{ display:grid; gap:8px; }
-  .sales-app #linksOverlay .office-category .edit-opt{ box-sizing:border-box; width:100%; min-width:0;
-    min-height:60px; margin:0; padding:12px 14px; border-radius:12px; background:transparent; box-shadow:none; }
-  .sales-app #linksOverlay .office-category .edit-opt:hover{ background:var(--cream); }
-  .office-category .eo-t{ min-width:0; overflow-wrap:anywhere; }
-  .office-category .edit-opt:focus-visible{ outline:2px solid var(--green); outline-offset:2px; }
-  @media(max-width:680px){
-    .sales-app #linksOverlay .edit-opts{ grid-template-columns:minmax(0,1fr); gap:14px; }
-    .office-category{ padding:16px; }
-    .office-category h2{ font-size:22px; }
-  }
+<style id="office-launcher-layout">
+.sales-app #linksOverlay .edit-opts{align-items:start}.sales-app .sales-hero{padding:2px 2px 16px}
+.office-launchers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sales-app #linksOverlay .office-tool{box-sizing:border-box;width:100%;min-width:0;min-height:78px;padding:16px;margin:0;border-radius:18px;background:var(--note);color:var(--green);border:1px solid var(--line-strong);box-shadow:none}
+.office-tool .eo-t{min-width:0;overflow-wrap:anywhere}.office-tool:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.cx-directory-actions{padding:12px 18px 0}.cx-directory-actions[hidden]{display:none!important}.cx-directory-contact{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left}.cx-directory-contact::after{content:'\203a';font-size:25px;padding-left:12px}
+.paytool-history{flex:none;min-height:44px;border:1px solid var(--line-strong);border-radius:11px;background:var(--note);color:var(--green);font:500 18px/1.1 'Teko',sans-serif;padding:9px 12px;cursor:pointer}.paytool-history:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(max-width:420px){.sales-app #linksOverlay .office-tool{padding:12px;gap:10px;min-height:74px}.office-tool .eo-t{font-size:19px;letter-spacing:.06em}.office-launchers{gap:10px}#takePayOverlay .hist-head{gap:8px;padding-inline:14px}.paytool-history{padding-inline:10px;font-size:17px}}
 </style>
 
 <style id="invoice-editor-contrast">
@@ -1402,9 +1392,8 @@
  .contact-match-note{font:16px/1.3 'Teko',sans-serif;margin:14px 0 0;opacity:.8;}
 </style>
 <style>.sales-app #linksOverlay .office-standalone{box-sizing:border-box;width:100%;min-height:76px;padding:18px;border:1px solid var(--line-strong);border-radius:18px;background:var(--note);box-shadow:none;margin:0}.em-content{padding:18px;overflow:auto;flex:1}.em-row{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;margin-bottom:10px}.em-admin-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;min-height:64px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}.em-row small{font:16px Teko,sans-serif;color:var(--burgundy)}.em-notice{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--note);font:18px/1.4 Teko,sans-serif}.em-toggles{display:grid;gap:12px;grid-column:1/-1}.em-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}.em-toggles input{width:21px;height:21px;accent-color:var(--green)}.em-content .cx-form{margin-top:14px}</style><style>.office-guide-icons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sales-app #linksOverlay .office-guide-icon{box-sizing:border-box;display:grid;place-items:center;width:58px;height:58px;min-height:58px;padding:0;margin:0;border:1px solid var(--line-strong);border-radius:15px;background:var(--note);color:var(--green);box-shadow:none}.office-guide-icon .eo-ico{display:grid;place-items:center;margin:0;width:auto;height:auto}.office-guide-icon svg{width:26px;height:26px}.office-guide-icon:focus-visible{outline:2px solid var(--green);outline-offset:3px}</style>
-<style id="office-compact-layout">
-.sales-app #linksOverlay .edit-opts{display:block}.office-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.office-column{display:flex;flex-direction:column;gap:14px;min-width:0}.office-category{padding:16px}.office-category h2{margin-bottom:10px}.sales-app #linksOverlay .office-category .edit-opt{min-height:64px;padding:10px 12px}.sales-app #linksOverlay .office-standalone{min-height:72px;padding:12px 16px}.office-guide-icons{display:flex;gap:10px;align-items:center;padding:0}.sales-app #linksOverlay .office-guide-icon{display:grid;place-items:center;box-sizing:border-box;flex:0 0 52px;width:52px;height:52px;min-height:52px;padding:0;margin:0;background:var(--green);color:var(--cream);border:0;border-radius:13px;box-shadow:none}.sales-app #linksOverlay .office-guide-icon:hover{background:var(--green);filter:brightness(1.1)}.office-guide-icon svg{display:block;width:26px;height:26px}
-@media(max-width:680px){.office-columns{display:flex;flex-direction:column;gap:12px}.office-column{display:contents}.office-columns>*{width:100%}.office-customers{order:0}.office-money{order:1}.office-inventory{order:2}#dueCalendarOpen{order:3}.office-guide-icons{order:5}.office-category{padding:14px}}
+<style id="office-guide-layout">
+.sales-app #linksOverlay .edit-opts{display:block}.office-guide-icons{display:flex;gap:10px;align-items:center;padding:0;margin-top:18px}.sales-app #linksOverlay .office-guide-icon{display:grid;place-items:center;box-sizing:border-box;flex:0 0 52px;width:52px;height:52px;min-height:52px;padding:0;margin:0;background:var(--green);color:var(--cream);border:0;border-radius:13px;box-shadow:none}.sales-app #linksOverlay .office-guide-icon:hover{background:var(--green);filter:brightness(1.1)}.office-guide-icon svg{display:block;width:26px;height:26px}
 </style>
 <style>.sales-app .office-admin-hold{appearance:none;background:none;border:0;border-radius:4px;box-shadow:none;padding:6px 0;margin:-6px 0;min-height:44px;font:inherit;line-height:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}.sales-app .office-admin-hold.is-holding{opacity:.65}.sales-app .office-admin-hold:focus-visible{outline:2px solid var(--green);outline-offset:4px}</style>
 <style id="inventoryStyles">
@@ -1416,7 +1405,7 @@
 
 .ix-mobile-change,.ix-mobile-use{display:none}@media(max-width:680px){.ix-picks{display:none}.ix-stock-layout.is-choosing .ix-picks{display:flex}.ix-mobile-change,.ix-mobile-use{display:inline-flex}.ix-mobile-change{flex-shrink:0;font-size:18px;padding:9px 12px}.ix-mobile-use{width:100%;margin-top:3px}.ix-count-title{gap:10px}.ix-count-title h3{font-size:24px}.ix-count-title .ix-muted{font-size:17px}}
 
-.ix-counter .ix-minus,.ix-counter .ix-plus{font:500 30px/1 'Teko',sans-serif}.ix-count-title .ix-section-title{min-width:0;overflow-wrap:anywhere}@media(max-width:680px){.office-columns .office-category{width:100%}.ix-count-toolbar .ix-label{display:block;font-size:14px}.ix-count-toolbar .ix-choice-group{gap:6px}}
+.ix-counter .ix-minus,.ix-counter .ix-plus{font:500 30px/1 'Teko',sans-serif}.ix-count-title .ix-section-title{min-width:0;overflow-wrap:anywhere}@media(max-width:680px){.ix-count-toolbar .ix-label{display:block;font-size:14px}.ix-count-toolbar .ix-choice-group{gap:6px}}
 
 </style>
 <style id="assistantStyles">
@@ -1461,34 +1450,31 @@
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
         <span class="eo-t">Health Check</span>
       </button></div>
-<div class="office-columns"><div class="office-column"><section class="office-category office-customers" aria-labelledby="sales-category-0"><h2 id="sales-category-0">Customers</h2><div class="office-tools"><button class="edit-opt" id="contactsOpen" type="button">
+<div class="office-launchers"><button class="edit-opt office-tool" id="contactsOpen" type="button">
             <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4"/><circle cx="12.5" cy="9" r="2"/><path d="M9 17v-1a3.5 3.5 0 0 1 7 0v1"/></svg></span>
             <span class="eo-t">Customers</span>
-          </button><button class="edit-opt" id="contactCustomerOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-10A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 9h10M7 13h7"/></svg></span><span class="eo-t">Contact Customer</span></button><div hidden style="display:none" aria-hidden="true"><button class="edit-opt" id="linkEmail" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
-        <span class="eo-t">Send Email</span>
-      </button><button class="edit-opt" id="sendTextOpen" type="button">
-            <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 9h10M7 13h7"/></svg></span>
-            <span class="eo-t">Send Text</span>
-          </button></div></div></section><button class="edit-opt office-standalone office-inventory" id="invOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span><span class="eo-t">Inventory <span id="invCount" style="opacity:.55;text-transform:none;letter-spacing:0"></span></span></button><div class="office-guide-icons" role="group" aria-label="Guides"><button class="edit-opt office-guide-icon" id="sizesOpen" type="button" aria-label="Sizes" title="Sizes"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-54.8600 0.0000 256 256" width="26" height="26" fill="currentColor" aria-hidden="true" focusable="false">
+          </button><button class="edit-opt office-tool" id="invoiceOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h8.6L19 7.2V21.2H6z"/><path d="M14.4 2.8v4.6H19"/><path d="M9 12h7M9 15.5h7M9 19h4.2"/></svg></span>
+        <span class="eo-t">Invoices</span>
+      </button><button class="edit-opt office-tool" id="takePayOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M7 15h3"/></svg></span>
+        <span class="eo-t">Payments</span>
+      </button><button class="edit-opt office-tool" id="invOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span><span class="eo-t">Inventory <span id="invCount" style="opacity:.55;text-transform:none;letter-spacing:0"></span></span></button><button class="edit-opt office-tool" id="dueCalendarOpen" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3M8 18h3"/></svg></span>
+        <span class="eo-t">Calendar</span>
+      </button><button class="edit-opt office-tool" id="aiOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-10A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><circle cx="7" cy="11" r=".7"/><circle cx="12" cy="11" r=".7"/><circle cx="17" cy="11" r=".7"/></svg></span><span class="eo-t">Assistant</span></button></div><div class="office-guide-icons" role="group" aria-label="Guides"><button class="edit-opt office-guide-icon" id="sizesOpen" type="button" aria-label="Sizes" title="Sizes"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-54.8600 0.0000 256 256" width="26" height="26" fill="currentColor" aria-hidden="true" focusable="false">
 <path fill="currentColor" d="   M 113.78 0.00   Q 121.13 1.49 121.13 9.01   Q 121.14 128.00 121.15 247.00   Q 121.16 254.44 113.90 256.00   L 32.50 256.00   Q 25.17 254.50 25.17 246.00   Q 25.15 127.63 25.13 9.25   Q 25.13 1.57 32.46 0.00   L 113.78 0.00   Z   M 41.14 119.67   A 0.32 0.32 0.0 0 0 41.46 119.99   L 80.82 119.99   A 0.32 0.32 0.0 0 1 81.14 120.31   L 81.14 135.69   A 0.32 0.32 0.0 0 1 80.82 136.01   L 41.46 136.01   A 0.32 0.32 0.0 0 0 41.14 136.33   L 41.14 159.67   A 0.32 0.32 0.0 0 0 41.46 159.99   L 64.83 159.99   A 0.32 0.32 0.0 0 1 65.15 160.31   L 65.15 175.69   A 0.32 0.32 0.0 0 1 64.83 176.01   L 41.46 176.01   A 0.32 0.32 0.0 0 0 41.14 176.33   L 41.14 199.67   A 0.32 0.32 0.0 0 0 41.46 199.99   L 80.83 199.99   A 0.32 0.32 0.0 0 1 81.15 200.31   L 81.15 215.69   A 0.32 0.32 0.0 0 1 80.83 216.01   L 41.46 216.01   A 0.32 0.32 0.0 0 0 41.14 216.33   L 41.14 239.67   A 0.32 0.32 0.0 0 0 41.46 239.99   L 104.70 239.99   A 0.32 0.32 0.0 0 0 105.02 239.67   L 105.02 16.32   A 0.32 0.32 0.0 0 0 104.70 16.00   L 41.45 16.00   A 0.32 0.32 0.0 0 0 41.13 16.32   L 41.13 39.67   A 0.32 0.32 0.0 0 0 41.45 39.99   L 80.82 39.99   A 0.32 0.32 0.0 0 1 81.14 40.31   L 81.14 55.69   A 0.32 0.32 0.0 0 1 80.82 56.01   L 41.45 56.01   A 0.32 0.32 0.0 0 0 41.13 56.33   L 41.13 79.67   A 0.32 0.32 0.0 0 0 41.45 79.99   L 64.83 79.99   A 0.32 0.32 0.0 0 1 65.15 80.31   L 65.15 95.69   A 0.32 0.32 0.0 0 1 64.83 96.01   L 41.46 96.01   A 0.32 0.32 0.0 0 0 41.14 96.33   L 41.14 119.67   Z" />
 </svg></button><button class="edit-opt office-guide-icon" id="colorCodesOpen" type="button" aria-label="Color Codes" title="Color Codes"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 200.00 200.00" width="26" height="26" fill="currentColor" aria-hidden="true" focusable="false">
 <path fill="currentColor" d="   M 99.99 19.88   C 114.52 19.88 127.82 25.36 138.29 35.15   Q 154.08 49.90 155.90 73.68   Q 177.30 84.55 184.80 105.84   C 196.93 140.28 173.29 175.86 138.01 179.75   Q 117.52 182.00 99.99 169.94   Q 82.46 182.00 61.97 179.75   C 26.69 175.86 3.05 140.28 15.18 105.84   Q 22.68 84.55 44.08 73.68   Q 45.91 49.90 61.69 35.15   C 72.17 25.36 85.47 19.88 99.99 19.88   Z   M 99.99 78.59   C 114.33 68.93 130.14 66.01 147.61 70.55   C 144.56 45.63 124.25 27.88 100.00 27.88   C 75.74 27.87 55.44 45.62 52.38 70.54   C 69.85 66.00 85.66 68.92 99.99 78.59   Z   M 76.68 117.51   Q 79.31 97.79 93.57 83.88   Q 74.16 72.04 52.20 79.03   Q 54.88 104.75 76.68 117.51   Z   M 123.29 117.52   Q 145.10 104.76 147.78 79.03   Q 125.81 72.04 106.40 83.88   Q 120.66 97.79 123.29 117.52   Z   M 44.42 82.45   Q 24.63 94.50 20.86 115.60   Q 18.03 131.43 24.85 145.26   C 37.38 170.65 69.46 180.21 93.55 164.64   Q 77.49 148.93 76.30 126.34   Q 49.27 112.63 44.42 82.45   Z   M 155.55 82.44   Q 150.70 112.62 123.68 126.34   Q 122.49 148.93 106.43 164.64   C 130.53 180.21 162.61 170.64 175.13 145.25   Q 181.95 131.42 179.12 115.59   Q 175.34 94.49 155.55 82.44   Z   M 99.99 123.55   Q 107.86 123.55 115.61 120.94   Q 113.96 101.79 99.98 88.79   Q 86.01 101.79 84.37 120.94   Q 92.11 123.55 99.99 123.55   Z   M 99.99 159.77   Q 113.27 147.50 115.43 129.45   Q 107.01 131.55 99.99 131.54   Q 92.97 131.54 84.55 129.45   Q 86.70 147.50 99.99 159.77   Z" />
 </svg></button><button class="edit-opt office-guide-icon" id="heatSettingsOpen" type="button" aria-label="Heat-Press Settings" title="Heat-Press Settings"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 554.00 554.00" width="26" height="26" fill="currentColor" aria-hidden="true" focusable="false">
 <path fill="currentColor" d="   M 358.78 439.02   C 359.50 436.34 360.20 434.13 360.87 431.67   C 366.55 410.81 365.32 388.43 354.05 369.96   Q 348.77 361.29 338.40 352.10   Q 328.74 343.55 319.92 336.09   C 303.31 322.04 293.29 303.61 303.25 282.04   C 304.11 280.17 306.02 276.77 309.53 271.12   C 289.36 280.76 270.68 293.42 266.56 316.33   Q 263.09 335.56 273.44 352.81   C 280.02 363.80 293.06 376.34 289.38 392.11   C 284.14 414.62 252.40 414.32 243.81 395.25   C 239.86 386.48 241.82 375.71 246.26 366.45   A 0.02 0.01 86.8 0 0 246.24 366.43   C 234.05 373.91 226.08 383.87 221.73 396.66   C 217.29 409.70 218.31 424.70 226.17 436.07   C 235.63 449.76 250.74 459.78 267.72 465.79   A 0.19 0.19 0.0 0 1 267.65 466.16   C 229.56 464.45 194.76 445.27 171.63 417.33   Q 151.66 393.21 143.90 362.36   C 139.11 343.32 139.85 323.58 151.33 307.13   Q 160.98 293.30 177.02 285.91   Q 170.23 300.47 173.51 315.96   C 175.85 327.06 182.60 337.09 194.17 339.34   C 205.83 341.61 217.01 334.83 217.62 322.36   C 218.31 308.16 206.19 297.51 197.26 288.00   C 184.53 274.44 181.29 256.54 186.15 238.79   C 190.75 221.97 200.67 208.92 216.46 199.63   C 212.05 208.97 209.25 219.46 211.82 229.13   C 218.91 255.87 260.52 258.18 266.72 229.15   C 269.95 214.03 258.97 200.43 250.36 188.18   C 242.51 177.03 238.19 163.98 238.70 150.02   C 239.88 117.89 263.65 100.28 290.93 87.81   C 287.21 93.57 285.10 97.10 284.01 99.26   C 276.64 113.85 276.66 129.64 284.71 143.63   C 289.47 151.89 296.86 159.50 304.01 165.49   Q 317.29 176.63 325.09 183.66   C 342.54 199.41 352.94 218.01 354.29 242.05   Q 355.77 268.40 344.79 293.08   C 351.81 290.56 359.24 286.67 363.85 280.50   C 373.99 266.93 374.07 251.27 373.59 234.58   C 403.49 265.70 417.58 307.28 411.58 349.87   C 406.63 384.99 387.58 417.34 358.84 439.06   A 0.04 0.04 0.0 0 1 358.78 439.02   Z" />
-</svg></button></div></div><div class="office-column"><section class="office-category office-money" aria-labelledby="sales-category-1"><h2 id="sales-category-1">Money</h2><div class="office-tools"><button class="edit-opt" id="invoiceOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h8.6L19 7.2V21.2H6z"/><path d="M14.4 2.8v4.6H19"/><path d="M9 12h7M9 15.5h7M9 19h4.2"/></svg></span>
-        <span class="eo-t">Invoices</span>
-      </button><button class="edit-opt" id="takePayOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M7 15h3"/></svg></span>
-        <span class="eo-t">Payment</span>
-      </button><button class="edit-opt" id="histOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>
-        <span class="eo-t">Payment History</span>
-      </button></div></section><button class="edit-opt office-standalone" id="dueCalendarOpen" type="button">
-        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3M8 18h3"/></svg></span>
-        <span class="eo-t">Calendar</span>
-      </button><button class="edit-opt office-standalone" id="aiOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-10A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><circle cx="7" cy="11" r=".7"/><circle cx="12" cy="11" r=".7"/><circle cx="17" cy="11" r=".7"/></svg></span><span class="eo-t">Assistant</span></button></div></div>
+</svg></button></div><div hidden aria-hidden="true"><button class="edit-opt" id="contactCustomerOpen" type="button"><span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-10A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 9h10M7 13h7"/></svg></span><span class="eo-t">Contact Customer</span></button><button class="edit-opt" id="linkEmail" type="button">
+        <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+        <span class="eo-t">Send Email</span>
+      </button><button class="edit-opt" id="sendTextOpen" type="button">
+            <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 9h10M7 13h7"/></svg></span>
+            <span class="eo-t">Send Text</span>
+          </button></div>
       <div hidden><button class="edit-opt" id="linkLabel" type="button">
         <span class="eo-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7h13v10H3zM16 10h3.2l1.8 3v4h-5"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg></span>
         <span class="eo-t">Shipping label</span>
@@ -1821,7 +1807,11 @@
 <div class="overlay" id="takePayOverlay">
   <div class="hist-box paytool-box" onclick="event.stopPropagation()">
     <div class="hist-head">
-      <span class="hist-title">Take Payment</span>
+      <span class="hist-title">Payments</span>
+      <button class="paytool-history" id="histOpen" type="button">
+        
+        Payment history
+      </button>
       <button class="icon-btn" id="takePayClose" title="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="paytool-body">
@@ -4803,7 +4793,7 @@
     $('histOverlay').classList.add('show');
     if(!_histLoaded){ loadHist(); }
   }
-  function closeHist(){ $('histOverlay').classList.remove('show'); }
+  function closeHist(){ $('histOverlay').classList.remove('show'); $('takePayOverlay').inert=false; if($('takePayOverlay').classList.contains('show'))$('histOpen').focus(); }
   // ── Links (shop, catalog, payment history) ──
   function paintToolCounts(){
     var n=state.daily.tasks.filter(function(t){ return !t.done && !t.deleted; }).length;
@@ -4899,7 +4889,7 @@
       }
       throw lastErr||new Error('Could not initialize Square.');
     }catch(e){
-      if(tpMethod==='card') $('takePayStatus').textContent=(e&&e.message?e.message:'Could not load Square.')+' Close and reopen Take Payment to retry.';
+      if(tpMethod==='card') $('takePayStatus').textContent=(e&&e.message?e.message:'Could not load Square.')+' Close and reopen Payments to retry.';
     }finally{ tpLoading=false; }
   }
   async function tpSubmit(){
@@ -4958,7 +4948,7 @@
   $('navLinks').addEventListener('click',function(){ goView('tools'); });
   $('linksClose').addEventListener('click',function(){ $('linksOverlay').classList.remove('show'); });
   $('linksOverlay').addEventListener('click',function(e){ if(e.target===$('linksOverlay')) $('linksOverlay').classList.remove('show'); });
-  $('histOpen').addEventListener('click',function(){ $('linksOverlay').classList.remove('show'); openHist(); });
+  $('histOpen').addEventListener('click',function(){ $('takePayOverlay').inert=true; openHist(); $('histClose').focus(); });
   // ── Appearance: Auto / Light / Dark ──
   var THEME_SUN  = '<svg width="21" height="21" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 550.00 550.00"> <g fill="currentColor"> <path d=" M 550.00 269.06 L 550.00 282.54 Q 543.21 294.06 528.48 294.13 Q 518.01 294.19 487.85 294.21 Q 476.69 294.21 472.79 292.71 C 453.88 285.44 455.89 262.74 475.52 258.10 Q 478.27 257.45 485.03 257.42 Q 507.05 257.35 528.98 257.39 Q 543.19 257.42 550.00 269.06 Z" /> <path d=" M 282.52 550.00 L 269.09 550.00 Q 257.51 543.34 257.46 529.98 Q 257.34 500.57 257.47 480.25 Q 257.50 475.36 260.20 469.99 C 266.07 458.31 280.44 455.58 289.00 466.28 C 293.44 471.83 294.16 477.30 294.17 484.95 Q 294.18 526.79 294.14 529.98 Q 293.95 543.39 282.52 550.00 Z" /> </g> <g fill="currentColor"> <path d=" M 275.80 92.04 C 264.13 92.04 257.26 80.15 257.39 69.66 Q 257.42 67.81 257.42 46.12 Q 257.42 24.44 257.39 22.59 C 257.25 12.10 264.13 0.21 275.79 0.21 C 287.46 0.20 294.33 12.10 294.20 22.58 Q 294.17 24.43 294.17 46.12 Q 294.17 67.81 294.20 69.66 C 294.34 80.14 287.46 92.04 275.80 92.04 Z" /> <path d=" M 80.93 80.92 C 89.18 72.67 102.45 76.22 109.76 83.73 Q 111.05 85.06 126.39 100.39 Q 141.72 115.73 143.05 117.02 C 150.56 124.33 154.11 137.60 145.86 145.85 C 137.61 154.10 124.34 150.55 117.02 143.04 Q 115.73 141.71 100.40 126.38 Q 85.06 111.04 83.74 109.75 C 76.23 102.44 72.68 89.17 80.93 80.92 Z" /> <path d=" M 405.73 145.86 C 397.48 137.61 401.04 124.34 408.55 117.03 Q 409.87 115.73 425.21 100.40 Q 440.54 85.07 441.83 83.74 C 449.15 76.24 462.42 72.69 470.66 80.93 C 478.91 89.18 475.36 102.45 467.85 109.77 Q 466.53 111.06 451.19 126.39 Q 435.86 141.72 434.57 143.05 C 427.25 150.56 413.98 154.11 405.73 145.86 Z" /> <circle cx="275.80" cy="275.79" r="140.30"/> <path d=" M 0.19 275.79 C 0.19 264.13 12.09 257.25 22.58 257.39 Q 24.43 257.41 46.12 257.41 Q 67.81 257.41 69.66 257.39 C 80.15 257.25 92.05 264.12 92.05 275.79 C 92.05 287.46 80.15 294.34 69.66 294.20 Q 67.81 294.18 46.12 294.18 Q 24.43 294.18 22.58 294.20 C 12.09 294.34 0.19 287.46 0.19 275.79 Z" /> <path d=" M 145.85 405.73 C 154.10 413.98 150.55 427.25 143.04 434.57 Q 141.72 435.86 126.39 451.19 Q 111.05 466.53 109.76 467.85 C 102.45 475.36 89.18 478.91 80.93 470.67 C 72.68 462.42 76.23 449.15 83.74 441.83 Q 85.07 440.54 100.40 425.21 Q 115.73 409.87 117.02 408.55 C 124.33 401.04 137.60 397.48 145.85 405.73 Z" /> <path d=" M 451.19 425.20 Q 466.52 440.53 467.85 441.82 C 475.36 449.14 478.91 462.41 470.66 470.66 C 462.41 478.90 449.14 475.35 441.83 467.84 Q 440.54 466.52 425.21 451.19 Q 409.87 435.85 408.55 434.56 C 401.04 427.25 397.49 413.98 405.74 405.73 C 413.98 397.48 427.25 401.03 434.57 408.54 Q 435.86 409.87 451.19 425.20 Z" /> </g> </svg>';
   var THEME_MOON = '<svg width="21" height="21" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 300.00 300.00"> <path fill="currentColor" d=" M 121.88 18.72 Q 133.89 16.57 144.26 15.71 C 154.04 14.89 162.66 18.03 164.07 28.62 Q 165.16 36.71 159.17 42.69 C 156.75 45.11 150.74 48.42 147.21 51.78 C 145.37 53.53 143.59 54.78 141.86 56.66 Q 117.91 82.58 122.93 118.08 Q 124.20 127.09 128.75 136.77 Q 139.72 160.08 163.34 171.37 Q 173.46 176.20 183.02 177.17 Q 189.14 177.79 196.50 177.70 Q 203.75 177.61 209.93 176.33 Q 221.79 173.85 233.07 166.54 Q 237.81 163.46 242.00 159.41 Q 248.44 153.18 249.89 151.13 Q 256.59 141.70 256.86 141.38 C 260.81 136.62 265.13 135.68 270.99 135.72 Q 273.71 135.74 276.55 137.26 Q 284.25 141.38 284.29 150.48 Q 284.33 159.82 282.98 169.03 C 277.39 207.17 256.49 239.85 225.20 261.45 Q 217.83 266.53 204.05 273.11 C 199.16 275.45 194.74 276.57 189.26 278.48 C 182.82 280.72 175.63 281.95 168.22 283.09 C 158.01 284.67 147.89 285.15 137.25 283.89 Q 123.69 282.28 115.75 280.18 Q 113.89 279.70 103.72 276.34 C 93.01 272.80 82.86 267.11 74.21 261.44 Q 63.73 254.57 53.75 244.18 Q 22.62 211.75 16.71 167.48 Q 16.00 162.21 15.36 147.36 C 15.12 141.61 16.19 135.91 16.85 129.77 Q 17.21 126.41 18.78 119.72 Q 20.03 114.38 21.50 109.86 Q 35.87 65.58 74.17 38.96 Q 79.54 35.23 91.07 29.24 Q 96.91 26.20 103.36 24.11 Q 112.94 20.99 116.15 19.95 A 4.01 3.70 -54.4 0 1 116.92 19.79 C 118.67 19.64 120.28 19.01 121.88 18.72 Z M 68.29 232.04 Q 68.71 232.45 69.14 232.86 Q 102.95 264.89 148.79 265.51 Q 161.12 265.68 172.11 263.46 Q 184.96 260.87 194.54 256.75 Q 232.88 240.26 252.70 202.94 C 259.02 191.02 263.10 176.81 264.70 163.66 A 0.22 0.22 0.0 0 0 264.29 163.52 Q 263.88 164.23 263.48 164.38 A 2.69 2.62 -79.0 0 0 262.33 165.18 Q 242.78 188.00 213.33 194.66 Q 200.20 197.63 189.24 196.66 Q 185.26 196.31 178.27 195.32 Q 172.46 194.50 167.52 192.93 Q 146.11 186.12 129.71 170.54 Q 129.66 170.49 129.62 170.46 Q 129.59 170.43 129.54 170.38 Q 113.90 154.04 107.01 132.65 Q 105.42 127.72 104.57 121.91 Q 103.56 114.93 103.19 110.95 Q 102.18 99.99 105.09 86.85 Q 111.64 57.38 134.38 37.74 A 2.69 2.62 -11.2 0 0 135.18 36.58 Q 135.33 36.18 136.03 35.77 A 0.22 0.22 0.0 0 0 135.89 35.36 C 122.75 37.01 108.55 41.15 96.66 47.51 Q 59.42 67.48 43.08 105.89 Q 39.00 115.48 36.46 128.34 Q 34.28 139.34 34.50 151.67 Q 35.30 197.51 67.46 231.19 Q 67.87 231.62 68.29 232.04 Z" /> </svg>';
@@ -5455,7 +5445,7 @@
     var to=$('emailTo').value.trim();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){ var choose=$('cxMessagePicker-email').querySelector('button');if(choose)choose.focus(); toast('Choose a customer with an email address'); return; }
     var o=getOrder(_emailOrderId);
-    $('emailOverlay').classList.remove('show');
+    cxEmailClose();
     toast('Sending…');
     fetch('/api/notify',{
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -5477,7 +5467,7 @@
     var subject=$('emailSubject').value.trim(), heading=$('emailHeading').value.trim(), message=$('emailMessage').value;
     if(!heading && !message.trim()){ $('emailMessage').focus(); toast('Add a headline or a message'); return; }
     var o=getOrder(_emailOrderId);
-    $('emailOverlay').classList.remove('show');
+    cxEmailClose();
     toast('Sending…');
     fetch('/api/notify',{
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -5492,8 +5482,8 @@
   $('emailPending').addEventListener('click',function(){ _sendCustEmail('pending'); });
   $('emailDelivery').addEventListener('click',function(){ _sendCustEmail('delivery'); });
   $('emailCustomSend').addEventListener('click',_sendCustomEmail);
-  $('emailClose').addEventListener('click',function(){ $('emailOverlay').classList.remove('show'); });
-  $('emailOverlay').addEventListener('click',function(e){ if(e.target===$('emailOverlay')) $('emailOverlay').classList.remove('show'); });
+  $('emailClose').addEventListener('click',function(){ cxEmailClose(); });
+  $('emailOverlay').addEventListener('click',function(e){ if(e.target===$('emailOverlay')) cxEmailClose(); });
 
   // ── Quotes view ──
   $('linkEmail').addEventListener('click',function(){ $('linksOverlay').classList.remove('show'); _emailOrderId=null; $('emailTo').value='';cxMessageCustomers.email={customerId:''};cxMessagePaint('email');$('cxRecipient-email').replaceChildren(); $('emailSubject').value=''; $('emailHeading').value=''; $('emailMessage').value=''; $('emailOverlay').classList.add('show'); setTimeout(function(){var b=$('cxMessagePicker-email').querySelector('button');if(b)b.focus();},60); });
@@ -5504,6 +5494,7 @@
 
   $('histClose').addEventListener('click',closeHist);
   $('histOverlay').addEventListener('click',function(e){ if(e.target===$('histOverlay'))closeHist(); });
+  $('histOverlay').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeHist();}else if(e.key==='Tab'){var nodes=Array.from(this.querySelectorAll('button,a[href],input,select')).filter(function(n){return !n.disabled&&n.getClientRects().length;});if(!nodes.length)return;var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 
   function money(cents){ return '$'+(cents/100).toFixed(2); }
   function whenText(iso){
@@ -6368,7 +6359,7 @@
     var customer=cxResolve(d.customerId);if(customer){cxRecipient('text',customer);if(customer.phones.some(function(v){return cxPhone(v)===cxPhone(d.phone);})){ $('sendTextPhone').value=d.phone;var select=$('cxRecipient-text').querySelector('select');if(select)select.value=d.phone;}}else{cxMessageCustomers.text={customerId:''};$('sendTextPhone').value='';cxMessagePaint('text');$('cxRecipient-text').replaceChildren();}
     $('sendTextOverlay').classList.add('show');var recipientButton=$('cxMessagePicker-text').querySelector('button');if(recipientButton)recipientButton.focus();
   }
-  function textDraftClose(){if(textSending)return;textDraftSave();$('sendTextOverlay').classList.remove('show');$('contactCustomerOpen').focus();}
+  function textDraftClose(){if(textSending)return;textDraftSave();$('sendTextOverlay').classList.remove('show');cxMessageBack();}
   $('sendTextOpen').addEventListener('click',textDraftOpen);
   $('sendTextClose').addEventListener('click',textDraftClose);
   $('sendTextOverlay').addEventListener('click',function(e){if(e.target===this)textDraftClose();});
@@ -6554,7 +6545,7 @@
   function cxEl(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
   function cxButton(label,fn,cls){var b=cxEl('button',cls||'cx-button',label);b.type='button';b.onclick=fn;return b;}
   function cxField(label,value,type){var l=cxEl('label','cx-field'),s=cxEl('span','',label),i=cxEl(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.value=value||'';l.append(s,i);return {root:l,input:i};}
-  var cxOverlay,cxBody,cxSearch,cxListBox,cxDetail,cxSyncLabel,cxPreviousFocus=null,cxPreviousOverflow='';
+  var cxOverlay,cxBody,cxSearch,cxListBox,cxDetail,cxSyncLabel,cxContactBar,cxPreviousFocus=null,cxPreviousOverflow='';
   function cxBackup(){var value={format:'broch-workspace-backup-v2',createdAt:new Date().toISOString(),customerEvents:cxEvents,customers:cxProfiles,links:cxLinks,orders:state.orders,invoices:typeof ivmRecent==='function'?ivmRecent():[],history:typeof historyRecords==='undefined'?{}:historyRecords};var blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=cxEl('a');a.href=url;a.download='broch-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);}
   function cxDeletedList(){return Object.values(cxProfiles).filter(function(p){return p.deletedAt&&!p.mergedInto;}).sort(function(a,b){return b.deletedAt-a.deletedAt;});}
   async function cxDelete(p){
@@ -6583,6 +6574,7 @@
     var add=cxButton('',function(){cxDeleted=false;cxEdit(null);},'cx-button cx-invoice-add cx-customer-add');add.setAttribute('aria-label','Add customer');add.title='Add customer';add.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     var more=cxEl('details','cx-more'),moreLabel=cxEl('summary','','⋯');moreLabel.setAttribute('aria-label','Customer options');var moreMenu=cxEl('div','cx-more-menu');moreMenu.append(cxButton('Review contact details',function(){more.open=false;hyReviewContacts();}),cxButton('Ask assistant',async function(){more.open=false;if(await cxClose())hyAssist({kind:'customers'});}),cxButton('Deleted customers',async function(){if(!(await cxCanLeave()))return;more.open=false;cxDeleted=true;cxCurrent='';cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxPaint();}),cxButton('Refresh',function(){more.open=false;cxRefresh();}),cxButton('Backup',function(){more.open=false;cxBackup();}));more.append(moreLabel,moreMenu);
     headActions.append(searchButton,add,more,cxButton('Done',cxClose,'cx-button cx-quiet'));head.append(brand,headActions);box.append(head);
+    cxContactBar=cxEl('div','cx-directory-actions');var contact=$('contactCustomerOpen');contact.className='cx-button cx-directory-contact';contact.textContent='Contact customer';cxContactBar.append(contact);box.append(cxContactBar);
     var toolbar=cxEl('div','cx-toolbar');toolbar.hidden=true;cxSearch=cxEl('input');cxSearch.type='search';cxSearch.placeholder='Find a customer';cxSearch.setAttribute('aria-label',cxSearch.placeholder);cxSearch.oninput=cxPaint;toolbar.append(cxSearch);box.append(toolbar);
     cxSyncLabel=cxEl('div','cx-sync');cxSyncLabel.setAttribute('role','status');box.append(cxSyncLabel);
     cxBody=cxEl('div','cx-layout');cxListBox=cxEl('div','cx-list');cxDetail=cxEl('section','cx-detail');cxBody.append(cxListBox,cxDetail);box.append(cxBody);cxOverlay.append(box);document.body.append(cxOverlay);
@@ -6593,7 +6585,7 @@
   async function cxCanLeave(){return cxDetail.dataset.dirty!=='true'||await appConfirm('Your customer changes have not been saved.',{title:'Discard changes?',confirmLabel:'Discard changes',cancelLabel:'Keep editing',destructive:true});}
   async function cxOpen(id,pick){if(!cxOverlay.hidden&&!(await cxCanLeave()))return false;if(cxOverlay.hidden){cxPreviousFocus=document.activeElement;cxPreviousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxBody.classList.remove('cx-has-detail');cxReturn=pick||null;cxDeleted=false;cxCurrent=id||'';cxOverlay.hidden=false;cxSearch.value='';cxPaint();cxRefresh();setTimeout(function(){var first=cxListBox.querySelector('button');if(first)first.focus();},30);}
   async function cxClose(){if(!(await cxCanLeave()))return false;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';cxOverlay.hidden=true;cxReturn=null;document.body.style.overflow=cxPreviousOverflow;if(cxPreviousFocus&&cxPreviousFocus.isConnected)cxPreviousFocus.focus();return true;}
-  function cxPaint(){if(!cxOverlay||cxOverlay.hidden)return;cxSyncLabel.textContent=cxStatus;if(cxDetail.dataset.editing==='true')return;var q=cxText(cxSearch.value).toLowerCase(),digits=cxPhone(q),rows=(cxDeleted?cxDeletedList():cxDirectoryList()).filter(function(p){return !q||[p.name,p.company].concat(p.phones,p.emails,p.aliases).join(' ').toLowerCase().includes(q)||(digits&&p.phones.some(function(v){return cxPhone(v).includes(digits);}));});
+  function cxPaint(){if(!cxOverlay||cxOverlay.hidden)return;cxContactBar.hidden=!!cxReturn||cxDeleted||!!cxResolve(cxCurrent)||cxDetail.dataset.editing==='true';cxSyncLabel.textContent=cxStatus;if(cxDetail.dataset.editing==='true')return;var q=cxText(cxSearch.value).toLowerCase(),digits=cxPhone(q),rows=(cxDeleted?cxDeletedList():cxDirectoryList()).filter(function(p){return !q||[p.name,p.company].concat(p.phones,p.emails,p.aliases).join(' ').toLowerCase().includes(q)||(digits&&p.phones.some(function(v){return cxPhone(v).includes(digits);}));});
     cxListBox.replaceChildren();if(cxDeleted)cxListBox.append(cxButton('‹ All customers',function(){cxDeleted=false;cxCurrent='';cxPaint();},'cx-button cx-back'));cxListBox.append(cxEl('div','cx-caption',rows.length+(cxDeleted?' deleted customer':' customer')+(rows.length===1?'':'s')));
     if(!cxDeleted&&typeof hyContactCandidates==='function'){var waiting=hyContactCandidates().length;if(waiting)cxListBox.append(cxButton(waiting+' contact record'+(waiting===1?'':'s')+' to review',hyReviewContacts,'hy-review-count'));}
     if(!rows.length)cxListBox.append(cxEl('p','cx-empty',q?'No matching customers.':cxDeleted?'No deleted customers.':'No customers yet. Tap + to add one.'));
@@ -6625,7 +6617,7 @@
     }
   }
   async function cxEdit(p,onSaved,seed){
-    if(!(await cxCanLeave()))return;cxBody.classList.add('cx-has-detail');cxDetail.dataset.editing='true';cxDetail.dataset.dirty='false';cxDetail.replaceChildren();cxDetail.append(cxEl('h2','',p?'Edit customer':'New customer'));var form=cxEl('form','cx-form');form.addEventListener('input',function(){cxDetail.dataset.dirty='true';});
+    if(!(await cxCanLeave()))return;cxContactBar.hidden=true;cxBody.classList.add('cx-has-detail');cxDetail.dataset.editing='true';cxDetail.dataset.dirty='false';cxDetail.replaceChildren();cxDetail.append(cxEl('h2','',p?'Edit customer':'New customer'));var form=cxEl('form','cx-form');form.addEventListener('input',function(){cxDetail.dataset.dirty='true';});
     seed=seed||p||{};var optional=cxEl('details','cx-contact-optional'),optionalTitle=cxEl('summary','','More details');optional.append(optionalTitle);if(seed.addr||seed.notes||(seed.aliases||[]).length)optional.open=true;var fields={};[['name','Person name',seed.name||''],['company','Business name',seed.company],['phones','Phone numbers — one per line',(seed.phones||[]).join('\n'),'textarea'],['emails','Emails — one per line',(seed.emails||[]).join('\n'),'textarea'],['aliases','Other names — one per line',(seed.aliases||[]).join('\n'),'textarea'],['addr','Address',seed.addr],['notes','Notes',seed.notes,'textarea']].forEach(function(x){var f=cxField(x[1],x[2],x[3]);fields[x[0]]=f.input;f.input.maxLength=x[0]==='notes'?3000:1000;if(x[0]==='name')f.input.autocomplete='name';if(x[0]==='company')f.input.autocomplete='organization';if(['aliases','addr','notes'].indexOf(x[0])>=0)optional.append(f.root);else form.append(f.root);});
     form.append(optional);var status=cxEl('p','cx-form-status');status.setAttribute('role','alert');var actions=cxEl('div','cx-actions'),save=cxEl('button','cx-button cx-primary','Save customer');save.type='submit';actions.append(save,cxButton('Cancel',async function(){if(!(await cxCanLeave()))return;cxDetail.dataset.editing='false';cxDetail.dataset.dirty='false';if(p)cxCurrent=p.id;else cxBody.classList.remove('cx-has-detail');cxPaint();}));form.append(status,actions);
     form.onsubmit=async function(e){e.preventDefault();var patch={source:'manual',name:cxText(fields.name.value),company:cxText(fields.company.value),addr:cxText(fields.addr.value),notes:fields.notes.value.trim().slice(0,3000)};
@@ -6685,14 +6677,16 @@
   // END CUSTOMER WORKSPACE V2
 
   // Shared invoice list and one contact-customer launcher.
-  var cxInvoiceOverlay=null,cxInvoiceList=null,cxInvoiceStatus=null,cxInvoiceReturn=false,cxInvoiceFocus=null,cxContactOverlay=null,cxContactFocus=null,cxContactOverflow='',cxInvoiceOverflow='';
+  var cxInvoiceOverlay=null,cxInvoiceList=null,cxInvoiceStatus=null,cxInvoiceReturn=false,cxInvoiceFocus=null,cxContactOverlay=null,cxContactFocus=null,cxContactOverflow='',cxInvoiceOverflow='',cxContactDirectory=false,cxMessageReturn=false;
   function cxContactOpen(person){
     if(!cxContactOverlay){cxContactOverlay=cxEl('div','cx-overlay');cxContactOverlay.hidden=true;cxContactOverlay.setAttribute('role','dialog');cxContactOverlay.setAttribute('aria-modal','true');cxContactOverlay.setAttribute('aria-label','Contact customer');document.body.append(cxContactOverlay);cxContactOverlay.onclick=function(e){if(e.target===cxContactOverlay)cxContactClose();};}
     if(cxContactOverlay.hidden){cxContactOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}cxContactFocus=document.activeElement;cxContactOverlay.replaceChildren();var box=cxEl('div','cx-workspace cx-channel-box'),head=cxEl('header','cx-head'),heading=cxEl('div');heading.append(cxEl('small','','BROCH CUSTOM'),cxEl('h2','','Contact Customer'));head.append(heading,cxButton('Cancel',cxContactClose,'cx-button cx-quiet'));box.append(head);var choices=cxEl('div','cx-channel-choices');
     if(person)choices.append(cxEl('p','cx-channel-name',cxLabel(person)));
-    choices.append(cxButton('Text message',function(){cxContactClose();if(CX_PAGE==='orders'){if(person){cxAction('text',person);}else{sessionStorage.setItem('bc-open-contact-channel','text');location.href='/office';}return;}textDraftOpen();if(person)cxRecipient('text',person);},'cx-person'),cxButton('Email',function(){cxContactClose();$('linkEmail').click();if(person)cxRecipient('email',person);},'cx-person'));box.append(choices);cxContactOverlay.append(box);cxContactOverlay.hidden=false;choices.querySelector('button').focus();
+    choices.append(cxButton('Text message',function(){cxContactClose(true);if(CX_PAGE==='orders'){if(person){cxAction('text',person);}else{sessionStorage.setItem('bc-open-contact-channel','text');location.href='/office';}return;}textDraftOpen();if(person)cxRecipient('text',person);},'cx-person'),cxButton('Email',function(){cxContactClose(true);$('linkEmail').click();if(person)cxRecipient('email',person);},'cx-person'));box.append(choices);cxContactOverlay.append(box);cxContactOverlay.hidden=false;choices.querySelector('button').focus();
   }
-  function cxContactClose(){if(cxContactOverlay)cxContactOverlay.hidden=true;document.body.style.overflow=cxContactOverflow;if(cxContactFocus&&cxContactFocus.isConnected)cxContactFocus.focus();}
+  function cxContactClose(proceed){if(cxContactOverlay)cxContactOverlay.hidden=true;document.body.style.overflow=cxContactOverflow;var directory=cxContactDirectory;cxContactDirectory=false;if(directory&&proceed===true)cxMessageReturn=true;else if(directory){cxOpen();$('contactCustomerOpen').focus();return;}if(cxContactFocus&&cxContactFocus.isConnected)cxContactFocus.focus();}
+  function cxMessageBack(){if(cxMessageReturn){cxMessageReturn=false;cxOpen();$('contactCustomerOpen').focus();}else if($('contactCustomerOpen').getClientRects().length)$('contactCustomerOpen').focus();else $('contactsOpen').focus();}
+  function cxEmailClose(){$('emailOverlay').classList.remove('show');cxMessageBack();}
   function cxInvoiceTime(row){
     var x=row&&row.data||{},created=Number(x.createdAt);if(Number.isFinite(created)&&created>0)return created;
     var match=String(x.no||row.no||'').match(/^INV-(\d{2})(\d{2})(\d{2})-(\d{2})(\d{2})/);
@@ -6745,7 +6739,7 @@
     ivm=row?JSON.parse(JSON.stringify(row.data)):ivmBlank();ivmOpen();ivmFill();ivmTab('edit');if(!row)ivmChanged();cxInvoiceReturn=true;$('ivmEditPane').scrollTop=0;
   }
   function cxToolsInit(){
-    if($('contactCustomerOpen'))$('contactCustomerOpen').addEventListener('click',function(){cxContactOpen(null);});
+    if($('contactCustomerOpen'))$('contactCustomerOpen').addEventListener('click',async function(){if(!(await cxClose()))return;cxContactDirectory=true;cxContactOpen(null);});
     if($('ivmRecent')){var recent=$('ivmRecent'),holder=cxEl('span');holder.hidden=true;holder.style.display='none';recent.parentNode.insertBefore(holder,recent);holder.append(recent);recent.hidden=true;var back=cxButton('‹ Invoices',function(){ivmHide();if(!cxInvoiceOverlay||cxInvoiceOverlay.hidden)cxInvoicesOpen();},'cx-button cx-invoice-back');holder.parentNode.insertBefore(back,holder);}
     document.addEventListener('keydown',function(e){var surface=cxContactOverlay&&!cxContactOverlay.hidden?cxContactOverlay:cxInvoiceOverlay&&!cxInvoiceOverlay.hidden?cxInvoiceOverlay:null;if(!surface)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(surface===cxContactOverlay)cxContactClose();else cxInvoicesClose();}else if(e.key==='Tab'){var nodes=Array.from(surface.querySelectorAll('button,a[href],summary,input,select')).filter(function(el){return !el.disabled&&!el.hidden&&el.getClientRects().length;});if(!nodes.length)return;var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
     if(CX_PAGE==='office'){var channel=sessionStorage.getItem('bc-open-contact-channel');if(channel==='text'){sessionStorage.removeItem('bc-open-contact-channel');textDraftOpen();}}
