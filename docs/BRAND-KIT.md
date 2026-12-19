@@ -25,3 +25,7 @@ Use two equal 600px columns with 70px outer margins and a 60px gutter. Their cen
 Caption: **MADE IN THE RIO GRANDE VALLEY**, in Schadow Black Condensed with restrained tracking. Use Schadow for the service line as well, taking inspiration from the owner's Facebook banner: **EMBROIDERY · PRINTING · ENGRAVING** in cream-white `#FFF8F0`, matching the logo and QR marks, framed by two centered gold rules. Each rule is 520px wide, 6px thick, with rounded ends. Keep the contact details and website URL in Teko. Do not add extra slogans, icons, or repeated logos.
 
 Wait for the approved font before export; report an export error instead of silently drawing an unapproved fallback. Decode the final composited QR before downloading. Follow `docs/QR-DESIGN.md` for all QR rendering and validation rules.
+
+## Ecosystem consistency
+
+See `docs/BRAND-AUDIT-2026-12-18.md` for reviewed pages and the remaining component refinements. Embedded documents must load the approved UI fonts themselves; parent font declarations do not carry into an iframe. Brand-font restrictions apply to the interface, not the customer's design/font samples. Preserve meaningful product, warning, success, and garment colors.
