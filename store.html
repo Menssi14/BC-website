@@ -1118,23 +1118,12 @@
     <div class="drop-admin" id="drop-admin" hidden>
       <button type="button" class="da-head" id="da-head" onclick="toggleDropAdmin()" aria-expanded="false">
         <span class="da-tag"><svg class="ti" aria-hidden="true"><use href="#ti-lock-open"/></svg>Admin</span>
-        <span class="da-title">This Collection</span>
+        <span class="da-title">Store settings</span>
         <svg class="ti da-caret" aria-hidden="true"><use href="#ti-chevron-up"/></svg>
       </button>
-      <button type="button" class="da-add" onclick="openStoreLibrary()"><svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg>Design library</button>
+      <button type="button" class="da-add" onclick="openStoreLibrary()"><svg class="ti" aria-hidden="true"><use href="#ti-folder-plus"/></svg>Product catalog</button>
       <div class="da-row">
-        <button type="button" class="da-chip" onclick="collNew()"><svg class="ti" aria-hidden="true"><use href="#ti-folder-plus"/></svg>New Collection</button>
-        <button type="button" class="da-chip" onclick="collRename()"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg>Rename</button>
-        <button type="button" class="da-chip" onclick="collPickIcon()"><svg class="ti" aria-hidden="true"><use href="#ti-photo"/></svg>SVG Icon</button>
-        <button type="button" class="da-chip" id="da-clear-icon" onclick="collClearIcon()" hidden><svg class="ti" aria-hidden="true"><use href="#ti-photo-off"/></svg>Clear Icon</button>
-        <button type="button" class="da-chip" onclick="collColorsDialog()"><svg class="ti" aria-hidden="true"><use href="#ti-palette"/></svg>Colors</button>
-        <button type="button" class="da-remove" onclick="collDelete()"><svg class="ti" aria-hidden="true"><use href="#ti-folder-x"/></svg>Delete Collection</button>
-      </div>
-      <div class="da-row" id="da-design-row">
-        <button type="button" class="da-chip" onclick="moveDropDesign(-1)" aria-label="Move this design earlier"><svg class="ti" aria-hidden="true"><use href="#ti-arrow-left"/></svg>Move</button>
-        <button type="button" class="da-chip" onclick="moveDropDesign(1)" aria-label="Move this design later">Move<svg class="ti" aria-hidden="true"><use href="#ti-arrow-right"/></svg></button>
         <button type="button" class="da-chip" onclick="openShirtAdmin()"><svg class="ti" aria-hidden="true"><use href="#ti-tag"/></svg>Price &amp; Sizes</button>
-        <button type="button" class="da-remove" onclick="removeDropDesign()"><svg class="ti" aria-hidden="true"><use href="#ti-trash"/></svg>Remove Design</button>
       </div>
       <div class="drop-admin-status" id="drop-admin-status"></div>
     </div>
@@ -1207,7 +1196,6 @@
     </div>
   </dialog>
 
-  <input type="file" id="coll-icon-input" accept=".svg,image/svg+xml" hidden onchange="collIconFile(this)">
 
   <dialog id="coll-colors-dialog">
     <div class="dialog-card">
@@ -1222,6 +1210,7 @@
         <label>Accent color for this collection</label>
         <div class="cc-row" id="cc-accents"></div>
       </div>
+      <p class="label" id="cc-status" role="status" aria-live="polite"></p>
       <button type="button" class="dialog-cta" id="cc-save">Save</button>
     </div>
   </dialog>
@@ -1476,6 +1465,7 @@
     </div>
   </dialog>
 
+<script src="/assets/store-catalog.js"></script>
 <script src="/assets/store-library.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2420,6 +2410,7 @@
   $('admin-toggle').addEventListener('click', () => {
     storeLibrary.lock();
     isAdmin = false;
+    applyProductCatalog();
     $('admin-toggle').hidden = true;
     renderProducts();
   });
@@ -2432,6 +2423,7 @@
       $('admin-error').textContent = '';
       $('admin-toggle').hidden = false;
       $('admin-toggle').classList.add('on');
+      applyProductCatalog();
       renderProducts();
       openStoreLibrary();
     } else {
@@ -3254,7 +3246,7 @@
     const dlg = $('design-pick-dialog'), grid = $('design-pick-grid'), cats = $('design-pick-cats');
     const forBuilder = (mode === 'builder');
     const forUniform = (mode === 'uniform');
-    const forUtrgv = (mode === 'utrgv');
+    const forUtrgv = false;
     dpOpen = null;
     const picked = new Map();          // UTRGV mode: several designs at once
     const oldBar = dlg.querySelector('.dp-multi'); if (oldBar) oldBar.remove();
@@ -3265,7 +3257,7 @@
       multiBar = document.createElement('div');
       multiBar.className = 'dp-multi';
       multiBar.innerHTML = '<span class="dp-multi-count">Tap designs to select</span><button type="button" class="dp-multi-add" disabled>Add</button>';
-      multiBar.querySelector('.dp-multi-add').onclick = () => { const arr = [...picked.values()]; dlg.close(); addDropDesigns(arr); };
+      multiBar.querySelector('.dp-multi-add').onclick = () => { const arr = [...picked.values()]; dlg.close(); openStoreLibrary(); };
       grid.after(multiBar);
     }
     const syncMulti = () => {
@@ -3328,7 +3320,7 @@
       item.appendChild(im); item.appendChild(nm);
       if (forUtrgv) {
         const key = d.id || d.png || d.svg || d.name;
-        if (dropHas(d)) {
+        if (dropList.some(row => row.id === d.id)) {
           item.classList.add('dp-has');
           item.insertAdjacentHTML('beforeend', '<span class="dp-badge">Added</span>');
           return item;
@@ -3453,7 +3445,7 @@
   // ONE shirt — the Shirt Builder's own 3D shirt (shirt.glb, same lighting and
   // color tuning). Flipping through the carousel spins the shirt and swaps the
   // design on it. Designs picked from the catalog live in Supabase
-  // (_store/collection-<id>.json) as storage keys, never whole pictures.
+  // (_catalog/catalog.json) as storage keys, never whole pictures.
   const STORE_PAUSED = document.body.classList.contains('store-paused');
   const DROP_FILE = '_store/utrgv.json';
   // Bright UTRGV orange for this page only (the Shirt Builder keeps its own orange).
@@ -3516,7 +3508,6 @@
     }
     if (token !== dropThumbJob || list !== dropList || cid !== coll().id) return;
     buildDropTrack();
-    if (list.some(d => d.thumb)) saveDrop(true);
   }
 
   // Artwork for the shirt itself. Tries a clean PNG first (SVGs without a size
@@ -3750,62 +3741,14 @@
     dropSpin = requestAnimationFrame(step);
   }
 
-  async function saveDrop(quiet, cleanupKeys = []) {
-    const st = quiet ? null : $('drop-admin-status');
-    if (!sb) { if (st) st.textContent = 'No cloud connection \u2014 not saved.'; return; }
-    if (st) st.textContent = 'Saving\u2026';
-    try {
-      collDesigns.set(coll().id, dropList);
-      const blob = new Blob([JSON.stringify({ designs: dropList.map(d => ({ id: d.id, name: d.name, src: d.src, thumb: d.thumb || '' })) })], { type: 'application/json' });
-      const { error } = await sb.storage.from(PRODUCTS_BUCKET).upload(collFile(coll().id), blob, { upsert: true });
-      if (error) throw error;
-      if (st) st.textContent = 'Saved.';
-      rememberStoreCleanup(cleanupKeys);
-      flushStoreCleanup();
-    } catch (e) { if (st) st.textContent = 'Couldn\u2019t save \u2014 try again.'; }
-  }
-
-  // called by the catalog picker when several designs are picked at once
-  function addDropDesigns(list) {
-    let first = -1;
-    (list || []).forEach(d => {
-      const src = d.png || d.svg || ''; if (!src) return;
-      const id = d.id || src;
-      if (dropList.some(x => x.id === id)) return;
-      dropList.push({ id, name: d.name || 'Design', src, cat: d });
-      if (first < 0) first = dropList.length - 1;
-    });
-    if (first < 0) return;
-    dropIdx = first;
-    resolveDesignLinks(dropList.slice(first).map(x => x.src)).catch(() => {}).then(async () => {
-      buildDropTrack(); dropApply(true, 1);
-      for (const d of dropList.slice(first)) { try { await dropMakeThumb(d); } catch (e) {} }
-      buildDropTrack(); saveDrop();
-    });
-  }
-  function dropHas(d) { const id = d.id || d.png || d.svg || ''; return dropList.some(x => x.id === id); }
-  function removeDropDesign() {
-    const d = dropList[dropIdx]; if (!d) return;
-    if (!confirm('Remove \u201c' + d.name + '\u201d from the UTRGV carousel?')) return;
-    dropList.splice(dropIdx, 1);
-    dropIdx = Math.max(0, Math.min(dropIdx, dropList.length - 1));
-    buildDropTrack(); dropApply(true, 1); saveDrop(false, [d.src]);
-  }
-  function moveDropDesign(step) {
-    const j = dropIdx + step;
-    if (j < 0 || j >= dropList.length) return;
-    const t = dropList[dropIdx]; dropList[dropIdx] = dropList[j]; dropList[j] = t;
-    dropIdx = j; buildDropTrack(); saveDrop();
-  }
+  // Thumbnails are a rendering cache; browsing never writes product records.
 
   // The design strip under the shirt — rotates like a carousel.
   // ══════════════ COLLECTIONS ══════════════
-  // A tiny tab list names the collections; each one's designs live in their own
-  // file and are only fetched the first time that collection is opened, then kept
-  // in memory. Swiping up or down moves between them.
-  const COLLS_FILE = '_store/collections.json';
-  const collFile = id => '_store/collection-' + id + '.json';
-  const DEFAULT_COLL = { id:'utrgv', name:'UTRGV', kicker:'Vaqueros Game Day', colors:['orange','black','white'], accent:'#FF5A1A', icon:'' };
+  // Catalog folders are the Store collections. Their designs are the products.
+  const catalogRepo = sb ? BrochCatalog.create(sb) : null;
+  let productCatalog = null;
+  const DEFAULT_COLL = { id:'', name:'The Shop', kicker:'', colors:['white','black','navy'], accent:'#1F4D3E', icon:'' };
   let collections = [], collIdx = 0, collBusy = 0;
   const collDesigns = new Map();
   let catCache = null;
@@ -3816,78 +3759,53 @@
     const out = keys.map(k => k === 'orange' ? { k:'orange', hex:'#FF5A1A', label:'Orange' } : BYO_COLORS.find(c => c.k === k)).filter(Boolean);
     return out.length ? out : [BYO_COLORS.find(c => c.k === 'white')];
   }
-  function collSlug(name) {
-    return (name || 'collection').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'collection';
-  }
   function shade(hex, f) {
     const n = parseInt((hex || '#FF5A1A').slice(1), 16);
     return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255]
       .map(v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0')).join('');
   }
 
+  function catalogCollectionList() {
+    return productCatalog ? BrochCatalog.collections(productCatalog, isAdmin) : [];
+  }
+  function applyProductCatalog() {
+    const previous = collections[collIdx] && collections[collIdx].id;
+    collections = catalogCollectionList();
+    collDesigns.clear();
+    collections.forEach(c => collDesigns.set(c.id, BrochCatalog.designs(productCatalog, c.id, isAdmin)));
+    const index = collections.findIndex(c => c.id === previous);
+    return setCollection(index < 0 ? 0 : index);
+  }
   async function loadCollections() {
-    let list = null;
-    const r = await sbJSON(COLLS_FILE, true);
-    if (r.ok && r.json && Array.isArray(r.json.collections) && r.json.collections.length) list = r.json.collections;
-    collections = list || [Object.assign({}, DEFAULT_COLL)];   // nothing saved yet — the UTRGV collection is the start
-    collIdx = 0;
+    if (!catalogRepo) throw Error('The product catalog is unavailable.');
+    productCatalog = await catalogRepo.load();
+    collections = catalogCollectionList();
+    collIdx = 0; collDesigns.clear();
+    collections.forEach(c => collDesigns.set(c.id, BrochCatalog.designs(productCatalog, c.id, isAdmin)));
+    await resolveDesignLinks(collections.map(c => c.icon).filter(isDesignKey));
   }
-  async function saveCollections(quiet) {
-    const st = quiet ? null : $('drop-admin-status');
-    if (!sb) { if (st) st.textContent = 'No cloud connection — not saved.'; return; }
+  async function refreshProductCatalog() {
+    if (!catalogRepo) return;
+    productCatalog = await catalogRepo.load();
+    catalogDesigns = null; catCache = null;
+    await resolveDesignLinks(BrochCatalog.collections(productCatalog, isAdmin).map(c => c.icon).filter(isDesignKey));
+    await applyProductCatalog();
+  }
+  async function saveCollections() {
+    if (!isAdmin || !productCatalog || !catalogRepo) return;
+    const status = $('drop-admin-status');
+    const next = JSON.parse(JSON.stringify(productCatalog));
+    collections.forEach(c => {
+      const folder = next.folders.find(f => f.id === c.id);
+      if (folder) Object.assign(folder, {storeColors:c.colors, storeAccent:c.accent, storeIcon:c.icon, storeKicker:c.kicker});
+    });
     try {
-      const body = { collections: collections.map(c => ({ id:c.id, name:c.name, kicker:c.kicker || '', colors:c.colors || [], accent:c.accent || '', icon:c.icon || '' })) };
-      const blob = new Blob([JSON.stringify(body)], { type:'application/json' });
-      const { error } = await sb.storage.from(PRODUCTS_BUCKET).upload(COLLS_FILE, blob, { upsert: true });
-      if (error) throw error;
-      if (st) st.textContent = 'Saved.';
-    } catch (e) { if (st) st.textContent = 'Couldn’t save — try again.'; }
+      productCatalog = await catalogRepo.save(productCatalog, next);
+      await applyProductCatalog(); storeLibrary.refresh();
+      if (status) status.textContent = 'Collection updated.';
+    } catch (error) { if (status) status.textContent = error.message; throw error; }
   }
-  async function collCatalog() {
-    if (catCache) return catCache;
-    try { catCache = await fetchCatalogDesigns(); } catch (e) { catCache = []; dropErr('catalog didn’t load (' + (e.message || e) + ')', e); }
-    return catCache;
-  }
-  // The first collection also reads the original UTRGV file, so nothing already
-  // saved is lost when collections arrive.
-  async function collFetchDesigns(id) {
-    const paths = [collFile(id)];
-    if (id === 'utrgv') paths.push(DROP_FILE);
-    let failed = false;
-    for (const path of paths) {
-      const r = await sbJSON(path, true);
-      if (r.ok && r.json && Array.isArray(r.json.designs)) return { saved: r.json.designs };
-      if (!r.missing) failed = true;
-    }
-    return { saved: null, failed };
-  }
-  // The design list of the collection that opens first is fetched at the same time as the
-  // list of collections (it remembers which one was first last time), saving a round trip.
-  const COLL_FIRST_KEY = 'bc-coll-first';
-  const collEarly = new Map();
-  function collPrefetch(id) {
-    if (id && !collEarly.has(id) && !collDesigns.has(id)) collEarly.set(id, collFetchDesigns(id));
-  }
-  async function collLoadDesigns(c) {
-    if (collDesigns.has(c.id)) return collDesigns.get(c.id);
-    const early = collEarly.get(c.id); collEarly.delete(c.id);
-    const { saved, failed } = await (early || collFetchDesigns(c.id));
-    const list = (saved || []).filter(d => d && d.src)
-      .map(d => ({ id:d.id, name:d.name, src:d.src, thumb:d.thumb || '' }));
-    if (saved || !failed) collDesigns.set(c.id, list);   // a dropped connection is tried again next time
-    // Catalog metadata is useful to admin tools, but it is not needed to show the
-    // storefront. Enrich in idle time, after the shirt is up, so the customer sees the collection first.
-    if (saved && isAdmin) Promise.race([drop3DSettled, dropWait(10000)]).then(() => runWhenIdle(async () => {
-      try {
-        const cat = await collCatalog();
-        list.forEach(d => {
-          const hit = cat.find(x => (x.id && x.id === d.id) || (x.png || x.svg) === d.src);
-          if (hit) d.cat = hit;
-        });
-      } catch (_) {}
-    }, 1800));
-    return list;
-  }
+  async function collLoadDesigns(c) { return productCatalog ? BrochCatalog.designs(productCatalog, c.id, isAdmin) : []; }
 
   function paintColl() {
     const c = coll(), accent = c.accent || '#FF5A1A';
@@ -3904,10 +3822,12 @@
         const label = (x.name || 'Collection').trim();
         const initials = label.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase() || 'C';
         b.style.setProperty('--tab-accent', x.accent || '#FF5A1A');
-        const mark = x.icon
-          ? '<span class="app-tab-mark has-svg" aria-hidden="true"><img loading="lazy" decoding="async" src="' + escapeHtml(x.icon) + '" alt=""></span>'
+        const icon = isDesignKey(x.icon) ? (designLink.get(x.icon) || '') : x.icon;
+        const mark = icon
+          ? '<span class="app-tab-mark has-svg" aria-hidden="true"><img loading="lazy" decoding="async" src="' + escapeHtml(icon) + '" alt=""></span>'
           : '<span class="app-tab-mark" aria-hidden="true">' + escapeHtml(initials) + '</span>';
         b.innerHTML = mark + '<span class="app-tab-title">' + escapeHtml(label) + '</span>';
+        if (isAdmin && x.visible === false) b.title = 'Hidden from store';
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', i === collIdx ? 'true' : 'false');
         b.onclick = () => { if (i !== collIdx) setCollection(i); };
@@ -3922,6 +3842,11 @@
   // Opening a collection always starts on its own first color, so nothing can
   // drift over from the collection you were just in.
   async function setCollection(i) {
+    if (!collections.length) {
+      ++collBusy; ++dropTok; ++dropThumbJob;
+      collIdx=0;dropList=[];dropIdx=0;paintColl();buildDropTrack();renderDropPanel();dropApply(false);
+      return;
+    }
     const job = ++collBusy;
     ++dropTok;
     collIdx = ((i % collections.length) + collections.length) % collections.length;
@@ -3953,77 +3878,7 @@
     setCollection(collIdx + (dir < 0 ? -1 : 1));
   }
 
-  // ── admin: manage collections ──
-  async function collNew() {
-    const name = prompt('Name for the new collection (for example: Dallas Cowboys)');
-    if (!name || !name.trim()) return;
-    const kicker = prompt('Small line under the name (optional)', 'Game Day') || '';
-    let id = collSlug(name), n = 2;
-    while (collections.some(c => c.id === id)) id = collSlug(name) + '-' + (n++);
-    collections.push({ id, name: name.trim(), kicker: kicker.trim(), colors: ['navy','white','black'], accent: '#1F4D3E', icon:'' });
-    collDesigns.set(id, []);
-    await saveCollections(true);
-    setCollection(collections.length - 1);
-  }
-  function collRename() {
-    const c = coll();
-    const name = prompt('Collection name', c.name); if (!name || !name.trim()) return;
-    const kicker = prompt('Small line under the name (optional)', c.kicker || '');
-    c.name = name.trim(); c.kicker = (kicker || '').trim();
-    paintColl(); saveCollections();
-  }
-  function collPickIcon() {
-    const input = $('coll-icon-input');
-    if (!input) return;
-    input.value = '';
-    input.click();
-  }
-  async function collIconFile(input) {
-    const file = input && input.files && input.files[0];
-    if (!file) return;
-    if (!/svg/i.test(file.type || '') && !/\.svg$/i.test(file.name || '')) { alert('Please choose an SVG file.'); return; }
-    if (file.size > 600 * 1024) { alert('That SVG is unusually large. Please use one under 600 KB.'); return; }
-    try {
-      let svg = await file.text();
-      if (!/<svg[\s>]/i.test(svg)) throw new Error('Not an SVG');
-      // Category icons are displayed as images. Strip script/event hooks before storing.
-      svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '')
-        .replace(/\son[a-z]+\s*=\s*(["']).*?\1/gi, '')
-        .replace(/\son[a-z]+\s*=\s*[^\s>]+/gi, '');
-      const encoded = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
-      coll().icon = encoded;
-      paintColl();
-      await saveCollections();
-    } catch (e) {
-      console.warn('category svg', e);
-      alert('That SVG could not be used. Try exporting it again as a standard SVG.');
-    }
-  }
-  function collClearIcon() {
-    const c = coll();
-    if (!c.icon) return;
-    if (!confirm('Remove the SVG icon from “' + c.name + '”?')) return;
-    c.icon = '';
-    paintColl(); saveCollections();
-  }
-  async function collDelete() {
-    const c = coll();
-    if (collections.length < 2) { alert('Keep at least one collection.'); return; }
-    if (!confirm('Delete the “' + c.name + '” collection and its design list?')) return;
-    // Collection files can reference NAS designs even after catalog removal.
-    const previous = collDesigns.get(c.id) || await collLoadDesigns(c);
-    const candidates = (previous || []).map(d => d.src);
-    collections.splice(collIdx, 1); collDesigns.delete(c.id);
-    if (sb) { try { const r = await sb.storage.from(PRODUCTS_BUCKET).remove([collFile(c.id)]);
-      if (r && r.error) throw r.error;
-    } catch (err) { console.warn('[store] Could not delete collection manifest:', err); } }
-    await saveCollections(true);
-    // Cleanup checks every current cloud manifest; if either save failed,
-    // the design still referenced by that file cannot be deleted.
-    rememberStoreCleanup(candidates);
-    flushStoreCleanup();
-    setCollection(Math.max(0, collIdx - 1));
-  }
+  // Collection membership, names, visibility and deletion are managed only in Catalog.
   function collColorsDialog() {
     const c = coll(), dlg = $('coll-colors-dialog');
     const wrap = $('cc-swatches'), acc = $('cc-accents');
@@ -4050,16 +3905,27 @@
       b.onclick = () => {
         if (chosen.has(x.k)) chosen.delete(x.k); else chosen.add(x.k);
         b.classList.toggle('on', chosen.has(x.k));
+        $('cc-save').disabled = !chosen.size;
       };
       wrap.appendChild(b);
     });
     paintAcc();
-    $('cc-save').onclick = () => {
-      if (!chosen.size) { alert('Pick at least one shirt color.'); return; }
+    $('cc-status').textContent = '';
+    $('cc-save').disabled = !chosen.size;
+    $('cc-save').onclick = async () => {
+      if (!chosen.size) return;
+      const button = $('cc-save'); button.disabled = true; button.textContent = 'Saving…';
+      const before = {colors:c.colors, accent:c.accent};
       c.colors = [...chosen]; c.accent = accent;
-      dlg.close();
-      dropColor = collColors()[0].k;
-      paintColl(); renderDropPanel(); dropApply(false); saveCollections();
+      try {
+        await saveCollections();
+        dropColor = collColors()[0].k;
+        paintColl(); renderDropPanel(); dropApply(false);
+        dlg.close();
+      } catch (error) {
+        c.colors=before.colors;c.accent=before.accent;
+        $('cc-status').textContent=error.message;
+      } finally {button.disabled=!chosen.size;button.textContent='Save';}
     };
     dlg.showModal();
   }
@@ -4393,12 +4259,8 @@
     initDropControls();
     storeBootStatus('Starting shirt preview…', 18);
     const boot = dropBoot3D();              // starts downloading the hero model immediately
-    let first = 'utrgv';
-    try { first = localStorage.getItem(COLL_FIRST_KEY) || first; } catch (_) {}
-    collPrefetch(first);
     storeBootStatus('Loading collections…', 32);
     await Promise.all([loadShirtCfg(), loadCollections()]);
-    try { if (collections[0]) localStorage.setItem(COLL_FIRST_KEY, collections[0].id); } catch (_) {}
     storeBootStatus('Loading designs…', 62);
     await setCollection(0);
     storeBootStatus('Opening shop…', 88);
@@ -4460,6 +4322,7 @@
       storeBootHide();
     } catch (e) {
       console.error('Store startup', e);
+      if (STORE_PAUSED) { $('drop-name').textContent='Store temporarily unavailable'; $('drop-note').textContent='Please refresh to try again, or contact us to order.'; $('drop-add').disabled=true; }
       storeBootHide();
     }
   })();
@@ -4999,53 +4862,17 @@
 
 
 
-  // The library is mounted only after the existing Store Admin unlock.
-  async function readCollectionForPublish(id) {
-    if (!sb || !isAdmin) throw Error('Open Store Admin and check the cloud connection.');
-    const paths = id === 'utrgv' ? [collFile(id), DROP_FILE] : [collFile(id)];
-    for (const path of paths) {
-      const {data, error} = await sb.storage.from(PRODUCTS_BUCKET).download(path + '?publishRead=' + Date.now());
-      if (error) {
-        const status = Number(error.statusCode || error.status);
-        const missing = status === 404 || (status === 400 && /^(?:Object not found|The resource was not found)$/i.test(error.message || ''));
-        if (missing) continue;
-        throw Error('Could not verify the collection. Nothing was published.');
-      }
-      if (!data) throw Error('The collection could not be read. Nothing was published.');
-      const saved = JSON.parse(await data.text());
-      if (!saved || !Array.isArray(saved.designs)) throw Error('The collection is incomplete. Nothing was published.');
-      return saved.designs;
-    }
-    return [];
-  }
-  async function publishLibraryShirt(collectionId, design, name) {
-    if (!isAdmin || !collections.some(c => c.id === collectionId) || !/^[a-z0-9-]{1,40}$/i.test(collectionId)) {
-      throw Error('Choose a current store collection.');
-    }
-    const next = await BrochStoreLibrary.publish(design, name, {
-      read: () => readCollectionForPublish(collectionId),
-      thumbnail: async row => { await resolveDesignLinks([row.src]); await dropMakeThumb(row); },
-      write: async rows => {
-        if (!isAdmin) throw Error('Store Admin was closed. Nothing was published.');
-        const blob = new Blob([JSON.stringify({designs: rows})], {type:'application/json'});
-        const {error} = await sb.storage.from(PRODUCTS_BUCKET).upload(collFile(collectionId), blob, {upsert:true});
-        if (error) throw Error('Could not save to the store. Check your connection and retry.');
-      }
-    });
-    collDesigns.set(collectionId, next);
-    await setCollection(collections.findIndex(c => c.id === collectionId));
-    const status = $('drop-admin-status');
-    if (status) status.textContent = 'Published ' + name.trim() + '.';
-  }
+  // One catalog, one product list. Appearance settings edit those same collection records.
   var storeLibrary = BrochStoreLibrary.install({
     isAdmin: () => isAdmin,
-    collections: () => collections.map(c => ({id:c.id, name:c.name || 'Collection'})),
-    currentCollection: () => coll().id,
-    pricing: () => 'Uses your shop’s current shirt pricing, sizes and colors. Base shirt: ' + fmt(SHIRT.basePrice) + '.',
-    editPricing: () => { openShirtAdmin(); return $('shirt-admin-dialog'); },
-    onChanged: () => { catalogDesigns = null; catCache = null; },
-    preview: async design => { await resolveDesignLinks([design.png || design.svg]); return designThumb(design); },
-    publish: publishLibraryShirt
+    onChanged: refreshProductCatalog,
+    appearance: async id => {
+      await refreshProductCatalog();
+      const index = collections.findIndex(c => c.id === id);
+      if (index < 0) return;
+      await setCollection(index);
+      collColorsDialog();
+    }
   });
   function openStoreLibrary() { if (isAdmin) storeLibrary.open(); }
 

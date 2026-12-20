@@ -144,15 +144,18 @@
   .cat-card.dragging{ opacity:.9; transform:scale(1.05); box-shadow:0 14px 34px rgba(0,0,0,.3); z-index:5; cursor:grabbing; }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
-<style>.library-sell{background:var(--green)!important;color:var(--cream)!important}.tile-tools{flex-wrap:wrap}.mini{min-height:40px}#adminLink,#adminPill{display:none!important}</style>
+<style>.tile-tools{flex-wrap:wrap}.mini{min-height:40px}#adminLink,#adminPill{display:none!important}</style>
+<style>.catalog-sync{position:relative;z-index:3;max-width:1100px;margin:0 auto;padding:10px 18px 0;color:#536657;display:flex;gap:12px;align-items:center;font:17px Teko,sans-serif}.catalog-sync .error{color:#842f32}.catalog-sync button{border:1px solid #842f3244;border-radius:9px;padding:5px 12px;background:#fffdf5;color:#842f32;font:18px Teko,sans-serif}.catalog-sync button[hidden]{display:none}.catalog-visibility{display:flex;align-items:center;gap:9px;position:relative;z-index:2;flex:none;text-align:left;font:17px Teko,sans-serif;border:1px solid #1f4d3e33;border-radius:10px;padding:8px 10px;background:#fffdf5;color:#1f4d3e;cursor:pointer}.cat-card .catalog-visibility{width:100%;margin-bottom:16px}.catalog-visibility:before{content:"";width:30px;height:18px;border-radius:20px;flex:none;background:#afa99f;box-shadow:inset 12px 0 #fffdf5;border:2px solid #afa99f}.catalog-visibility[aria-checked=true]:before{background:#1f4d3e;border-color:#1f4d3e;box-shadow:inset -12px 0 #fffdf5}.catalog-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}.catalog-controls .mini{font-size:18px;padding:9px 14px}.collection-state{font:17px Teko,sans-serif;color:#765d43}.cat-card.store-hidden{border-style:dashed}.cat-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.cat-card{cursor:pointer;touch-action:pan-y!important}.catalog-visibility:focus-visible{outline:2px solid #1f4d3e;outline-offset:3px}@media(max-width:500px){.cat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cat-card{padding:14px 10px}.catalog-visibility{font-size:15px;padding:7px;gap:6px}.catalog-visibility:before{width:26px}.cat-admin{gap:5px}.cat-admin .mini{font-size:15px;padding:5px 8px}}</style>
 </head>
 <body>
 <div class="embed-adminbar"><button class="admin-pill" id="adminPill">&#9998; Editing &mdash; Done</button></div>
+<div class="catalog-sync"><span id="catalogSaveStatus" role="status" aria-live="polite">Loading products…</span><button type="button" id="catalogRetry" hidden>Retry save</button></div>
 <main id="app"></main>
 <button class="embed-adminlink" id="adminLink" style="display:none">Admin</button>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileInput" accept=".svg,.png,.jpg,.jpeg,.webp,.dst,image/*" multiple style="display:none">
 
+<script src="/assets/store-catalog.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
@@ -352,68 +355,42 @@
       .finally(function(){ _cleanupBusy = false; });
   }
 
-  var _saveTimer = null;
-  var _loaded = false;   // becomes true once initial load completes (prevents save-before-load)
-
+  var _saveTimer=null, _loaded=false, catalogLoading=false, catalogDirty=false, catalogAgain=false, catalogSaving=null;
+  var catalogRepository=sb?BrochCatalog.create(sb):null, savedCatalog=null;
+  function catalogDocument(){return {v:2,folders:state.folders,designs:state.designs,hashes:state.hashes};}
+  function applyCatalog(doc){state.folders=doc.folders;state.designs=doc.designs;state.hashes=doc.hashes;}
+  function saveStatus(text,error){var label=document.getElementById('catalogSaveStatus'),retry=document.getElementById('catalogRetry');label.textContent=text;label.classList.toggle('error',!!error);retry.hidden=!error;}
   function persist(){
-    if(!sb || !_loaded) return;
-    clearTimeout(_saveTimer);
-    _saveTimer = setTimeout(saveCatalogNow, 600);  // debounce rapid edits
+    if(!catalogRepository||!_loaded)return;
+    catalogDirty=true;saveStatus('Saving…',false);clearTimeout(_saveTimer);_saveTimer=setTimeout(saveCatalogNow,600);
   }
   function saveCatalogNow(){
-    if(!sb) return;
-    try{
-      var payload = {
-        v: 1,
-        folders: state.folders,
-        designs: state.designs,
-        hashes: state.hashes
-      };
-      var blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
-      sb.storage.from(BUCKET).upload(CATALOG_FILE, blob, {upsert:true, cacheControl:'0'}).then(function(res){
-        if(res && res.error){ console.warn('Catalog save failed', res.error); toast('Save failed — check connection'); }
-        else {flushCleanup();parent.postMessage({type:"bc-library-changed"},location.origin);}
-      });
-    }catch(e){ console.warn('Catalog save error', e); }
+    clearTimeout(_saveTimer);
+    if(!catalogRepository||!_loaded)return Promise.resolve(null);
+    if(catalogSaving){catalogAgain=true;return catalogSaving;}
+    var snapshot=JSON.parse(JSON.stringify(catalogDocument()));catalogDirty=false;saveStatus('Saving…',false);
+    catalogSaving=catalogRepository.save(savedCatalog,snapshot).then(function(next){
+      var live=catalogDocument();
+      applyCatalog(BrochCatalog.merge(snapshot,live,next));savedCatalog=next;
+      saveStatus('Saved · Store updated',false);render();flushCleanup();
+      parent.postMessage({type:'bc-library-changed'},location.origin);return next;
+    }).catch(function(error){catalogDirty=true;saveStatus('Not saved · '+error.message,true);return null;}).finally(function(){
+      catalogSaving=null;if(catalogAgain){catalogAgain=false;if(catalogDirty)persist();}
+    });return catalogSaving;
   }
   function loadCatalog(){
-    if(!sb){ _loaded = true; render(); return; }
-    showLoading();
-    function _grab(path){ return sb.storage.from(BUCKET).download(path); }
-    _grab(CATALOG_FILE+'?t='+Date.now()).then(function(r){
-      // some setups reject the timestamped path — fall back to the plain name
-      if(r && r.data) return r;
-      return _grab(CATALOG_FILE);
-    }).then(function(res){
-      if(res && res.data){
-        res.data.text().then(function(txt){
-          try{
-            var saved = JSON.parse(txt);
-            if(!saved || !Array.isArray(saved.folders) || !Array.isArray(saved.designs)) throw Error('Incomplete library');
-            state.folders = saved.folders;
-            state.designs = saved.designs;
-            state.hashes = saved.hashes && typeof saved.hashes==='object' ? saved.hashes : {};
-          }catch(e){ console.warn('Library parse error', e); showLoadError(); return; }
-          _loaded = true; render();
-          migrateLegacySvgs();
-          // Re-check existing cloud references after reload. Do not force an
-          // unnecessary catalog overwrite just to retry pending cleanup.
-          if (_cleanupPending.length) flushCleanup();
-        });
-      } else {
-        // No data. ONLY treat this as "first run" if Supabase explicitly says the file
-        // doesn't exist. A network hiccup must NOT overwrite the real catalog with seeds.
-        var msg = (res && res.error && (res.error.message||res.error.error||'')) + '';
-        var status = Number(res && res.error && (res.error.statusCode || res.error.status));
-        var notFound = status === 404 || (status === 400 && /^(?:Object not found|The resource was not found)$/i.test(msg));
-        if(notFound){
-          _loaded = true; render(); persist();   // genuine first run: seed and save once
-        } else {
-          showLoadError();                        // ambiguous failure: don't touch anything
-        }
-      }
-    }).catch(function(){ showLoadError(); });
+    if(catalogLoading||catalogDirty||catalogSaving)return;
+    if(!catalogRepository){showLoadError();return;}
+    catalogLoading=true;showLoading();
+    catalogRepository.load().then(async function(doc){
+      var upgraded=catalogRepository.needsMigration();
+      if(upgraded)doc=await catalogRepository.save(doc,doc);
+      savedCatalog=doc;applyCatalog(doc);_loaded=true;render();saveStatus('Saved · Products sync automatically',false);
+      if(upgraded)parent.postMessage({type:'bc-library-changed'},location.origin);
+    }).catch(function(error){_loaded=false;showLoadError();saveStatus(error.message,false);}).finally(function(){catalogLoading=false;});
   }
+  document.getElementById('catalogRetry').onclick=saveCatalogNow;
+
   function showLoading(){
     app.innerHTML='<div class="empty" style="padding-top:70px"><div class="e-big">Loading catalog\u2026</div><div class="e-sm">One moment.</div></div>';
   }
@@ -431,16 +408,7 @@
     admin:false,
     path:[],          // folder ids from root to current; [] = root
     filter:"all",
-    folders:[
-      {id:uid("f"),parentId:null,name:"Graduation",active:true,cover:null,emoji:"🎓"},
-      {id:uid("f"),parentId:null,name:"Quincea\u00f1era",active:true,cover:null,emoji:"👑"},
-      {id:uid("f"),parentId:null,name:"Christmas",active:false,cover:null,emoji:"🎄"},
-      {id:uid("f"),parentId:null,name:"Sports",active:true,cover:null,emoji:"⚽"},
-      {id:uid("f"),parentId:null,name:"Birthdays",active:true,cover:null,emoji:"🎂"},
-      {id:uid("f"),parentId:null,name:"Patriotic",active:true,cover:null,emoji:"🇺🇸"},
-      {id:uid("f"),parentId:null,name:"Mother's Day",active:true,cover:null,emoji:"💐"},
-      {id:uid("f"),parentId:null,name:"Father's Day",active:true,cover:null,emoji:"👔"}
-    ],
+    folders:[],
     designs:[],       // {id, folderId, key, name, type, png, svg, pngHash, svgHash}
     hashes:{}         // contentHash -> true  (global duplicate guard)
   };
@@ -473,7 +441,7 @@
       card.addEventListener("dragstart", function(e){ e.preventDefault(); });
       card.addEventListener("selectstart", function(e){ if(dragEl) e.preventDefault(); });
       card.addEventListener("pointerdown", function(e){
-        if(e.target.closest(".cat-admin")) return;      // the On/Rename/Delete buttons
+        if(e.target.closest(".cat-admin,.catalog-visibility")) return;      // the On/Rename/Delete buttons
         if(e.button !== undefined && e.button !== 0) return;   // left button / touch only
         clearTimeout(timer);
         timer = setTimeout(function(){
@@ -658,6 +626,9 @@
     });
   }
 
+  function productThumb(src){
+    return new Promise(function(resolve){var img=new Image();img.onload=function(){try{var scale=Math.min(1,220/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/webp',0.8));}catch(error){resolve('');}};img.onerror=function(){resolve('');};img.src=src;});
+  }
   // ---------- add files (dedup + group by base name) ----------
   function addFiles(folderId,files){
     var arr=Array.prototype.slice.call(files);
@@ -687,8 +658,8 @@
         (function(dd, hash){
           // the image goes to the NAS; the catalog keeps only the storage key
           work.push(src$.then(function(src){
-            if(!src) return;
-            return nasPutDesign(dd.id, src).then(function(key){
+            if(!src)throw Error('That image could not be read.');
+            return productThumb(src).then(function(thumb){dd.storeThumb=thumb;return nasPutDesign(dd.id,src);}).then(function(key){
               dd.png=key; dd.pngHash=hash;
             }).catch(function(e){
               try{ console.warn('Design upload to storage failed', e); }catch(_){}
@@ -698,12 +669,18 @@
           }));
         })(d, it.hash);
       });
-      Promise.all(work).then(function(){
+      Promise.allSettled(work).then(function(results){
+        var failed=results.filter(function(result){return result.status==='rejected';}).length;
+        if(failed){
+          items.forEach(function(item){if(!state.designs.some(function(design){return design.pngHash===item.hash||design.svgHash===item.hash;}))delete state.hashes[item.hash];});
+          added-=failed;
+        }
         render();
         if(added) persist();
         var msg=added+(added===1?" added":" added");
         if(dupes) msg+=" \u00b7 "+dupes+" duplicate"+(dupes===1?"":"s")+" skipped";
-        if(!added && !dupes) msg="Nothing to add";
+        if(failed)msg+=' · '+failed+' unreadable image'+(failed===1?'':'s')+' skipped';
+        if(!added && !dupes && !failed) msg="Nothing to add";
         toast(msg);
       });
     });
@@ -733,6 +710,7 @@
     });
   }
 
+  function visibilityButton(f){var on=f.storeVisible!==false;return '<button type="button" class="catalog-visibility" role="switch" aria-checked="'+on+'" aria-label="'+esc((on?'Hide ':'Show ')+f.name+(on?' from store':' in store'))+'" data-toggle="'+f.id+'">'+(on?'Shown in store':'Hidden from store')+'</button>';}
   // ---------- render ----------
   function render(){
     document.body.classList.toggle("is-admin",state.admin);
@@ -755,7 +733,7 @@
     // breadcrumb — only when inside a folder (at root it's redundant)
     if(cur!==null){
       html+='<div class="crumbs">';
-      html+='<button class="crumb" data-go="-1">Categories</button>';
+      html+='<button class="crumb" data-go="-1">Collections</button>';
       state.path.forEach(function(id,i){
         var f=folderById(id); if(!f) return;
         html+='<span class="crumb sep">\u203a</span><button class="crumb" data-go="'+i+'">'+esc(f.name)+'</button>';
@@ -766,14 +744,17 @@
     var cf=folderById(cur);
     if(cur===null){
       // root: no big "Categories" title — just a slim count line
-      html+='<div class="screen-head root"><span class="count">'+(subs.length+" categor"+(subs.length===1?"y":"ies"))+'</span></div>';
+      html+='<div class="screen-head root"><span class="count">'+(subs.length+" collection"+(subs.length===1?"":"s"))+'</span></div>';
     } else {
       var title=esc(folderById(cur)?folderById(cur).name:"");
       html+='<div class="screen-head"><h1 class="screen">'+title+'</h1>';
-      if(false) html+='<span class="hidden-pill" style="position:static">Hidden</span>';
+      if(cf && cf.storeVisible===false) html+='<span class="collection-state">Hidden from store</span>';
       html+='<span class="count">'+(all.length+" design"+(all.length===1?"":"s"))+'</span></div>';
     }
 
+    if(state.admin && cf){
+      html+='<div class="catalog-controls">'+visibilityButton(cf)+'<button class="mini" data-appearance="'+cf.id+'">Shirt colors</button></div>';
+    }
     // admin: dropzone for designs in this folder (not at root)
     if(state.admin && cur!==null){
       html+='<div class="dropzone" id="dz"><div class="dz-big">Drop designs here</div>'+
@@ -786,10 +767,11 @@
       html+='<div class="cat-grid">';
       subs.forEach(function(f){
         var n=folderDesigns(f.id).length;
-        var has=!!f.cover, off=false;
-        html+='<div class="cat-card '+(has?"has-cover ":"")+(off?"off":"")+'" data-open="'+f.id+'">';
+        var has=!!f.cover, off=f.storeVisible===false;
+        html+='<div class="cat-card '+(has?"has-cover ":"")+(off?"store-hidden":"")+'" data-open="'+f.id+'">';
         if(has){ html+='<div class="cover"'+nasCoverStyle(f.cover)+'></div><div class="cover-grad"></div>'; }
 
+        if(state.admin) html+=visibilityButton(f);
         if(!has && f.emoji) html+='<span class="leaf">'+esc(f.emoji)+'</span>';
         var meta = n?(n+" design"+(n===1?"":"s")):"No designs yet";
         html+='<div><div class="cat-name">'+esc(f.name)+'</div><div class="cat-meta">'+meta+'</div></div>';
@@ -803,7 +785,7 @@
         }
         html+='</div>';
       });
-      if(state.admin) html+='<button class="add-card" id="addFolder">+ Add category</button>';
+      if(state.admin) html+='<button class="add-card" id="addFolder">+ Collection</button>';
       html+='</div>';
     }
 
@@ -815,7 +797,7 @@
     // designs section
     if(cur!==null){
       if(!shown.length){
-        html+='<div class="empty"><div class="e-big">'+(all.length?"Nothing in this filter":"Empty category")+'</div>'+
+        html+='<div class="empty"><div class="e-big">'+(all.length?"Nothing in this filter":"Empty collection")+'</div>'+
               '<div class="e-sm">'+(state.admin?"Drop SVG/PNG above to add designs.":"New designs coming soon.")+'</div></div>';
       }else{
         html+='<div class="design-grid">';
@@ -837,7 +819,7 @@
                   '<button class="mini '+(hasTag(d,"print")?"on":"")+'" data-type="print" data-id="'+d.id+'">Print</button>'+
                   '<button class="mini '+(hasTag(d,"embroidery")?"on":"")+'" data-type="embroidery" data-id="'+d.id+'">Embroidery</button>'+
                   '<button class="mini '+(hasTag(d,"engraving")?"on":"")+'" data-type="engraving" data-id="'+d.id+'">Engraving</button>'+
-                  '<button class="mini library-sell" data-sell="'+d.id+'">Add to store</button>'+
+                  '<button class="mini" data-product-name="'+d.id+'">Rename</button>'+
                   '<button class="mini danger" data-del="'+d.id+'">Delete</button></div>';
           }
           html+='</div>';
@@ -848,8 +830,8 @@
 
     // root empty
     if(cur===null && !subs.length){
-      html='<div class="crumbs"></div><div class="empty"><div class="e-big">No categories yet</div><div class="e-sm">'+(state.admin?"Add your first season below.":"Check back soon.")+'</div></div>'+
-           (state.admin?'<div class="cat-grid" style="margin-top:16px"><button class="add-card" id="addFolder">+ Add category</button></div>':'');
+      html='<div class="crumbs"></div><div class="empty"><div class="e-big">No collections yet</div><div class="e-sm">'+(state.admin?"Add your first collection below.":"Check back soon.")+'</div></div>'+
+           (state.admin?'<div class="cat-grid" style="margin-top:16px"><button class="add-card" id="addFolder">+ Collection</button></div>':'');
     }
 
     app.innerHTML=html;
@@ -882,7 +864,7 @@
       b.addEventListener("click",function(){ var i=parseInt(b.getAttribute("data-go"),10); state.path=i<0?[]:state.path.slice(0,i+1); state.filter="all"; render(); window.scrollTo(0,0); });
     });
     app.querySelectorAll("[data-open]").forEach(function(el){
-      el.addEventListener("click",function(e){ if(e.target.closest(".cat-admin")) return; state.path.push(el.getAttribute("data-open")); state.filter="all"; render(); window.scrollTo(0,0); });
+      el.addEventListener("click",function(e){ if(e.target.closest(".cat-admin,.catalog-visibility")) return; state.path.push(el.getAttribute("data-open")); state.filter="all"; render(); window.scrollTo(0,0); });
     });
     app.querySelectorAll("[data-filter]").forEach(function(b){ b.addEventListener("click",function(){ state.filter=b.getAttribute("data-filter"); render(); }); });
     positionFilterBubble();
@@ -891,12 +873,13 @@
     if(!state.admin) return;
 
     enableDragSort();
-    app.querySelectorAll('[data-sell]').forEach(function(button){button.onclick=function(){var d=state.designs.find(function(x){return x.id===button.dataset.sell;});if(d)parent.postMessage({type:'bc-library-sell',design:{id:d.id,name:d.name,png:d.png||'',svg:d.svg||''}},location.origin);};});
+    app.querySelectorAll('[data-product-name]').forEach(function(button){button.onclick=function(){var d=state.designs.find(function(x){return x.id===button.dataset.productName;});if(!d)return;promptText('Product name','This name appears in the store',d.name||'',function(name){if(name&&name.trim()){d.name=name.trim();render();persist();}});};});
+    app.querySelectorAll('[data-appearance]').forEach(function(button){button.onclick=function(){saveCatalogNow().then(function(saved){if(saved)parent.postMessage({type:'bc-catalog-appearance',id:(function(){var f=folderById(button.dataset.appearance);while(f&&f.parentId)f=folderById(f.parentId);return f?f.id:button.dataset.appearance;})()},location.origin);});};});
 
     var addF=document.getElementById("addFolder");
     if(addF) addF.addEventListener("click",function(){
-      promptText("New category","Name this season or theme","",function(name){
-        if(name&&name.trim()){ state.folders.push({id:uid("f"),parentId:cur,name:name.trim(),active:true,cover:null,emoji:""}); render(); persist(); toast("Added"); }
+      promptText("New collection","Name this collection","",function(name){
+        if(name&&name.trim()){ state.folders.push({id:uid("f"),parentId:cur,name:name.trim(),active:true,storeVisible:true,cover:null,emoji:""}); render(); persist(); toast("Added"); }
       });
     });
     var pick=document.getElementById("pick"),dz=document.getElementById("dz");
@@ -914,16 +897,16 @@
       });
     }
 
-    app.querySelectorAll("[data-toggle]").forEach(function(b){ b.addEventListener("click",function(){ var f=folderById(b.getAttribute("data-toggle")); f.active=!f.active; render(); persist(); toast(f.name+(f.active?" is visible":" hidden from customers")); }); });
+    app.querySelectorAll("[data-toggle]").forEach(function(b){ b.addEventListener("click",function(){ var f=folderById(b.getAttribute("data-toggle")); f.storeVisible=f.storeVisible===false; render(); persist(); }); });
     app.querySelectorAll("[data-cover]").forEach(function(b){ b.addEventListener("click",function(){ pending.mode="cover"; pending.folderId=b.getAttribute("data-cover"); fileInput.click(); }); });
     app.querySelectorAll("[data-emoji]").forEach(function(b){ b.addEventListener("click",function(){ var f=folderById(b.getAttribute("data-emoji")); promptText("Category emoji","Type any emoji from your keyboard (leave blank to remove)",f.emoji||"",function(v){ f.emoji=(v||"").trim(); render(); persist(); }); }); });
     app.querySelectorAll("[data-rename]").forEach(function(b){ b.addEventListener("click",function(){ var f=folderById(b.getAttribute("data-rename")); promptText("Rename","",f.name,function(n){ if(n&&n.trim()){ f.name=n.trim(); render(); persist(); } }); }); });
     app.querySelectorAll("[data-delf]").forEach(function(b){ b.addEventListener("click",function(){ var f=folderById(b.getAttribute("data-delf"));
-      confirmAct('Delete "'+f.name+'"?',"This removes the folder, anything inside it, and its designs from this preview.",function(){ deleteFolder(f.id); render(); persist(); toast("Deleted"); });
+      confirmAct('Delete "'+f.name+'"?',"Removes this collection and its products from the catalog and store. Hide it instead to keep them.",function(){ deleteFolder(f.id); render(); persist(); toast("Deleted"); });
     }); });
 
     app.querySelectorAll("[data-type]").forEach(function(b){ b.addEventListener("click",function(){ var t=b.getAttribute("data-type"); var d=state.designs.find(function(x){return x.id===b.getAttribute("data-id");}); if(d){ if(!d.tags) d.tags=[]; var i=d.tags.indexOf(t); if(i>=0) d.tags.splice(i,1); else d.tags.push(t); render(); persist(); } }); });
-    app.querySelectorAll("[data-del]").forEach(function(b){ b.addEventListener("click",function(){ removeDesign(b.getAttribute("data-del")); render(); persist(); toast("Design removed"); }); });
+    app.querySelectorAll("[data-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-del");confirmAct('Delete product?','Removes this design from the catalog and store.',function(){removeDesign(id);render();persist();}); }); });
   }
 
   function removeDesign(id){
@@ -1036,7 +1019,8 @@
   // BROCH CUSTOM wordmark is pressed and held; then we ask for the password.
   window.addEventListener("message",function(e){
     if(e.source!==parent||e.origin!==location.origin)return;
-    if(e.data==="bc-admin-on"){state.admin=true;if(!_loaded)loadCatalog();else render();}
+    if(e.data==="bc-admin-on"){state.admin=true;loadCatalog();}
+    if(e.data==="bc-library-reload"){loadCatalog();}
     if(e.data==="bc-admin-off" && state.admin){ state.admin=false; render(); toast("Editing off"); }
     if(e.data && e.data.type==="bc-tools-availability"){ mockupEnabled = false; }
   });
@@ -1193,59 +1177,11 @@ var _dstSaving=false;
 /* Upload the catalog immediately and say what happened — the debounced
    persist() was hiding failures, so a design could look saved but never land. */
 function bcSaveCatalogNow(){
-  if(!sb){ toast('Saved on this device only (no cloud connection)'); return; }
-  // Re-read the cloud first and merge, so a stale local copy can never wipe
-  // designs added elsewhere (or moments ago on this device).
-  sb.storage.from(BUCKET).download(CATALOG_FILE+'?t='+Date.now()).then(function(r){
-    if(r && r.data) return r.data.text().then(function(txt){
-      try{
-        var cloud=JSON.parse(txt);
-        if(cloud && Array.isArray(cloud.designs)){
-          var mine={}; state.designs.forEach(function(d){ mine[d.id]=d; });
-          cloud.designs.forEach(function(cd){ if(cd && cd.id && !mine[cd.id]) state.designs.push(cd); });
-        }
-        if(cloud && Array.isArray(cloud.folders)){
-          var mf={}; state.folders.forEach(function(f){ mf[f.id]=f; });
-          cloud.folders.forEach(function(cf){ if(cf && cf.id && !mf[cf.id]) state.folders.push(cf); });
-        }
-        if(cloud && cloud.hashes) for(var k in cloud.hashes){ if(!state.hashes[k]) state.hashes[k]=cloud.hashes[k]; }
-      }catch(e){}
-      _bcUpload();
-    });
-    _bcUpload();
-  }).catch(function(){ _bcUpload(); });
-}
-var _bcVerifyId=null;
-function _bcUpload(){
-  try{
-    var payload={ v:1, folders:state.folders, designs:state.designs, hashes:state.hashes };
-    var json=JSON.stringify(payload);
-    var mb=(json.length/1048576);
-    var blob=new Blob([json],{type:'application/json'});
-    toast('Saving to the cloud\u2026');
-    sb.storage.from(BUCKET).upload(CATALOG_FILE, blob, {upsert:true, cacheControl:'0'}).then(function(res){
-      if(res && res.error){
-        toast('Cloud save FAILED: '+((res.error&&res.error.message)||'unknown')+' (catalog is '+mb.toFixed(1)+' MB)');
-        try{ console.error('catalog upload failed', res.error); }catch(_){}
-      } else if(_bcVerifyId){
-        // Trust nothing: read the file back and confirm the design is in it.
-        sb.storage.from(BUCKET).download(CATALOG_FILE+'?v='+Date.now()).then(function(rr){
-          if(!rr || !rr.data){ toast('Saved, but could not read it back'); return; }
-          rr.data.text().then(function(t){
-            var found=false, count=0;
-            try{ var j=JSON.parse(t); count=(j.designs||[]).length; found=(j.designs||[]).some(function(d){return d.id===_bcVerifyId;}); }catch(e){}
-            toast(found ? ('Saved \u2713 in cloud ('+count+' designs, '+mb.toFixed(1)+' MB)')
-                        : ('SAVED BUT MISSING from cloud file \u2014 '+count+' designs, '+mb.toFixed(1)+' MB'));
-            _bcVerifyId=null;
-          });
-        }).catch(function(){ toast('Saved, but verification failed'); });
-      } else {
-        toast('Saved \u2713');
-      }
-    }).catch(function(err){
-      toast('Cloud save error: '+(err&&err.message?err.message:err));
-    });
-  }catch(e){ toast('Save error: '+(e&&e.message?e.message:e)); }
+  return saveCatalogNow().then(function(doc){
+    if(!doc)return;
+    var found=!_bcVerifyId||doc.designs.some(function(d){return d.id===_bcVerifyId;});
+    toast(found?'Product saved · Store updated':'Product could not be verified');_bcVerifyId=null;
+  });
 }
 function bcSaveDST(){
   if(!_dstPending || _dstSaving) return;

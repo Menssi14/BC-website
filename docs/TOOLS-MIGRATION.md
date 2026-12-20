@@ -7,7 +7,7 @@ The main Vercel project now serves all current features. There is no runtime dep
 | Public tools | `/tools` | `tools.html` |
 | Focused font link | `/fonts` or `/tools?tool=fonts#fonts` | `tools.html` |
 | Focused large-file sharing | `/file-share` or `/tools?tool=files#files` | `tools.html` |
-| Staff design library | Store: hold the wordmark (keyboard: focus it, Shift+F10), enter existing admin password | `assets/store-design-library.html`, `assets/store-library.js`, `assets/store-library.css` |
+| Staff design library | Store: hold the wordmark (keyboard: focus it, Shift+F10), enter existing admin password | `assets/store-design-library.html`, `assets/store-catalog.js`, `assets/store-library.js`, `assets/store-library.css` |
 | Published shirts | `/store` | `store.html` |
 | Product viewer component | Embedded only, loaded on demand | `assets/store-viewer.html` |
 | Standalone Mockup | Removed from public navigation and standalone routes | Desktop HTML delivered separately |
@@ -20,11 +20,19 @@ The Supabase project and `files` bucket remain unchanged. `_catalog/catalog.json
 
 The main `/api/minio-file` already supports all active Tools calls. It remains the only deployed implementation; the older duplicate Tools handlers are superseded, not installed beside it. Large files still upload directly to signed NAS URLs, avoiding the serverless body-size limit. No storage files, customer records, orders, listings or designs are deleted by this code migration.
 
-Staff can save a design without publishing it, then choose **Add to store**, review the name, collection and existing shop-wide shirt pricing/sizes/colors, and explicitly publish. Publishing reads the current saved collection first, keeps other listings and rejects duplicates. Read/save/thumbnail failures stay visible; the UI only updates after acknowledged storage success. Storage remains last-write-wins; simultaneous independent staff edits are not a transactional database.
+## One catalog is the product source
+
+`_catalog/catalog.json` version 2 is now the only editable source for Store collections and products. Its folders are collections; designs are automatically sellable products. There is no separate publication step. Each collection has a `storeVisible` switch. Hiding retains its designs and metadata while excluding it from public Store views; staff can still see and edit it. Nested hidden folders exclude their designs. Empty collections stay in Admin but do not create empty public tabs.
+
+The one-time upgrade matches existing collection names/IDs to catalog folders, preserves shop colors/accent/icons and product thumbnails, imports any Store-only artwork references, and avoids duplicate product records. Public reads can derive this without writing. The first staff Catalog open saves the unified document. Later version-2 loads never re-import the old lists, so deleted products stay deleted. The old `_store/collections.json` and `_store/collection-<id>.json` records remain untouched as inactive migration backups, not a second management system.
+
+New collection defaults: visible, white/black/navy shirts, Broch green accent. Existing price/size configuration remains shop-wide. `storeColors`, `storeAccent`, `storeIcon`, `storeKicker` and `storeVisible` live on catalog folder records; `storeThumb` is an optional design cache. New image uploads generate a small thumbnail. Store browsing does not write thumbnails or products to cloud storage.
+
+Every edit reads current records and merges changed fields against the editor's saved baseline. Independent changes are retained; conflicting edits/deletes are rejected with an in-app message. Failed reads, malformed documents, invalid folder hierarchies and failed writes must never become an empty successful save. Autosave has visible progress and retry. Object storage is still not a transactional database; simultaneous read/write races across independent devices cannot be made atomic by this client merge.
 
 ## Admin scope
 
-The owner chose the existing Store Admin unlock. The library loads only after that unlock, its frame validates same-origin parent messages, and public storefront visits do not fetch unpublished catalog metadata. This is interface access control, not new server-enforced private storage. Existing Supabase/NAS access policy is unchanged. Do not describe it as a new security boundary.
+The owner chose the existing Store Admin unlock. The library loads only after that unlock, its frame validates same-origin parent messages, and the storefront filters hidden collections out of public views. This is interface access control, not new server-enforced private storage. Existing Supabase/NAS access policy is unchanged. Do not describe it as a new security boundary.
 
 ## Retiring the old repository and domain
 
@@ -34,4 +42,4 @@ The `tools.brochcustom.com` custom domain was moved in Vercel from the old `tool
 
 ## Validation
 
-Parse main-page, Store, Tools, embedded DST, staff-library, viewer and desktop scripts. Run `node tests/store-library.cjs`. Verify the order-photo uploader script is unchanged. Check public Fonts/File Share and focused links on the deployed main origin. Review the staff library and publication dialog without creating test products in live storage. Desktop GLB headers, embedded resources and scripts are validated; physical-device WebGL/offline checks are separate.
+Parse main-page, Store, Tools, embedded DST, staff-library, viewer and desktop scripts. Run `node tests/store-library.cjs`. Verify the order-photo uploader script is unchanged. Check public Fonts/File Share and focused links on the deployed main origin. Review the staff library and Catalog visibility and appearance controls without creating test products in live storage. Desktop GLB headers, embedded resources and scripts are validated; physical-device WebGL/offline checks are separate.
