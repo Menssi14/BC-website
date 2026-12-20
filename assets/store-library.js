@@ -17,9 +17,10 @@
       dialog.append(head,note,frame);document.body.append(dialog);dialog.addEventListener('cancel',function(e){e.preventDefault();close();});
       frame.src='/assets/store-design-library.html';
       window.addEventListener('message',function(e){
-        if(e.origin!==location.origin||e.source!==frame.contentWindow||!options.isAdmin())return;
+        if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+        if(e.data&&e.data.type==='bc-library-changed'){Promise.resolve(options.onChanged()).catch(function(){note.textContent='Catalog saved. Reopen the store to see the latest products.';});return;}
+        if(!options.isAdmin())return;
         if(e.data&&e.data.type==='bc-library-ready')send('bc-admin-on');
-        if(e.data&&e.data.type==='bc-library-changed')Promise.resolve(options.onChanged()).catch(function(){note.textContent='Catalog saved. Reopen the store to see the latest products.';});
         if(e.data&&e.data.type==='bc-library-close')close();
         if(e.data&&e.data.type==='bc-catalog-appearance')Promise.resolve(options.appearance(e.data.id)).catch(function(){note.textContent='Could not open collection settings. Reopen the catalog and retry.';});
       });
