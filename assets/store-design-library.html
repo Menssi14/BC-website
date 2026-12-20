@@ -358,7 +358,7 @@
   var _saveTimer=null, _loaded=false, catalogLoading=false, catalogDirty=false, catalogAgain=false, catalogSaving=null;
   var catalogRepository=sb?BrochCatalog.create(sb):null, savedCatalog=null;
   function catalogDocument(){return {v:2,folders:state.folders,designs:state.designs,hashes:state.hashes};}
-  function applyCatalog(doc){state.folders=doc.folders;state.designs=doc.designs;state.hashes=doc.hashes;}
+  function applyCatalog(doc){var draft=BrochCatalog.normalize(doc);state.folders=draft.folders;state.designs=draft.designs;state.hashes=draft.hashes;}
   function saveStatus(text,error){var label=document.getElementById('catalogSaveStatus'),retry=document.getElementById('catalogRetry');label.textContent=text;label.classList.toggle('error',!!error);retry.hidden=!error;}
   function persist(){
     if(!catalogRepository||!_loaded)return;

@@ -17,6 +17,13 @@ const mine=clone(doc),remote=clone(doc);mine.folders[0].storeVisible=false;remot
 const rename=clone(doc),conflict=clone(doc);rename.designs[0].name='One';conflict.designs[0].name='Two';assert.throws(()=>C.merge(doc,rename,conflict),/edited elsewhere/);
 const remove=clone(doc);remove.designs.shift();assert.throws(()=>C.merge(doc,remove,conflict),/changed elsewhere/);assert.equal(C.merge(doc,remove,doc).designs.length,1);
 assert.throws(()=>C.normalize({folders:[{id:'x',parentId:'x'}],designs:[]}),/invalid parent/);assert.throws(()=>C.normalize({folders:[],designs:[{id:'x'},{id:'x'}]}),/duplicate ID/);
+// Exercise the actual editor boundary: mutating the draft must never mutate the saved baseline.
+const editor=fs.readFileSync(new URL('../assets/store-design-library.html',`file://${__filename}`),'utf8');
+const apply=editor.match(/function applyCatalog\(doc\)\{[^\n]+\}/)[0];
+const editContext={BrochCatalog:C,state:{},saved:clone(doc)};vm.runInNewContext(apply+';applyCatalog(saved);state.folders[0].storeVisible=false;',editContext);
+assert.equal(editContext.saved.folders[0].storeVisible,true,'saved baseline remains immutable');
+const actualEdit={v:2,folders:editContext.state.folders,designs:editContext.state.designs,hashes:editContext.state.hashes};
+assert.equal(C.merge(editContext.saved,actualEdit,doc).folders[0].storeVisible,false,'actual visibility edit survives autosave merge');
 (async()=>{
  let files={'_catalog/catalog.json':clone(base),'_store/collections.json':index,'_store/collection-shirts.json':{designs:lists.shirts},'_store/collection-extra.json':{designs:lists.extra}},writes=0,failRead=false,failWrite=false;
  const client={storage:{from:()=>({download:async path=>{if(failRead)return{error:{statusCode:503,message:'offline'}};const key=path.split('?')[0];return files[key]?{data:new Blob([JSON.stringify(files[key])])}:{error:{statusCode:404,message:'Object not found'}}},upload:async(key,blob)=>{if(failWrite)return{error:{message:'offline'}};writes++;files[key]=JSON.parse(await blob.text());return{data:{}}}})}};
