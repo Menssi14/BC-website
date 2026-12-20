@@ -2187,6 +2187,65 @@ html.splash-seen body.site-loading { overflow: visible; }
 </script>
 <link rel="stylesheet" href="/assets/broch-qr.css">
 <link rel="stylesheet" href="/assets/broch-brand.css">
+
+<style id="mobile-service-feed">
+/* Phone service feed. Desktop and tablet card layouts keep their existing rules. */
+@media (max-width: 700px) {
+  body.brand-refresh .services { padding: 44px 0; }
+  body.brand-refresh .services .section-head { gap: 12px; margin-bottom: 22px; }
+  body.brand-refresh .services .label { margin-bottom: 12px; }
+  body.brand-refresh .services h2 { font-size: clamp(38px, 10.5vw, 46px); line-height: .98; }
+  body.brand-refresh .services .svc-list,
+  body.brand-refresh .services .design-callouts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+    overscroll-behavior: auto;
+  }
+  body.brand-refresh .services .svc-item {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 164px;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0;
+    padding: 22px 20px;
+    border-radius: 12px;
+    scroll-snap-align: none;
+    box-shadow: 0 7px 18px rgba(18, 32, 24, .10);
+  }
+  body.brand-refresh .services .svc-item:hover,
+  body.brand-refresh .services .svc-item:focus-visible {
+    padding-left: 20px;
+    transform: none;
+  }
+  body.brand-refresh .services .svc-name {
+    font-size: clamp(28px, 8.2vw, 34px);
+    line-height: 1.05;
+    flex-wrap: nowrap;
+    gap: 14px;
+    margin: 0 0 8px;
+  }
+  body.brand-refresh .services .svc-arrow { font-size: 30px; line-height: 1; }
+  body.brand-refresh .services .svc-desc { max-width: none; font-size: 19px; line-height: 1.3; }
+  body.brand-refresh .services .design-callouts { margin-top: 20px; }
+  body.brand-refresh .services .design-callout {
+    flex: none;
+    min-height: 0;
+    gap: 12px;
+    padding: 22px 20px;
+    border-radius: 12px;
+    scroll-snap-align: none;
+  }
+  body.brand-refresh .services .design-callout h4 { font-size: 28px; line-height: 1.08; }
+  body.brand-refresh .services .design-callout h4 small { margin-top: 6px; font-size: 14px; }
+  body.brand-refresh .services .design-callout p { font-size: 19px; line-height: 1.3; }
+}
+</style>
 </head>
 <body class="brand-refresh site-loading">
 <div class="brand-loader" id="brand-loader" role="status" aria-live="polite" aria-label="Broch Custom is loading">
@@ -3385,6 +3444,7 @@ async function downloadBusinessCard(){
 
   function centerEmbroideryOnPhone() {
     if (!track || !embroiderySlide || !window.matchMedia('(max-width: 900px)').matches) return;
+    if (window.matchMedia('(max-width: 700px)').matches) { track.scrollLeft = 0; return; }
     var left = embroiderySlide.offsetLeft - track.offsetLeft - ((track.clientWidth - embroiderySlide.offsetWidth) / 2);
     track.scrollLeft = Math.max(0, left);
   }
@@ -3401,6 +3461,9 @@ async function downloadBusinessCard(){
     };
     if (phoneLayout.addEventListener) phoneLayout.addEventListener('change', syncServiceLayout);
     else phoneLayout.addListener(syncServiceLayout);
+    var phoneFeedLayout = window.matchMedia('(max-width: 700px)');
+    if (phoneFeedLayout.addEventListener) phoneFeedLayout.addEventListener('change', syncServiceLayout);
+    else phoneFeedLayout.addListener(syncServiceLayout);
   }
 
   // The original mobile header has taller tap targets than the desktop header.
