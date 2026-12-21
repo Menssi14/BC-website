@@ -1,0 +1,49 @@
+/* Customer workspace only. The invoice editor and the customer picker retain
+   their existing styles. Keep touch targets at least 44 CSS pixels. */
+.cx-profile-nav{display:none!important}
+.cx-profile-open .cx-customer-workspace .cx-profile-nav{display:flex!important;align-items:center;gap:6px;min-height:44px;padding:0 4px;font-size:22px;color:var(--green)}
+.cx-profile-open .cx-customer-workspace .cx-profile-nav svg{width:19px;height:19px;flex:none}
+.cx-profile-open .cx-customer-workspace .cx-directory-title,
+.cx-profile-open .cx-customer-workspace .cx-list-only,
+.cx-editor-open .cx-customer-workspace .cx-list-only,
+.cx-editor-open .cx-customer-workspace .cx-directory-title small,
+.cx-profile-open .cx-customer-workspace .cx-toolbar,
+.cx-editor-open .cx-customer-workspace .cx-toolbar{display:none!important}
+.cx-profile-open .cx-customer-workspace .cx-head,
+.cx-editor-open .cx-customer-workspace .cx-head{padding:6px 18px;min-height:56px;gap:8px}
+.cx-profile-open .cx-customer-workspace .cx-sync,
+.cx-editor-open .cx-customer-workspace .cx-sync{padding:3px 18px;font-size:13px;min-height:0}
+.cx-profile-open .cx-customer-workspace .cx-detail{padding:14px 20px 24px}
+.cx-profile-open .cx-customer-workspace .cx-profile-top{gap:12px;align-items:center;margin:0 0 12px}
+.cx-profile-open .cx-customer-workspace .cx-profile-titles{flex:1;min-width:0;overflow-wrap:anywhere}
+.cx-profile-open .cx-customer-workspace .cx-profile-top h2{font-size:30px;line-height:1.04;margin:0}
+.cx-profile-open .cx-customer-workspace .cx-profile-top p{font-size:18px;line-height:1.2;margin:4px 0 0}
+.cx-profile-open .cx-customer-workspace .cx-profile-edit{flex:none;min-width:58px;min-height:44px;padding:5px 10px;text-decoration:none}
+.cx-profile-open .cx-customer-workspace .cx-profile-contact{display:block;width:100%;min-height:44px;padding:6px 12px;margin:0 0 10px;border-radius:10px}
+.cx-profile-open .cx-customer-workspace .cx-tabs.cx-profile-tabs{display:flex;gap:2px;padding:0;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.cx-profile-open .cx-customer-workspace .cx-profile-tabs .cx-tab{min-width:0;flex:1;min-height:44px;padding:7px 3px;font-size:18px;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none}
+.cx-profile-open .cx-customer-workspace .cx-profile-tabs .cx-tab.active{background:transparent;box-shadow:none;border-bottom-color:var(--green);color:var(--green);font-weight:600}
+.cx-profile-open .cx-customer-workspace .cx-info.cx-profile-info{background:transparent;border:0;border-radius:0;margin:0;padding:0;gap:0}
+.cx-profile-open .cx-customer-workspace .cx-info .cx-info-row{display:grid;gap:2px;padding:12px 1px;border-bottom:1px solid var(--line);min-width:0}
+.cx-profile-open .cx-customer-workspace .cx-info .cx-info-row:last-child{border-bottom:0}
+.cx-profile-open .cx-customer-workspace .cx-info .cx-info-row h3{margin:0;font-size:13px;letter-spacing:.8px}
+.cx-profile-open .cx-customer-workspace .cx-info .cx-info-row p{margin:0;font-size:19px;line-height:1.35;overflow-wrap:anywhere}
+.cx-profile-open .cx-customer-workspace .cx-info .cx-contact-value{font-size:21px;line-height:1.25;display:flex;align-items:center;min-height:44px}
+.cx-profile-open .cx-customer-workspace .cx-info .cx-detected{margin:10px 0 0;padding:8px 0}
+.cx-profile-open .cx-customer-workspace .cx-section-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px;min-height:44px}
+.cx-profile-open .cx-customer-workspace .cx-section-tools .cx-button{margin-left:auto;padding:6px 9px;border:0;background:transparent;min-height:44px}
+.cx-profile-open .cx-customer-workspace .cx-balance{font-size:17px;color:var(--green);overflow-wrap:anywhere}
+.cx-profile-open .cx-customer-workspace .cx-work-row{margin:0;padding:11px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.cx-profile-open .cx-customer-workspace .cx-empty{margin:10px 0;font-size:17px;line-height:1.35}
+.cx-profile-open .cx-customer-workspace .ch-history{margin-top:8px}
+.cx-editor-open .cx-customer-workspace .cx-detail>h2{font:500 26px/1.1 'Teko',sans-serif;color:var(--green);margin:0 0 14px}
+.cx-editor-open .cx-customer-workspace .cx-form{gap:10px}
+.cx-editor-open .cx-customer-workspace .cx-form textarea{min-height:60px}
+.cx-editor-open .cx-customer-workspace .cx-form>.cx-actions{position:static;padding:0;margin:4px 0 2px}
+.cx-editor-open .cx-customer-workspace .cx-delete-customer{display:block;min-height:44px;margin:12px 0 0;padding:7px 0;color:var(--red);font-weight:500;align-self:flex-start}
+.cx-editor-open .cx-customer-workspace .cx-merge{margin-top:14px;padding-top:8px}
+@media(max-width:420px){
+ .cx-profile-open .cx-customer-workspace .cx-detail,.cx-editor-open .cx-customer-workspace .cx-detail{padding-left:16px;padding-right:16px}
+ .cx-profile-open .cx-customer-workspace .cx-profile-top h2{font-size:28px}
+ .cx-profile-open .cx-customer-workspace .cx-profile-tabs .cx-tab{font-size:17px}
+}
