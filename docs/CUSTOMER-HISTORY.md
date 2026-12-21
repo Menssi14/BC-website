@@ -7,19 +7,31 @@ a real customer name, phone or email. Their milestones still exist independently
 ## Confirmed relationships
 
 `assets/customer-identity.js` is the shared identity rule for Orders and Office.
-A raw `customerId`, copied customer profile, order title, invoice billing snapshot,
-phone match or name match is never proof of ownership. Automatic order matching
-and invoice-to-contact imports/enrichment are disabled. Existing contacts are kept;
-old associations are quarantined until reviewed, not silently reapproved.
+A raw `customerId`, copied customer profile, order title, or single contact
+match without a matching name is never proof of ownership. Customer tracking
+is optional. Unaccepted website quotes, incomplete records, and ambiguous old
+order labels do not enter the contact-review queue. Old invoices remain intact.
 
-Relationships use the existing customer v2 link envelope. A new staff selection
-writes `identityVersion:1`, `confirmed:true`, `method:staff`; its immutable event ID
-is the confirmation ID. Explicit unlink writes an empty customer ID. Normal
-customer resolvers, customer counts, invoice lists, History, and Assistant reads
-all use these confirmed relationships. Legacy IDs remain available for review but
-are excluded from ownership queries. Phone and email belong to the contact card;
-neither requires the other. Ambiguous contact ownership cannot assign a record.
-This is staff confirmation, not SMS/email ownership verification or OTP validation.
+Cloud-saved invoice billing fields, genuinely separated submitted order customer
+fields, and accepted website quotes are eligible only with a usable customer
+or business name and a valid phone or email. A unique match must agree with the
+saved name and all supplied contact details. Otherwise, a new reachable contact
+may be created where no contact or potential duplicate exists. Shared or
+conflicting identifiers are reviewed rather than guessed. A deleted contact,
+deliberate unlink or already confirmed assignment is never recreated or
+automatically overridden. Original billing/submitted details stay independent.
+
+Relationships use the existing customer v2 link envelope.
+Explicit selections write `identityVersion:1`, `confirmed:true`, `method:staff`.
+Conservative capture writes `method:structured-fields` with the original
+normalized evidence. Immutable event IDs provide confirmation IDs. A staff
+selection or unlink always wins over automatic capture. Deterministic SHA-256
+profile and capture event IDs deduplicate identical concurrent submissions.
+Competing automatic assignments to one record are quarantined.
+Capture runs after a successful cloud read, in small background batches,
+without AI credits; failed reads leave records unchanged. Neither staff
+confirmation nor structured capture constitutes phone/email ownership
+verification or OTP validation.
 
 Choosing an existing customer or creating one through the regular picker confirms
 the assignment. For mismatched supplied name/phone/email or identifiers belonging
@@ -100,3 +112,7 @@ name, legacy links, conflicting phone/email, cancelled and confirmed reassignmen
 original input retention, unassigned history, invoice non-import, and offline
 rebuild. Storage/messaging are mocked. No live customer records are changed by tests.
 Check customer profiles, an unassigned order, and phone/desktop layouts live.
+
+## In-place customer capture release
+
+This release uses the existing Supabase storage and invoice numbering. It neither changes the database mode nor touches cash/card/ACH routes. Capture reads current cloud records independently from the local invoice/order cache. Invoice reads fail closed; the 500-active-invoice truncation is removed. Atomic database cutover and stable invoice numbering migration are intentionally deferred.

@@ -1288,7 +1288,7 @@
 </style>
 <link rel="stylesheet" href="/assets/customer-history.css">
 <script src="/assets/customer-history.js"></script>
-<script src="/assets/customer-identity.js"></script>
+<script src="/assets/customer-identity.js?v=20261221-capture"></script>
 </head>
 <body class="orders-app">
 <button class="orders-quick-toggle orders-simple-toggle" id="simpleModeToggle" type="button" aria-label="Minimalist Mode" aria-pressed="false" title="Minimalist Mode: Off">Simple Mode</button>
@@ -3249,7 +3249,7 @@
           if(done)done(false);
         }else{
           _needsSave=false;
-          syncShow('✓ Saved — safe to close app','ok');
+          syncShow('✓ Saved — safe to close app','ok');cxScheduleCapture();
           if(done)done(true);
           flushArtCleanup();
         }
@@ -6201,21 +6201,25 @@
     });
     Object.keys(by).forEach(function(k){ out.push(by[k]); });
     out.sort(function(a,b){ return (+b.at||0)-(+a.at||0); });
-    return out.filter(function(r){return r.data.deleted;}).concat(out.filter(function(r){return !r.data.deleted;}).slice(0,500));
+    return out;
   }
   function ivmLocalRecent(){ var r=ivmLS(IVM_RECENT); return Array.isArray(r)?r:[]; }
   function ivmIsDeleted(no){return ivmMergeLists(_ivmCloud,ivmLocalRecent(),_ivmCloudPending).some(function(r){return r.no===no&&r.data.deleted;});}
   function ivmRecent(){ return (_ivmCloudReady?_ivmCloud:ivmLocalRecent()).filter(function(r){return r&&r.data&&!r.data.deleted;}); }
   function ivmCloudParse(txt){
-    try{ var x=JSON.parse(txt||''); var a=Array.isArray(x)?x:(x&&Array.isArray(x.invoices)?x.invoices:[]); return a.filter(function(r){return r&&r.no&&r.data;}); }
-    catch(_){ return []; }
+    var value=JSON.parse(txt),rows=Array.isArray(value)?value:value&&value.invoices;
+    if(!Array.isArray(rows)||rows.some(function(r){return !r||typeof r.no!=='string'||!r.no||!r.data||typeof r.data!=='object'||!Array.isArray(r.data.items)||!r.data.cust||typeof r.data.cust!=='object';}))throw Error('Invalid invoice records');
+    return rows;
   }
-  function ivmCloudRead(){
-    if(!sb) return Promise.resolve([]);
-    return sb.storage.from(BUCKET).download(IVM_CLOUD_FILE+'?t='+Date.now()).then(function(r){
-      if(!r||r.error||!r.data) return [];
-      return r.data.text().then(ivmCloudParse).catch(function(){return [];});
-    }).catch(function(){ return []; });
+  async function ivmCloudRead(){
+    if(!sb)throw Error('Cloud unavailable');
+    var store=sb.storage.from(BUCKET),r=await store.download(IVM_CLOUD_FILE+'?t='+Date.now());
+    if(r&&!r.error&&r.data)return ivmCloudParse(await r.data.text());
+    if(r&&r.error&&(/^(404|not_found)$/i.test(String(r.error.statusCode||r.error.status||r.error.error))||/object not found|^not found$/i.test(r.error.message||''))){
+      var listed=await store.list('_invoices',{limit:100,search:'invoices.json'});
+      if(listed&&!listed.error&&Array.isArray(listed.data)&&!listed.data.some(function(f){return f.name==='invoices.json';}))return [];
+    }
+    throw Error('Could not read invoices');
   }
   function ivmCloudInit(){
     if(_ivmCloudReady) return Promise.resolve(_ivmCloud);
@@ -6227,7 +6231,7 @@
       if($('ivmRecent')) $('ivmRecent').innerHTML=ivmRecentHTML();
       if(ivmLocalRecent().length){ _ivmCloudPending=ivmMergeLists(_ivmCloudPending,ivmLocalRecent()); ivmCloudQueue(true,null); } // migrate this device's existing invoices
       return _ivmCloud;
-    });
+    }).catch(function(){ivmCloudStatus('Cloud read failed · local records kept','fail');return _ivmCloud;});
   }
   function ivmCloudQueue(now,data){
     clearTimeout(_ivmCloudTimer);
@@ -6251,17 +6255,17 @@
         ivmLS(IVM_RECENT,_ivmCloud);
         if($('ivmRecent')) $('ivmRecent').innerHTML=ivmRecentHTML();
         
-        ivmCloudStatus('Saved to cloud','ok'); return true;
+        ivmCloudStatus('Saved to cloud','ok');cxScheduleCapture(); return true;
       });
     }).catch(function(){
       _ivmCloudPending=ivmMergeLists(_ivmCloudPending,batch);
       ivmCloudStatus('Cloud save failed','fail'); return false;
     }).finally(function(){
       _ivmCloudSaving=false;
-      if(_ivmCloudPending.length){ clearTimeout(_ivmCloudTimer); _ivmCloudTimer=setTimeout(ivmCloudPush,400); }
+      if(_ivmCloudPending.length){ clearTimeout(_ivmCloudTimer); _ivmCloudTimer=setTimeout(ivmCloudPush,10000); }
     });
   }
-  function ivmRefresh(){return ivmCloudRead().then(function(remote){_ivmCloud=ivmMergeLists(remote,_ivmCloud,ivmLocalRecent(),_ivmCloudPending);_ivmCloudReady=true;ivmLS(IVM_RECENT,_ivmCloud);return _ivmCloud;});}
+  function ivmRefresh(){return ivmCloudRead().then(function(remote){_ivmCloud=ivmMergeLists(remote,_ivmCloud,ivmLocalRecent(),_ivmCloudPending);_ivmCloudReady=true;ivmLS(IVM_RECENT,_ivmCloud);return _ivmCloud;}).catch(function(){ivmCloudStatus('Cloud read failed · local records kept','fail');return _ivmCloud;});}
   function ivmPrices(){ var p=ivmLS(IVM_PRICES); return (p&&typeof p==='object')?p:{}; }
   function ivmPriceFor(key){ var p=ivmPrices()[String(key||'').trim().toLowerCase()]; return p?String(p):''; }
   function ivmRememberPrice(it){
@@ -6819,7 +6823,14 @@
   function cxList(){return Object.keys(cxProfiles).map(function(id){return cxProfiles[id];}).filter(function(p){return !p.mergedInto&&!p.deletedAt&&!!cxText(p.name||p.company);}).sort(function(a,b){return cxLabel(a).localeCompare(cxLabel(b));});}
   function cxRebuild(){
     cxProfiles=Object.create(null);cxLinks=Object.create(null);cxLinkMeta=Object.create(null);Object.values(cxEvents).filter(function(e){return e&&e.v===2&&typeof e.eid==='string'&&Number.isFinite(e.at)&&e.patch&&typeof e.patch==='object';}).sort(function(a,b){return a.at-b.at||a.eid.localeCompare(b.eid);}).forEach(function(e){
-      if(e&&e.v===2&&e.patch&&e.patch.link){var link=e.patch.link;if(['order','invoice'].indexOf(link.kind)>=0&&typeof link.recordId==='string'&&typeof link.customerId==='string'){var key=link.kind+':'+link.recordId;cxLinks[key]=link.customerId;cxLinkMeta[key]=Object.assign({},link,{confirmationId:e.eid});}return;}
+      if(e&&e.v===2&&e.patch&&e.patch.link){var link=e.patch.link;if(['order','invoice','payment','payment-link'].indexOf(link.kind)>=0&&typeof link.recordId==='string'&&typeof link.customerId==='string'){var key=link.kind+':'+link.recordId,previous=cxLinkMeta[key],next=Object.assign({},link,{confirmationId:e.eid});
+        // An automatic capture can never override a staff selection or an unlink.
+        if(link.method==='structured-fields'){
+          if(previous&&previous.method==='staff'&&previous.identityVersion===1)return;
+          if(previous&&previous.method==='structured-fields'&&previous.customerId!==link.customerId){next.confirmed=false;next.captureConflict=true;}
+          if(previous&&previous.captureConflict){next.confirmed=false;next.captureConflict=true;}
+        }else if(previous&&(previous.method==='staff'&&previous.identityVersion===1||previous.captureConflict||BrochIdentity.confirmed(previous,link.kind,link.recordId))&&!(link.method==='staff'&&link.identityVersion===1))return;
+        cxLinks[key]=link.customerId;cxLinkMeta[key]=next;}return;}
       if(!e||e.v!==2||!/^[-a-zA-Z0-9]{8,100}$/.test(e.customerId)||!e.patch)return;
       if(e.patch.history||Object.keys(e.patch).length===1&&e.patch.activity)return;
       var p=cxProfiles[e.customerId]||(cxProfiles[e.customerId]={id:e.customerId,name:'',company:'',phones:[],emails:[],aliases:[],addr:'',notes:'',createdAt:e.at});
@@ -6845,19 +6856,16 @@
   }
   function cxLink(kind,recordId,customerId,confirmed){
     if(!recordId)return;var key=kind+':'+recordId,meta=cxLinkMeta[key];
-    if(cxLinks[key]===customerId&&(!customerId||confirmed===true&&BrochIdentity.confirmed(meta,kind,recordId)))return;
+    if(cxLinks[key]===customerId&&(!customerId||confirmed===true&&meta&&meta.method==='staff'&&BrochIdentity.confirmed(meta,kind,recordId)))return;
     // Unverified legacy writers cannot create authoritative relationships.
     if(customerId&&confirmed!==true)return;
     cxWrite(customerId||'unlinked-records',{link:{kind:kind,recordId:String(recordId),customerId:customerId||'',identityVersion:1,confirmed:!!customerId,method:'staff'}});
   }
   function cxForOrder(o){return o?cxConfirmedPerson('order',o.id):null;}
   function cxForInvoice(x){return x?cxConfirmedPerson('invoice',x.no):null;}
-  // Invoice snapshots remain billing records. Auto-create only reachable contacts.
-  function cxSaveInvoiceCustomer(x){
-    // Billing snapshots and old IDs cannot create or enrich contacts on their own.
-    return x&&!x.deleted?cxForInvoice(x):null;
-  }
-  function cxImportInvoiceCustomers(){if(typeof ivmRecent!=='function')return;ivmRecent().forEach(function(r){cxSaveInvoiceCustomer(r.data);});chScan();cxPaint();}
+  // Only cloud-saved source fields can create contacts automatically.
+  function cxSaveInvoiceCustomer(x){if(x&&!x.deleted)cxScheduleCapture();return x&&!x.deleted?cxForInvoice(x):null;}
+  function cxImportInvoiceCustomers(){cxScheduleCapture();chScan();cxPaint();}
   function cxContactRemoved(id,field,value){
     var norm=field==='phones'?cxPhone:cxEmail,key=norm(value),removed=false;
     Object.values(cxEvents).filter(function(e){var p=cxResolve(e.customerId);return p&&p.id===id;}).sort(function(a,b){return a.at-b.at||a.eid.localeCompare(b.eid);}).forEach(function(e){
@@ -6886,12 +6894,12 @@
     cxStatus='Syncing…';cxPaint();
     cxBusy=(async function(){var storage=sb.storage.from(BUCKET);
       if(read){var files=[],offset=0;while(true){var page=await storage.list(CX_DIR,{limit:1000,offset:offset,sortBy:{column:'name',order:'asc'}});if(!page||page.error||!Array.isArray(page.data))throw Error('Customer read failed');files=files.concat(page.data);if(page.data.length<1000)break;offset+=1000;}
-        var wanted=files.filter(function(f){return /^[-a-zA-Z0-9]{8,100}\.json$/.test(f.name)&&!cxEvents[f.name.slice(0,-5)];});
-        for(var i=0;i<wanted.length;i+=8)await Promise.all(wanted.slice(i,i+8).map(async function(f){var r=await storage.download(CX_DIR+'/'+f.name);if(!r||r.error||!r.data)throw Error('Customer download failed');var e=JSON.parse(await r.data.text());if(e&&e.v===2&&e.eid===f.name.slice(0,-5)&&e.patch)cxEvents[e.eid]=e;}));
+        var wanted=files.filter(function(f){return /^[-a-zA-Z0-9]{8,100}\.json$/.test(f.name)&&(!cxEvents[f.name.slice(0,-5)]||/^ac[pl]-/.test(f.name)&&cxPending[f.name.slice(0,-5)]);});
+        for(var i=0;i<wanted.length;i+=8)await Promise.all(wanted.slice(i,i+8).map(async function(f){var r=await storage.download(CX_DIR+'/'+f.name);if(!r||r.error||!r.data)throw Error('Customer download failed');var e=JSON.parse(await r.data.text());if(e&&e.v===2&&e.eid===f.name.slice(0,-5)&&e.patch){if(/^ac[pl]-/.test(e.eid)&&cxPending[e.eid]&&!cxCaptureEquivalent(e,cxPending[e.eid]))throw Error('Customer capture conflict');cxEvents[e.eid]=e;}}));
         files.forEach(function(f){var id=f.name.slice(0,-5);if(!BrochCustomerHistory.valid(cxPending[id]))delete cxPending[id];});cxRebuild();cxCache();
       }
       await chPrune(storage).then(function(){chCleanupPending=false;}).catch(function(){chCleanupPending=true;});
-      var keys=Object.keys(cxPending);for(var j=0;j<keys.length;j++){var key=keys[j],e=cxPending[key];var r=await storage.upload(CX_DIR+'/'+key+'.json',new Blob([JSON.stringify(e)],{type:'application/json'}),{upsert:false,cacheControl:'0'});if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw Error('Customer save failed');if(r.error&&String(r.error.statusCode||r.error.status)==='409'&&BrochCustomerHistory.valid(e)){var existing=await storage.download(CX_DIR+'/'+key+'.json');if(!existing||existing.error||!existing.data)throw Error('History confirmation failed');var confirmed=JSON.parse(await existing.data.text());if(!BrochCustomerHistory.valid(confirmed)||confirmed.eid!==key||JSON.stringify(BrochCustomerHistory.snapshot(confirmed.patch.history))!==JSON.stringify(BrochCustomerHistory.snapshot(e.patch.history)))throw Error('History conflict');cxEvents[key]=confirmed;}delete cxPending[key];cxCache();}
+      var keys=Object.keys(cxPending);for(var j=0;j<keys.length;j++){var key=keys[j],e=cxPending[key];var r=await storage.upload(CX_DIR+'/'+key+'.json',new Blob([JSON.stringify(e)],{type:'application/json'}),{upsert:false,cacheControl:'0'});if(!r||(r.error&&String(r.error.statusCode||r.error.status)!=='409'))throw Error('Customer save failed');if(r.error&&String(r.error.statusCode||r.error.status)==='409'&&BrochCustomerHistory.valid(e)){var existing=await storage.download(CX_DIR+'/'+key+'.json');if(!existing||existing.error||!existing.data)throw Error('History confirmation failed');var confirmed=JSON.parse(await existing.data.text());if(!BrochCustomerHistory.valid(confirmed)||confirmed.eid!==key||JSON.stringify(BrochCustomerHistory.snapshot(confirmed.patch.history))!==JSON.stringify(BrochCustomerHistory.snapshot(e.patch.history)))throw Error('History conflict');cxEvents[key]=confirmed;}if(r.error&&String(r.error.statusCode||r.error.status)==='409'&&/^ac[pl]-/.test(key)){var saved=await storage.download(CX_DIR+'/'+key+'.json');if(!saved||saved.error||!saved.data)throw Error('Customer capture confirmation failed');var canonical=JSON.parse(await saved.data.text());if(!canonical||canonical.v!==2||canonical.eid!==key||canonical.customerId!==e.customerId||!cxCaptureEquivalent(canonical,e))throw Error('Customer capture conflict');cxEvents[key]=canonical;cxRebuild();}delete cxPending[key];cxCache();}
       cxStatus='Saved to cloud';
     })().catch(function(){cxStatus='Saved on this device · cloud sync pending';cxCache();}).finally(function(){cxBusy=null;chReady=true;chScan();cxPaint();});return cxBusy;
   }
@@ -6955,13 +6963,13 @@
       if(p.aliases.length){panel.append(cxEl('h3','','Other names'));panel.append(cxEl('p','',p.aliases.join(' · ')));}if(p.addr){panel.append(cxEl('h3','','Address'),cxEl('p','',p.addr));}var billingAliases=typeof ivmRecent==='function'?cxUnique(ivmRecent().filter(function(r){var c=cxForInvoice(r.data);return c&&c.id===p.id;}).flatMap(function(r){return [r.data.cust.name,r.data.cust.company];})).filter(function(n){return ![p.name,p.company].concat(p.aliases).some(function(v){return v.toLowerCase()===n.toLowerCase();});}):[];
       if(billingAliases.length){var detected=cxEl('details','cx-detected');detected.append(cxEl('summary','','Other names used on this customer’s invoices'));billingAliases.forEach(function(n){detected.append(cxButton('Save alias: '+n,function(){cxWrite(p.id,{aliases:cxUnique(p.aliases.concat([n]))});}));});panel.append(detected);}
       if(p.notes){panel.append(cxEl('h3','','Notes'),cxEl('p','',p.notes));}cxDetail.append(panel);
-      var orders=state.orders.filter(function(o){var c=cxForOrder(o);return c&&c.id===p.id&&!o.trashed;}),invoices=typeof ivmRecent==='function'?ivmRecent().filter(function(r){var c=cxForInvoice(r.data);return c&&c.id===p.id;}):[];
+      var orders=state.orders.filter(function(o){var c=cxForOrder(o);return c&&c.id===p.id&&!o.trashed&&!BrochIdentity.quote(o);}),invoices=typeof ivmRecent==='function'?ivmRecent().filter(function(r){var c=cxForInvoice(r.data);return c&&c.id===p.id;}):[];
       var stats=cxEl('div','cx-stats');stats.append(cxButton(orders.length+' active orders',function(){cxTab='orders';cxShow(p);}),cxButton(invoices.length+' invoices',function(){cxTab='invoices';cxShow(p);}));if(typeof ivmTotals==='function'){var balance=invoices.reduce(function(n,r){return n+ivmTotals(r.data).bal;},0);stats.append(cxButton(ivmMoney(balance)+' invoice balance',function(){cxTab='invoices';cxShow(p);}));}cxDetail.append(stats);
       var activity=Object.values(cxEvents).filter(function(e){var c=cxResolve(e.customerId);return c&&c.id===p.id&&e.patch.activity&&!BrochCustomerHistory.expiredMessage(e,Date.now());}).sort(function(a,b){return b.at-a.at;}).slice(0,12);if(activity.length){cxDetail.append(cxEl('h3','cx-caption','Recent messages'));activity.forEach(function(e){cxDetail.append(cxEl('p','cx-activity',e.patch.activity+' · '+new Date(e.at).toLocaleString()));});}
     }else if(cxTab==='history'){
       chShow(p);
     }else if(cxTab==='orders'){
-      var found=state.orders.filter(function(o){var c=cxForOrder(o);return c&&c.id===p.id;}).sort(function(a,b){return b.createdAt-a.createdAt;});
+      var found=state.orders.filter(function(o){var c=cxForOrder(o);return c&&c.id===p.id&&!BrochIdentity.quote(o);}).sort(function(a,b){return b.createdAt-a.createdAt;});
       found.forEach(function(o){cxDetail.append(cxButton((autoTitle(o)||'Untitled order')+' · '+(o.trashed?'Archived':o.stage||'New'),async function(){await cxClose();openView(o);},'cx-work-row'));});
       if(typeof historyRecords!=='undefined')Object.values(historyRecords||{}).filter(function(r){var c=cxForOrder({id:r.id,customerId:r.customerId,custPhone:r.phone,custEmail:r.email});return c&&c.id===p.id&&!found.some(function(o){return o.id===r.id;});}).forEach(function(r){var d=cxEl('details','cx-work-row'),s=cxEl('summary','',r.title+' · '+r.status+' · '+new Date(r.archivedAt).toLocaleDateString());d.append(s,cxEl('p','',r.notes||'No notes'));cxDetail.append(d);});
       if(!found.length)cxDetail.append(cxEl('p','cx-empty','New orders linked to this customer will appear here.'));
@@ -7006,8 +7014,9 @@
     return appConfirm('Details supplied with this '+kind+':\n'+reported+'\n\nCustomer you selected:\n'+selected+'\n\nConfirm that this record belongs to this customer. The original submitted details will be kept.',{title:'Confirm customer assignment',confirmLabel:'Assign to '+cxLabel(p),cancelLabel:current?'Keep current assignment':'Keep unassigned'});
   }
   function cxIdentityNotice(record,kind){
+    if(BrochIdentity.quote(record))return 'Customer optional';
     var p=kind==='invoice'?cxForInvoice(record):cxForOrder(record);if(p)return '';
-    return Object.hasOwn(cxLinks,kind+':'+(kind==='invoice'?record.no:record.id))&&cxLinks[kind+':'+(kind==='invoice'?record.no:record.id)]?'Previous customer link needs confirmation':'Unassigned · customer optional';
+    return Object.hasOwn(cxLinks,kind+':'+(kind==='invoice'?record.no:record.id))&&cxLinks[kind+':'+(kind==='invoice'?record.no:record.id)]&&BrochIdentity.captureSource(record,kind)?'Previous customer link needs confirmation':'Unassigned · customer optional';
   }
 
   function cxPicker(o,onPick,options){
@@ -7057,11 +7066,11 @@
     document.addEventListener('click',function(e){var profile=e.target.closest('[data-cx-profile]');if(profile){e.preventDefault();e.stopPropagation();cxOpen(profile.dataset.cxProfile);return;}var t=e.target.closest('[data-cx-order]');if(t){var o=getOrder(t.dataset.cxOrder);if(o)cxOpen((cxForOrder(o)||{}).id||'',function(p){cxAttachOrder(o,p);render();});}});
     cxSync(true).then(function(){if(typeof ivmCloudInit==='function')return ivmCloudInit();}).then(cxImportInvoiceCustomers);
     setTimeout(async function(){var a;try{a=JSON.parse(sessionStorage.getItem('bc-customer-action')||'null');}catch(_){}if(a&&Date.now()-a.at<300000){sessionStorage.removeItem('bc-customer-action');await cxSync(true);var p=cxResolve(a.id);if(p)cxAction(a.kind,p);}},900);
-    window.addEventListener('online',cxRefresh);setInterval(function(){if(!document.hidden)cxSync(true);},60000);
+    window.addEventListener('online',cxRefresh);setInterval(function(){if(!document.hidden)cxSync(true).then(cxScheduleCapture);},60000);
   }
   // Customer history: shared immutable customer events, never image copies.
   var chReady=false,chJob=Promise.resolve(),chTimer=null,chError='',chLimit=40,chCleanupPending=false;
-  function chOwner(e){var h=e.patch.history,p=cxConfirmedPerson(h.kind,h.id);return p?p.id:'';}
+  function chOwner(e){var h=e.patch.history;if(h.kind==='order'&&h.quote)return '';var p=cxConfirmedPerson(h.kind,h.id);return p?p.id:'';}
   function chRead(id,limit,before){
     var p=cxResolve(id);if(!p)return {version:2,records:[],next:null,total:0};
     var page=BrochCustomerHistory.page(cxEvents,p.id,chOwner,limit,before);
@@ -7246,31 +7255,117 @@
   function hyContactBlocked(kind,id){return Object.hasOwn(cxLinks,kind+':'+id)&&!cxLinks[kind+':'+id];}
   function hyDeletedMatch(phones,emails){return Object.values(cxProfiles).some(function(p){return p.deletedAt&&!p.mergedInto&&(p.phones.some(function(v){return phones.some(function(x){return cxPhone(x)===cxPhone(v);});})||p.emails.some(function(v){return emails.some(function(x){return cxEmail(x)===cxEmail(v);});}));});}
   function hyOrderIdentity(o){return Object.assign({address:''},cxRawIdentity(o,'order'));}
-  function hyAutoLinkOrders(){ /* Relationships require an explicit staff selection. */ }
-  function hyContactCandidates(){
-    var out=[];
-    function add(kind,id,title,c,notes,at){
-      if(hyContactBlocked(kind,id)||hyDeletedMatch(c.phones,c.emails)||(!c.phones.length&&!c.emails.length&&!cxLinks[kind+':'+id]))return;
-      var matches=cxMatch(c.phones,c.emails),reason=matches.length>1?'Phone and email match different customers.':!c.name&&!c.company?'The customer’s real name is missing.':hySuspectIdentity(c.name,c.company)?'This looks like a job title. Confirm the customer’s real name.':'Confirm which customer this belongs to.';
-      out.push({kind:kind,sourceId:String(id),sourceTitle:String(title||''),identity:c,notes:String(notes||'').slice(0,12000),reason:reason,matches:matches.map(function(p){return {id:p.id,name:p.name,company:p.company,phones:p.phones.slice(),emails:p.emails.slice()};}),at:Number(at)||0});
+  var cxCaptureTimer=null,cxCaptureJob=null,cxCaptureAgain=false;
+  var cxCaptureInvoices=[],cxCaptureOrders=new Map(),cxCaptureOrderReadOk=false;
+  async function cxReadCaptureSources(){
+    // Use cloud records only, not a mixed local/cloud cache. Read failures suppress capture.
+    cxCaptureInvoices=[];cxCaptureOrders=new Map();cxCaptureOrderReadOk=false;
+    if(!sb)return;
+    await Promise.all([
+      ivmCloudRead().then(function(rows){cxCaptureInvoices=rows;}).catch(function(){}),
+      sb.storage.from(BUCKET).download(ORDERS_FILE+'?t='+Date.now()).then(async function(r){
+        if(!r||r.error||!r.data)return;var data=JSON.parse(await r.data.text());if(!data||!Array.isArray(data.orders))return;
+        cxCaptureOrders=new Map(data.orders.filter(function(o){return o&&typeof o.id==='string';}).map(function(o){return [o.id,o];}));cxCaptureOrderReadOk=true;
+      }).catch(function(){})
+    ]);
+  }
+  function cxCaptureIdentity(kind,record){
+    if(kind==='invoice'&&record&&record.orderId&&(!cxCaptureOrderReadOk||BrochIdentity.quote(cxCaptureOrders.get(record.orderId))))return null;
+    return BrochIdentity.captureSource(record,kind);
+  }
+  function cxCaptureRows(){
+    var rows=[];
+    function add(kind,id,record,at,title){
+      if(!id||kind==='order'&&typeof _deletedIds!=='undefined'&&_deletedIds[id]||hyContactBlocked(kind,id)||BrochIdentity.confirmed(cxLinkMeta[kind+':'+id],kind,id))return;
+      var identity=cxCaptureIdentity(kind,record);if(!identity)return;
+      rows.push({kind:kind,sourceId:String(id),sourceTitle:String(title||''),identity:identity,notes:'',at:Number(at)||0});
     }
-    if(typeof ivmRecent==='function')ivmRecent().forEach(function(r){var x=r.data,c=x&&x.cust;if(!c||x.deleted||x.customerUnlinked||cxForInvoice(x))return;add('invoice',x.no,x.no,{name:cxText(c.name),company:cxText(c.company),phones:cxUnique([c.phone],cxPhone),emails:cxUnique([c.email],cxEmail),address:cxText(c.addr)},x.notes,r.at);});
-    (state.orders||[]).forEach(function(o){if(!o||o.trashed||o.drafting||o.customerUnlinked||cxForOrder(o))return;add('order',o.id,autoTitle(o),hyOrderIdentity(o),o.body,o.updatedAt||o.createdAt);});
-    return out.sort(function(a,b){return b.at-a.at;}).slice(0,200);
+    cxCaptureInvoices.forEach(function(r){var x=r.data;if(x)add('invoice',x.no,x,r.at,x.no);});
+    cxCaptureOrders.forEach(function(o){add('order',o.id,o,o.updatedAt||o.createdAt,o.title);});
+    return rows;
+  }
+  function cxCapturePlans(){
+    var rows=cxCaptureRows(),profiles=Object.values(cxProfiles),byContact=new Map();
+    rows.forEach(function(r){r.identity.phones.map(function(v){return 'p:'+v;}).concat(r.identity.emails.map(function(v){return 'e:'+v;})).forEach(function(k){if(!byContact.has(k))byContact.set(k,[]);byContact.get(k).push(r);});});
+    rows.forEach(function(r){
+      var plan=BrochIdentity.capturePlan(r.identity,profiles);
+      // Competing submitted identities must not create a contact by "first record wins".
+      if(plan.action==='create'){
+        var neighbors=r.identity.phones.map(function(v){return 'p:'+v;}).concat(r.identity.emails.map(function(v){return 'e:'+v;})).flatMap(function(k){return byContact.get(k)||[];});
+        if(neighbors.some(function(other){return other!==r&&!BrochIdentity.compatible(r.identity,other.identity);}))plan={action:'review',reason:'These contact details appear under different customer names or details.',matches:[]};
+      }
+      if(cxLinkMeta[r.kind+':'+r.sourceId]&&cxLinkMeta[r.kind+':'+r.sourceId].captureConflict&&plan.action!=='ignore')plan={action:'review',reason:'Different customer assignments were recorded. Choose the correct customer.',matches:plan.matches||[]};
+      r.plan=plan;
+    });
+    return rows;
+  }
+  async function cxCaptureHash(value){var bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)));return Array.from(new Uint8Array(bytes),function(v){return v.toString(16).padStart(2,'0');}).join('');}
+  function cxCaptureEquivalent(a,b){
+    if(a.eid!==b.eid||a.customerId!==b.customerId)return false;
+    if(!a.eid.startsWith('acp-'))return JSON.stringify(a.patch)===JSON.stringify(b.patch);
+    function canonical(p){return [p.source,cxText(p.name).toLowerCase(),cxText(p.company).toLowerCase(),(p.phones||[]).slice().sort(),(p.emails||[]).slice().sort()];}
+    return JSON.stringify(canonical(a.patch))===JSON.stringify(canonical(b.patch));
+  }
+  function cxCaptureEvent(eid,id,patch){
+    if(cxEvents[eid])return false;
+    var e={v:2,eid:eid,customerId:id,at:Date.now(),patch:patch};cxEvents[eid]=e;cxPending[eid]=e;return true;
+  }
+  function cxScheduleCapture(){
+    if(cxCaptureJob){cxCaptureAgain=true;return;}
+    clearTimeout(cxCaptureTimer);cxCaptureTimer=setTimeout(function(){cxCapturePass().catch(function(){});},700);
+  }
+  async function cxCapturePass(){
+    if(cxCaptureJob)return cxCaptureJob;
+    cxCaptureJob=(async function(){
+      await cxReadCaptureSources();cxPaint();
+      if(!cxCapturePlans().some(function(r){return r.plan.action==='create'||r.plan.action==='link';}))return;
+      await cxSync(true);if(cxStatus!=='Saved to cloud')return;
+      await cxReadCaptureSources();cxPaint();
+      var rows=cxCapturePlans().filter(function(r){return r.plan.action==='create'||r.plan.action==='link';}).sort(function(a,b){return b.identity.phones.length+b.identity.emails.length-a.identity.phones.length-a.identity.emails.length||b.at-a.at;});
+      var changed=false;
+      for(var row of rows.slice(0,30)){
+        var key=row.kind+':'+row.sourceId,c=row.identity;
+        // Recheck after every asynchronous hash: never replace a chosen/unlinked customer.
+        var digest=await cxCaptureHash([c.name.toLowerCase(),c.company.toLowerCase(),c.phones.slice().sort(),c.emails.slice().sort()]);
+        var plan=BrochIdentity.capturePlan(c,Object.values(cxProfiles)),id=plan.customerId||'customer-'+digest;
+        var linkHash=await cxCaptureHash([row.kind,row.sourceId,id,c]);
+        var source=row.kind==='invoice'?(cxCaptureInvoices.find(function(r){return r.data.no===row.sourceId;})||{}).data:cxCaptureOrders.get(row.sourceId);
+        if(!source||JSON.stringify(cxCaptureIdentity(row.kind,source))!==JSON.stringify(c)||hyContactBlocked(row.kind,row.sourceId)||cxConfirmedPerson(row.kind,row.sourceId)||cxLinkMeta[key]&&cxLinkMeta[key].captureConflict)continue;
+        var fresh=BrochIdentity.capturePlan(c,Object.values(cxProfiles));
+        if(fresh.action!==plan.action||fresh.customerId!==plan.customerId||!['create','link'].includes(fresh.action))continue;
+        if(plan.action==='create'){
+          if(cxProfiles[id]||hyDeletedMatch(c.phones,c.emails))continue;
+          changed=cxCaptureEvent('acp-'+digest,id,{source:'automatic',name:c.name,company:c.company,phones:c.phones,emails:c.emails})||changed;
+        }
+        changed=cxCaptureEvent('acl-'+linkHash,id,{link:{kind:row.kind,recordId:row.sourceId,customerId:id,identityVersion:1,confirmed:true,method:'structured-fields',evidence:c}})||changed;
+        cxRebuild();
+      }
+      if(changed){cxCache();cxPaint();await cxSync(false);if(cxStatus==='Saved to cloud'&&rows.length>30)cxCaptureAgain=true;}
+    })().finally(function(){cxCaptureJob=null;var again=cxCaptureAgain;cxCaptureAgain=false;if(again&&cxStatus==='Saved to cloud')cxScheduleCapture();});
+    return cxCaptureJob;
+  }
+  function hyAutoLinkOrders(){cxScheduleCapture();}
+  function hyContactCandidates(){
+    return cxCapturePlans().filter(function(r){return r.plan.action==='review';}).map(function(r){
+      r.reason=r.plan.reason;r.matches=(r.plan.matches||[]).map(function(p){return {id:p.id,name:p.name,company:p.company,phones:p.phones.slice(),emails:p.emails.slice()};});delete r.plan;return r;
+    }).sort(function(a,b){return b.at-a.at;});
   }
   function hySource(kind,id){if(kind==='order')return getOrder(id);if(kind==='invoice'&&typeof ivmRecent==='function'){var r=ivmRecent().find(function(r){return r.no===id;});return r&&r.data;}return null;}
   async function hyLinkRecord(kind,id,p){
-    var record=hySource(kind,id),fresh=cxResolve(p&&p.id);if(!record||!fresh)throw Error('That record or customer is no longer available.');
+    await cxSync(true);if(cxStatus!=='Saved to cloud')throw Error('Could not verify current customer records. Try again when connected.');
+    var record=hySource(kind,id),fresh=p?cxResolve(p.id):null;if(!record||p&&!fresh)throw Error('That record or customer is no longer available.');
     if(record.deleted||record.trashed)throw Error('Open an active record before linking a customer.');
+    var before=JSON.stringify(record),profileBefore=JSON.stringify(fresh),linkBefore=cxLinks[kind+':'+id];
     if(!(await cxReviewAssignment(kind,record,fresh)))throw Error('Customer assignment cancelled. Nothing was changed.');
-    // Only this explicit staff action creates an authoritative relationship.
-    cxLink(kind,id,fresh.id,true);cxPaint();if(typeof cxInvoicePaint==='function')cxInvoicePaint();if(typeof render==='function')render();return fresh;
+    if(JSON.stringify(hySource(kind,id))!==before||cxLinks[kind+':'+id]!==linkBefore||fresh&&JSON.stringify(cxResolve(fresh.id))!==profileBefore)throw Error('The record changed. Reopen it before assigning.');
+    if(kind==='order'){cxRememberInput(record);record.customerId=fresh?fresh.id:'';record.customerUnlinked=!fresh;record.customerProfile=fresh?{name:fresh.name,company:fresh.company}:null;record.custName=fresh?fresh.name||'':record.customerInput.name;record.custPhone=fresh?fresh.phones[0]||'':record.customerInput.phones[0]||'';record.contact=record.custPhone;record.custEmail=fresh?fresh.emails[0]||'':record.customerInput.emails[0]||'';record.updatedAt=Date.now();persist();}
+    cxLink(kind,id,fresh?fresh.id:'',true);cxPaint();if(typeof cxInvoicePaint==='function')cxInvoicePaint();if(typeof render==='function')render();return fresh;
   }
   async function hyReviewContacts(){
-    if(!(await cxCanLeave()))return;cxBody.classList.add('cx-has-detail');cxDetail.dataset.editing='true';cxDetail.dataset.dirty='false';cxDetail.replaceChildren(cxButton('‹ All customers',function(){cxDetail.dataset.editing='false';cxCurrent='';cxPaint();},'cx-button cx-back'),cxEl('h2','','Review contact details'),cxEl('p','cx-empty','Confirm the person or business behind these records. Existing orders and invoices stay intact.'));
+    if(!(await cxCanLeave()))return;cxBody.classList.add('cx-has-detail');cxDetail.dataset.editing='true';cxDetail.dataset.dirty='false';cxDetail.replaceChildren(cxButton('‹ All customers',function(){cxDetail.dataset.editing='false';cxCurrent='';cxPaint();},'cx-button cx-back'),cxEl('h2','','Review contact details'),cxEl('p','cx-empty','Resolve conflicting customer details. Incomplete records and unaccepted quotes are left unassigned.'));
     var rows=hyContactCandidates();if(!rows.length)cxDetail.append(cxEl('p','cx-empty','Everything with usable contact details is already linked.'));
     rows.forEach(function(row){var c=row.identity,card=cxEl('section','hy-contact-review'),head=cxEl('div');head.append(cxEl('small','cx-caption',row.kind==='invoice'?'INVOICE':'ORDER'),cxEl('h3','',row.sourceTitle||'Untitled order'));card.append(head,cxEl('p','hy-review-reason',row.reason));[c.company,c.name].concat(c.phones,c.emails).filter(Boolean).forEach(function(v){card.append(cxEl('p','hy-review-value',v));});var status=cxEl('p','cx-form-status'),actions=cxEl('div','cx-actions');
-      actions.append(cxButton('Choose customer',async function(){var choose=async function(p){try{await hyLinkRecord(row.kind,row.sourceId,p);await cxSync(false);await cxOpen();hyReviewContacts();}catch(e){status.textContent=e.message;}};choose.pickDirect=true;await cxOpen('',choose);}),cxButton('New customer',function(){cxEdit(null,async function(p){try{await hyLinkRecord(row.kind,row.sourceId,p);await cxSync(false);hyReviewContacts();}catch(e){status.textContent=e.message;}},{name:hySuspectIdentity(c.name,c.company)?'':c.name,company:c.company,phones:c.phones,emails:c.emails,addr:c.address});}));card.append(actions,status);cxDetail.append(card);
+      actions.append(cxButton('Choose customer',async function(){var choose=async function(p){try{await hyLinkRecord(row.kind,row.sourceId,p);await cxSync(false);await cxOpen();hyReviewContacts();}catch(e){status.textContent=e.message;}};choose.pickDirect=true;await cxOpen('',choose);}),cxButton('New customer',function(){cxEdit(null,async function(p){try{await hyLinkRecord(row.kind,row.sourceId,p);await cxSync(false);hyReviewContacts();}catch(e){status.textContent=e.message;}},{name:c.name,company:c.company,phones:c.phones,emails:c.emails,addr:c.address});}));actions.append(cxButton('Keep unassigned',async function(){if(!await appConfirm('Keep this record independently, without a customer?',{title:'Keep unassigned',confirmLabel:'Keep unassigned'}))return;try{await cxSync(true);if(cxStatus!=='Saved to cloud')throw Error('Could not verify current customer records. Try again when connected.');if(cxConfirmedPerson(row.kind,row.sourceId))throw Error('This record was already assigned. Reopen it before changing the customer.');await hyLinkRecord(row.kind,row.sourceId,null);await cxSync(false);await hyReviewContacts();}catch(e){status.textContent=e.message;}},'cx-button cx-quiet'));card.append(actions,status);cxDetail.append(card);
     });
   }
   function hyDraftRead(){try{var d=JSON.parse(localStorage.getItem(HY_DRAFT)||'null');return d&&d.v===1&&typeof d.text==='string'&&d.text.length<=100000?d:null;}catch(_){return null;}}
@@ -7301,7 +7396,6 @@
     }catch(_){entry.state='uncertain';entry.at=Date.now();try{hyMessageStore(entry);}catch(_){}return {saved:false,sent:false,attempted:true,uncertain:true,error:'Could not confirm the send. Check your gateway or sent email before trying again.'};}
   }
   function hyInit(){
-    var originalRender=render;render=function(){hyAutoLinkOrders();return originalRender.apply(this,arguments);};
     if(CX_PAGE==='office'){var ctx;try{ctx=JSON.parse(sessionStorage.getItem('bc-assistant-context')||'null');sessionStorage.removeItem('bc-assistant-context');}catch(_){}if(ctx)setTimeout(function(){hyAssist(ctx);},500);}
     window.addEventListener('beforeunload',function(){if(typeof baInput!=='undefined'&&baInput&&baInput.value)hyDraftSave(baInput.value,baMode);});
   }
