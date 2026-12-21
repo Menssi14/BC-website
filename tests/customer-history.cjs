@@ -19,7 +19,7 @@ function integration(initial={}){
  };
  const c={BrochCustomerHistory:H,crypto:webcrypto,TextEncoder,Blob,Date,Promise,Object,Set,Map,Number,JSON,
   cxEvents:initial.events||{},cxPending:initial.pending||{},cxBusy:null,cxStatus:'',CX_DIR:'_customers/events-v2',cxLinks:{},
-  cxResolve:id=>id?{id,name:'Customer'}:null,cxForOrder:o=>o.customerId?{id:o.customerId}:null,
+  cxResolve:id=>id?{id,name:'Customer'}:null,cxConfirmedPerson:()=>null,cxForOrder:o=>o.customerId?{id:o.customerId}:null,
   cxForInvoice:x=>x.customerId?{id:x.customerId}:null,cxRebuild(){},cxPaint(){},
   cxCache(){saved=JSON.stringify({events:c.cxEvents,pending:c.cxPending});return true;},
   sb:{storage:{from:()=>storage}},BUCKET:'files',setTimeout:()=>1,clearTimeout(){},
@@ -35,7 +35,7 @@ function integration(initial={}){
 }
 (async()=>{
  const first=await add({...order,images:['PRIVATE_IMAGE'],body:'PRIVATE_NOTES',email:'PRIVATE_EMAIL'});
- assert(H.valid(first));assert.equal(first.patch.history.summary,'Order on file · New');
+ assert(H.valid(first));assert.equal(first.customerId,'','History is a record log, not a guessed customer assignment');assert.equal(first.patch.history.summary,'Order on file · New');
  assert(!JSON.stringify(first).includes('PRIVATE_'),'No photos, notes, contact details or arbitrary fields in history');
  assert.equal(await add({...order,title:'Renamed order',revision:now+1}),null,'No routine edit noise');
  const stage=await add({...order,stage:'Production',revision:now+2},now+2);
@@ -65,7 +65,7 @@ function integration(initial={}){
  assert.equal(page.records.length,2);assert(page.next);assert.equal(H.page(events,person,()=>owner,2,page.next).records.length,2);
  owner='other';assert.equal(H.page(events,person,()=>owner,40).records.length,0,'Reassignment cannot expose another customer’s history');
  owner='';assert.equal(H.page(events,person,()=>owner,40).records.length,0,'Explicit unlink is respected');
- owner=person;const merged=Object.assign({},events,{[copy.eid+'x']:{...copy,eid:'ch-'+'0'.repeat(64),customerId:'merged-customer',patch:{history:{...copy.patch.history,customerId:'merged-customer'}}}});
+ owner=person;const merged=Object.assign({},events,{[copy.eid+'x']:{...copy,eid:'ch-'+'0'.repeat(64)}});
  assert.equal(H.page(merged,person,()=>owner,100).records.length,H.page(events,person,()=>owner,100).records.length,'Merging identities does not repeat the same revision');
  const app=integration();await app.c.cxSync(true);app.setFail(true);
  app.state.orders.push({id:order.id,customerId:person,title:order.title,stage:'New',updatedAt:now,createdAt:now});

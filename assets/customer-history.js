@@ -1,4 +1,4 @@
-/* Broch customer history v1. Text-only facts; original records own all files. */
+/* Broch customer history v2. Text-only facts; original records own all files. */
 (function(root,factory){
   var api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -12,8 +12,8 @@
   function stamp(value){return Number.isFinite(value)&&value>0?Math.trunc(value):0;}
   function amount(value){return Number.isSafeInteger(value)&&value>=0?value:0;}
   function snapshot(input){
-    if(!input||!['order','invoice'].includes(input.kind)||!input.id||!input.customerId)return null;
-    var row={v:1,kind:input.kind,id:text(input.id,100),customerId:text(input.customerId,100),
+    if(!input||!['order','invoice'].includes(input.kind)||!input.id)return null;
+    var row={v:2,kind:input.kind,id:text(input.id,100),customerId:'',
       title:text(input.title)||'Untitled order',revision:stamp(input.revision),createdAt:stamp(input.createdAt)};
     if(input.kind==='order')Object.assign(row,{stage:text(input.stage,50),quote:!!input.quote,
       trashed:!!input.trashed,deleted:!!input.deleted,completed:!!input.completed});
@@ -23,7 +23,7 @@
   function valid(event){
     var h=event&&event.patch&&event.patch.history;
     return !!(event&&event.v===2&&/^ch-[a-f0-9]{64}$/.test(event.eid)&&stamp(event.at)&&h&&
-      h.v===1&&['order','invoice'].includes(h.kind)&&h.id&&h.customerId===event.customerId&&
+      h.v===2&&['order','invoice'].includes(h.kind)&&h.id&&h.customerId===''&&event.customerId===''&&
       Number.isFinite(h.revision)&&typeof h.summary==='string'&&h.summary.length<=300);
   }
   function signature(h){
@@ -51,13 +51,12 @@
     return 'Order status updated';
   }
   async function plan(input,events,now,cryptoAPI){
-    if(!input||input.customerConfirmed!==true)return null;
     var row=snapshot(input);if(!row)return null;
     var old=latest(events,row),previous=old&&old.patch.history;
     if(row.kind==='invoice'&&row.deleted&&previous){row.total=previous.total;row.paid=previous.paid;}
     if(previous&&(row.revision<previous.revision||signature(row)===signature(previous)))return null;
     // Same source revision/state on two devices has one immutable event ID.
-    var key=JSON.stringify([1,row.kind,row.id,row.customerId,row.revision,signature(row)]);
+    var key=JSON.stringify([2,row.kind,row.id,row.customerId,row.revision,signature(row)]);
     var bytes=await cryptoAPI.subtle.digest('SHA-256',new TextEncoder().encode(key));
     var eid='ch-'+Array.from(new Uint8Array(bytes)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
     if(events[eid])return null;
@@ -72,7 +71,7 @@
   }
   function page(events,customerId,resolveOwner,limit,before){
     limit=Math.max(1,Math.min(100,Math.trunc(Number(limit)||40)));
-    var seen=new Set(),rows=Object.values(events||{}).filter(valid).filter(function(e){return e.patch.history.customerConfirmed===true&&resolveOwner(e)===customerId;})
+    var seen=new Set(),rows=Object.values(events||{}).filter(valid).filter(function(e){return resolveOwner(e)===customerId;})
       .sort(function(a,b){return a.at-b.at||a.eid.localeCompare(b.eid);}).filter(function(e){
         var h=e.patch.history,key=JSON.stringify([h.kind,h.id,h.revision,signature(h)]);
         if(seen.has(key))return false;seen.add(key);return true;
@@ -80,6 +79,6 @@
     if(before){var start=rows.findIndex(function(e){return e.eid===before;});if(start<0)return {records:[],next:null,total:rows.length};rows=rows.slice(start+1);}
     return {records:rows.slice(0,limit),next:rows.length>limit?rows[limit-1].eid:null,total:rows.length};
   }
-  return {version:1,messageDays:MESSAGE_DAYS,trashDays:TRASH_DAYS,snapshot:snapshot,valid:valid,latest:latest,plan:plan,
+  return {version:2,messageDays:MESSAGE_DAYS,trashDays:TRASH_DAYS,snapshot:snapshot,valid:valid,latest:latest,plan:plan,
     signature:signature,expiredMessage:expiredMessage,photosAvailable:photosAvailable,page:page,text:text};
 });
