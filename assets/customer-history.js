@@ -51,6 +51,7 @@
     return 'Order status updated';
   }
   async function plan(input,events,now,cryptoAPI){
+    if(!input||input.customerConfirmed!==true)return null;
     var row=snapshot(input);if(!row)return null;
     var old=latest(events,row),previous=old&&old.patch.history;
     if(row.kind==='invoice'&&row.deleted&&previous){row.total=previous.total;row.paid=previous.paid;}
@@ -71,7 +72,7 @@
   }
   function page(events,customerId,resolveOwner,limit,before){
     limit=Math.max(1,Math.min(100,Math.trunc(Number(limit)||40)));
-    var seen=new Set(),rows=Object.values(events||{}).filter(valid).filter(function(e){return resolveOwner(e)===customerId;})
+    var seen=new Set(),rows=Object.values(events||{}).filter(valid).filter(function(e){return e.patch.history.customerConfirmed===true&&resolveOwner(e)===customerId;})
       .sort(function(a,b){return a.at-b.at||a.eid.localeCompare(b.eid);}).filter(function(e){
         var h=e.patch.history,key=JSON.stringify([h.kind,h.id,h.revision,signature(h)]);
         if(seen.has(key))return false;seen.add(key);return true;
