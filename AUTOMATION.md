@@ -36,6 +36,8 @@ SMS uses its existing stable request ID and gateway deduplication. Reviewed emai
 
 Text and email tests use mock transports. Do not send live test messages to customer records.
 
+The Customers hold menu also exposes a separate manual quick-message composer (`assets/quick-message.js`) with direct phone/email entry, local drafts and exact Send review. It does not create a customer or link the recipient by inference. It passes durable IDs through the existing SMS and email adapters; accepted, interrupted or uncertain attempts cannot automatically resend unchanged content. This manual workflow does not relax the Assistant tools’ saved-customer and saved-recipient requirements.
+
 ## Employee notifications
 
 Staff remain in `_office/employees-v1`, separate from Customers. Employee sync returns a fresh-read result without requiring the Admin UI to be opened. `search_records` and `get_record` support `employees`, including the master notification switch and quote channel preferences.

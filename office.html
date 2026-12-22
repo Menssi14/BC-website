@@ -1493,6 +1493,7 @@
 <link rel="stylesheet" href="/assets/office-navigation.css?v=20261222-phase2">
 <script src="/assets/office-navigation.js?v=20261222-phase2"></script>
 <script src="/assets/office-controls.js?v=20261222-shared-bar"></script>
+<script src="/assets/quick-message.js?v=20261222-direct"></script>
 </head>
 <body class="sales-app office-sections">
 
@@ -7774,7 +7775,8 @@
   // End hybrid workspace v1.
 
   function officeSectionsInit(){
-    var assistant=$('aiOpen'),shopDecorated=false,controlBars={};
+    var assistant=$('aiOpen'),shopTools=null,controlBars={};
+    assistant.textContent='AI';assistant.setAttribute('aria-label','AI assistant');assistant.title='AI assistant';
     function decorate(name,node){
       var head=node.querySelector(name==='shop'?'.ix-header':'.cx-head'),actions=head.querySelector(name==='shop'?'.ix-header-actions':'.cx-head-actions');
       Array.from(actions.querySelectorAll('button')).forEach(function(button){if(button.textContent.trim()==='Done')button.classList.add('office-root-done');});
@@ -7785,18 +7787,31 @@
         var add=name==='customers'?head.querySelector('[aria-label="Add customer"]'):name==='shop'?ixAddButton:salesInvoices.querySelector('[aria-label="New invoice"]');
         var panel=name==='customers'?cxSearch.parentNode:name==='shop'?ixSearchWrap:salesSearch.parentNode;
         BrochOfficeControls.bar(node,{shop:name==='shop',search:search,add:add,panel:panel,assistant:assistant,searchIcon:workspaceSearch,plusIcon:workspacePlus});
-        if(name==='customers')BrochOfficeControls.customerOptions(node,$('contactCustomerOpen'));
+        if(name==='customers')BrochOfficeControls.customerOptions(node,$('contactCustomerOpen'),[cxButton('Send text',function(){closeCustomerOptions();quickMessage.open('text');}),cxButton('Send email',function(){closeCustomerOptions();quickMessage.open('email');})]);
         if(name==='sales'){var invoiceSearch=search.onclick;search.onclick=function(){salesView('invoices');invoiceSearch();};}
       }
-      if(name==='shop'&&!shopDecorated){
-        shopDecorated=true;var title=$('ixTitle'),hold=cxButton('Shop',null,'office-shop-title');
-        hold.setAttribute('aria-label','Shop. Press and hold for Admin');hold.title='Press and hold for Admin';title.replaceChildren(hold);emWireAdminHold(hold);
-        var tools=cxEl('div','office-shop-tools');tools.setAttribute('role','group');tools.setAttribute('aria-label','Shop tools');
-        var toolClose={dueCalendarOpen:'dueCalendarClose',sizesOpen:'dtfClose',colorCodesOpen:'colorCodesClose',heatSettingsOpen:'heatSettingsClose'};
-        [['dueCalendarOpen','Calendar'],['sizesOpen','Sizes'],['colorCodesOpen','Color codes'],['heatSettingsOpen','Heat-press settings']].forEach(function(entry){var button=$(entry[0]),close=$(toolClose[entry[0]]);button.className='office-utility';button.setAttribute('aria-label',entry[1]);button.title=entry[1];button.addEventListener('click',function(){close.focus();});close.addEventListener('click',function(){button.focus();});tools.append(button);});
-        ixSearchWrap.after(tools);
-      }
       document.body.dataset.officeSection=name;document.title='Broch · '+{customers:'Customers',shop:'Shop',sales:'Sales'}[name];
+    }
+    function closeCustomerOptions(){var menu=cxOverlay.querySelector('.office-options');if(menu)menu.open=false;}
+    var quickMessage=BrochQuickMessage.create({storage:localStorage,id:function(){return crypto.randomUUID();},confirm:appConfirm,returnFocus:function(){return $('navCustomers');},send:async function(message){
+      var isText=message.channel==='text',url=isText?'/api/send-text':'/api/notify';
+      var headers={'Content-Type':'application/json'};if(isText)headers['X-Broch-SMS-Key']=TEXT_SEND_KEY;
+      var body=isText?{phone:message.to,message:message.message,id:message.requestId}:{email:message.to,kind:'custom',subject:message.subject,heading:'',message:message.message,requestId:message.requestId};
+      var response=await fetch(url,{method:'POST',headers:headers,body:JSON.stringify(body)}),result=await response.json();
+      return {accepted:!!(response.ok&&(isText?result.accepted:result.ok)),uncertain:!!result.uncertain,error:result.error};
+    }});
+    function openShopTools(){
+      if(!shopTools){
+        shopTools=cxEl('div','cx-overlay office-tools-menu');shopTools.hidden=true;shopTools.setAttribute('role','dialog');shopTools.setAttribute('aria-modal','true');shopTools.setAttribute('aria-label','Shop tools');
+        var box=cxEl('div','cx-workspace'),head=cxEl('header','cx-head'),list=cxEl('div','office-tool-list');
+        function close(){shopTools.hidden=true;$('navShop').focus();}
+        var done=cxButton('Done',close,'cx-button cx-quiet');done.setAttribute('aria-label','Close Shop tools');head.append(cxEl('h2','','Shop tools'),done);
+        var toolClose={dueCalendarOpen:'dueCalendarClose',sizesOpen:'dtfClose',colorCodesOpen:'colorCodesClose',heatSettingsOpen:'heatSettingsClose'};
+        [['dueCalendarOpen','Calendar'],['sizesOpen','Sizes'],['colorCodesOpen','Color codes'],['heatSettingsOpen','Heat-press settings']].forEach(function(entry){var button=$(entry[0]),exit=$(toolClose[entry[0]]),icon=button.querySelector('svg');button.className='cx-person office-tool-row';button.setAttribute('aria-label',entry[1]);button.title=entry[1];button.replaceChildren(icon,cxEl('span','',entry[1]));button.addEventListener('click',function(){shopTools.hidden=true;exit.focus();});exit.addEventListener('click',function(){$('navShop').focus();});list.append(button);});
+        box.append(head,list);shopTools.append(box);document.body.append(shopTools);shopTools.onclick=function(e){if(e.target===shopTools)close();};
+        document.addEventListener('keydown',function(e){if(shopTools.hidden||!shopTools.contains(e.target))return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key==='Tab'){var all=Array.from(shopTools.querySelectorAll('button')),first=all[0],last=all[all.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
+      }
+      shopTools.hidden=false;shopTools.querySelector('button').focus();
     }
     var views={
       customers:{node:function(){return cxOverlay;},mount:function(){return cxOverlay;},refresh:function(){cxPaint();cxRefresh();}},
@@ -7819,7 +7834,8 @@
       },
       orders:function(trash){window.location.href=trash?'/orders#trash':'/orders';}
     });
-    BrochOfficeControls.hold($('navShop'),async function(){await officeNavigation.show('shop');emOpen();},'Shop. Press and hold for Admin');
+    BrochOfficeControls.hold($('navShop'),async function(){await officeNavigation.show('shop');openShopTools();},'Shop. Press and hold for tools');
+    BrochOfficeControls.hold($('navSales'),async function(){await officeNavigation.show('sales');emOpen();},'Sales. Press and hold for Admin');
     BrochOfficeControls.hold($('navCustomers'),async function(){await officeNavigation.show('customers');var title=cxOverlay.querySelector('.cx-hold-title');if(title)title.click();},'Customers. Press and hold for options');
     officeNavigation.show(hashSection()||(Object.prototype.hasOwnProperty.call(views,remembered)?remembered:'customers'),{replace:true});
   }

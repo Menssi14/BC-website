@@ -28,13 +28,14 @@
     config.search.setAttribute('aria-controls',config.panel.id);config.search.setAttribute('aria-expanded',String(!config.panel.hidden));
     config.search.addEventListener('click',function(){config.search.setAttribute('aria-expanded',String(!config.panel.hidden));});
   }
-  function customerOptions(node,contact){
+  function customerOptions(node,contact,quickActions){
     var box=node.querySelector('.cx-customer-workspace');
     function move(){
       if(!box.classList.contains('cx-hold-ready'))return false;
       var menu=box.querySelector('.cx-hold-options'),list=menu.querySelector('.cx-more-menu');
       menu.classList.add('office-options');box.append(menu);
       contact.className='cx-button';contact.textContent='Contact customer';list.prepend(contact);
+      (quickActions||[]).slice().reverse().forEach(function(button){list.prepend(button);});
       menu.addEventListener('toggle',function(){var tab=document.getElementById('navCustomers');tab.setAttribute('aria-expanded',String(menu.open));if(!menu.open&&!node.hidden&&(menu.contains(document.activeElement)||document.activeElement===box.querySelector('.cx-hold-title')))tab.focus();});
       return true;
     }
