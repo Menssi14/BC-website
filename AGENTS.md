@@ -10,6 +10,8 @@ For every design or development task, start with [the AI master guide](docs/AI-G
 
 ## Permanent interface interaction rule
 
+Orders is the owner's approved baseline. Do not change its layout, controls, or workflow unless the owner specifically requests that Orders change. Do not add a search control. Trash opens by holding the Orders bottom tab; a short tap opens the board. Keep the separate Trash button removed. This is a specific navigation refinement, not permission for a broader Orders redesign.
+
 Do not add three-dot, ellipsis, or overflow buttons for extra settings anywhere in Broch Custom. Keep primary actions visible and place secondary settings behind a press-and-hold on the associated existing heading, tile, or record (normally 650 ms). Preserve access to every existing option. A short tap must keep its ordinary action or do nothing; cancel a hold when the pointer moves, leaves, or is released early. Keep keyboard and assistive-technology activation available without adding visual clutter. Customers options are opened by holding the Customers heading.
 
 ## Permanent modular architecture rule

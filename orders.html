@@ -109,7 +109,7 @@
      Everything the old top bar held, plus the new-order button,
      down where a thumb reaches. */
   .bnav{ position:fixed; left:0; right:0; bottom:0; z-index:70;
-    display:grid; grid-template-columns:repeat(4,1fr);
+    display:grid; grid-template-columns:repeat(3,1fr);
     background:var(--cream); border-top:1px solid var(--line);
     padding-bottom:env(safe-area-inset-bottom,0px);
     box-shadow:0 -2px 16px rgba(var(--ink-rgb),.07); }
@@ -1281,11 +1281,6 @@
   @keyframes wznew{ 0%,30%{ box-shadow:0 0 0 4px var(--go); } 100%{ box-shadow:var(--shadow); } }
 </style>
 <style>
-.order-search{display:flex;align-items:center;gap:8px;margin:0 0 8px}
-.order-search [hidden],.order-search[hidden]{display:none}
-.order-search button,.order-search input{box-sizing:border-box;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--note);color:var(--ink)}
-.order-search button{display:grid;place-items:center;width:44px;padding:0;cursor:pointer}
-.order-search input{flex:1;min-width:0;padding:7px 12px;font:20px 'Teko',sans-serif}
 </style>
 <style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}</style>
 <style>#trashTools[hidden]{display:none}#trashTools{display:flex;justify-content:flex-end;margin-bottom:14px}#trashTools button{font:20px Teko,sans-serif;padding:12px 18px;border:1px solid var(--line-strong);border-radius:12px;background:var(--note);color:var(--green);min-height:48px}</style>
@@ -1297,6 +1292,8 @@
 <link rel="stylesheet" href="/assets/customer-profile.css?v=20261221-compact">
 <script src="/assets/customer-history.js"></script>
 <script src="/assets/customer-identity.js?v=20261221-capture"></script>
+<script src="/assets/orders-tab.js?v=20261222-hold-trash"></script>
+<style>#navBoard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}#navBoard.is-holding{opacity:.6}</style>
 </head>
 <body class="orders-app">
 <button class="orders-quick-toggle orders-simple-toggle" id="simpleModeToggle" type="button" aria-label="Minimalist Mode" aria-pressed="false" title="Minimalist Mode: Off">Simple Mode</button>
@@ -1623,12 +1620,6 @@
 </div>
 
 <div class="wrap">
-<div class="order-search" id="orderSearch" hidden>
-  <button id="orderSearchToggle" type="button" aria-label="Search orders" aria-expanded="false" aria-controls="orderSearchInput">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-  </button>
-  <input id="orderSearchInput" type="search" aria-label="Find an order" placeholder="Title, customer, or notes" hidden>
-</div>
 <div id="trashTools" hidden><button id="orderHistoryOpen" type="button">Order History ›</button></div><div id="board"><div class="orders-load-state" role="status" aria-live="polite"><div class="orders-load-spinner" aria-hidden="true"></div><div class="orders-load-title">Loading orders</div><div class="orders-load-copy">Getting the latest order board&hellip;</div></div></div></div>
 
 <nav class="bnav" id="bnav" aria-label="Sections">
@@ -1637,9 +1628,6 @@
   </button>
   <button class="bnav-i" id="navLinks" type="button">
     <span class="bnav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/><path d="M10 12v2h4v-2"/></svg></span><span class="bnav-l">Office</span>
-  </button>
-  <button class="bnav-i" id="navTrash" type="button">
-    <span class="bnav-ic"><svg width="20" height="20" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 1200.00 1200.00"> <path fill="currentColor" d=" M 599.99 131.26 Q 648.65 131.26 678.00 131.32 Q 691.04 131.34 705.24 136.32 C 743.17 149.61 768.44 184.32 768.69 224.51 Q 768.74 231.86 768.74 280.73 A 0.54 0.54 0.0 0 0 769.28 281.27 Q 857.30 281.27 955.25 281.27 C 973.11 281.27 987.78 292.06 992.36 309.07 C 996.67 325.10 990.12 341.51 976.33 350.36 Q 966.93 356.39 953.75 356.31 Q 938.84 356.22 917.35 356.28 A 0.69 0.69 0.0 0 0 916.66 356.93 Q 889.02 854.51 885.80 913.75 Q 884.71 933.71 882.81 942.47 C 871.41 995.18 824.68 1031.58 771.25 1031.26 Q 768.41 1031.25 600.01 1031.25 Q 431.60 1031.25 428.77 1031.27 C 375.33 1031.59 328.60 995.19 317.20 942.48 Q 315.30 933.72 314.21 913.76 Q 310.99 854.52 283.33 356.94 A 0.69 0.69 0.0 0 0 282.64 356.29 Q 261.15 356.23 246.24 356.32 Q 233.06 356.41 223.66 350.38 C 209.87 341.53 203.32 325.12 207.62 309.09 C 212.20 292.08 226.87 281.29 244.73 281.28 Q 342.68 281.28 430.70 281.28 A 0.54 0.54 0.0 0 0 431.24 280.74 Q 431.24 231.87 431.29 224.52 C 431.54 184.33 456.81 149.62 494.74 136.32 Q 508.94 131.34 521.98 131.32 Q 551.33 131.26 599.99 131.26 Z M 600.00 281.28 Q 689.07 281.28 693.52 281.25 A 0.21 0.21 0.0 0 0 693.73 281.04 Q 693.82 270.02 693.74 225.76 C 693.72 214.05 685.45 206.20 673.75 206.24 Q 664.72 206.27 600.00 206.27 Q 535.29 206.27 526.26 206.24 C 514.56 206.20 506.29 214.05 506.27 225.76 Q 506.19 270.02 506.28 281.04 A 0.21 0.21 0.0 0 0 506.49 281.25 Q 510.93 281.28 600.00 281.28 Z M 600.00 956.28 Q 760.15 956.28 771.50 956.26 C 792.61 956.21 809.12 941.30 810.28 920.25 Q 813.96 853.91 841.60 356.67 A 0.44 0.44 0.0 0 0 841.16 356.21 Q 807.01 356.27 599.99 356.27 Q 392.98 356.28 358.83 356.22 A 0.44 0.44 0.0 0 0 358.39 356.68 Q 386.04 853.92 389.73 920.26 C 390.89 941.31 407.40 956.22 428.51 956.26 Q 439.85 956.29 600.00 956.28 Z" /> <g fill="currentColor"> <rect x="-32.78" y="-221.09" transform="translate(469.73,657.08) rotate(-2.0)" width="65.56" height="442.18" rx="32.29"/> <rect x="567.21" y="436.08" width="65.58" height="440.32" rx="32.28"/> <rect x="-32.81" y="-221.03" transform="translate(730.26,657.07) rotate(2.0)" width="65.62" height="442.06" rx="32.30"/> </g> </svg><span class="bnav-badge" id="navTrashBadge" hidden></span></span><span class="bnav-l">Trash</span>
   </button>
   <button class="bnav-i bnav-new" id="fab" type="button" title="New order">
     <span class="bnav-ic"><span class="bnav-plus"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="bnav-l">New</span>
@@ -2233,7 +2221,7 @@
   var TYPES=['Embroidery','Printed','Engraving','Other','DTF','Sublimation','Vinyl','NOTE'];
   var COLORS=[{n:'Black',h:'#1d1d1d'},{n:'Grey',h:'#9aa0a6'},{n:'White',h:'#ffffff'},{n:'Beige',h:'#e6d2a8'},{n:'Brown',h:'#6b4a2f'},{n:'Dark Blue',h:'#22304f'},{n:'Blue',h:'#2b5fd0'},{n:'Green',h:'#3c8c5a'},{n:'Yellow',h:'#e8c93c'},{n:'Orange',h:'#e8732a'},{n:'Red',h:'#c62828'},{n:'Pink',h:'#e58aa6'},{n:'Purple',h:'#6b4a9e'},{n:'Gold',h:'#c9a24b'}];
   function colorHex(name){ for(var i=0;i<COLORS.length;i++)if(COLORS[i].n===name)return COLORS[i].h; return '#cccccc'; }
-  var state={orders:[],daily:{date:'',tasks:[],carried:0,updatedAt:0},inv:{lines:[],updatedAt:0}}; var ui={typeFilter:'',filterOpen:false,view:'board'}; var editing=null; var builder={size:'',color:'',surface:'',material:'',placement:'',qty:1};
+  var state={orders:[],daily:{date:'',tasks:[],carried:0,updatedAt:0},inv:{lines:[],updatedAt:0}}; var ui={typeFilter:'',filterOpen:false,view:location.hash==='#trash'?'trash':'board'}; var editing=null; var builder={size:'',color:'',surface:'',material:'',placement:'',qty:1};
   // This is a personal browser preference; it is never part of shared state.
   var SIMPLE_MODE_KEY='bc-orders-minimalist-v1', minimalistMode=false;
   try{ minimalistMode=localStorage.getItem(SIMPLE_MODE_KEY)==='true'; }catch(_){}
@@ -3492,20 +3480,17 @@
   }
   function updateHeader(){
     var v=ui.view;
-    setBadge($('navTrashBadge'), trashCount());
     setBadge($('navBoardBadge'), state.orders.filter(function(o){
       return !o.trashed && !orderIsEmpty(o);
     }).length);
-    $('navBoard').classList.toggle('on', v==='board');
+    $('navBoard').classList.toggle('on', v==='board'||v==='trash');
     $('navLinks').classList.remove('on');
-    $('navTrash').classList.toggle('on', v==='trash');
   }
   function goView(v){
     if(ui.view===v && v==='board'){ window.scrollTo({top:0,behavior:'smooth'}); return; }
     ui.view=v; render();
   }
-  $('navBoard').addEventListener('click',function(){ goView('board'); });
-  $('navTrash').addEventListener('click',function(){ goView(ui.view==='trash'?'board':'trash'); });
+  BrochOrdersTab.mount($('navBoard'),function(){if(location.hash==='#trash')history.replaceState(null,'',location.pathname+location.search);goView('board');},function(){goView('trash');});
 
   /* Priority and due day are separate settings and both optional, but an order
      due today (or already past due) turns red on its own, whatever the
@@ -3521,17 +3506,8 @@
   function typeCounts(list){
     var c={}; list.forEach(function(o){ c[o.type]=(c[o.type]||0)+1; }); return c;
   }
-  var orderSearchInput=$('orderSearchInput'),orderSearchToggle=$('orderSearchToggle');
-  orderSearchToggle.addEventListener('click',function(){
-    orderSearchInput.hidden=!orderSearchInput.hidden;
-    orderSearchToggle.setAttribute('aria-expanded',String(!orderSearchInput.hidden));
-    if(orderSearchInput.hidden){orderSearchInput.value='';render();}
-    else orderSearchInput.focus();
-  });
-  orderSearchInput.addEventListener('input',render);
   function render(){
     chScan();
-    $('orderSearch').hidden=ui.view!=='board';
     if($('trashTools'))$('trashTools').hidden=ui.view!=='trash';
     updateHeader();
     document.body.classList.toggle('view-tools', ui.view==='tools');
@@ -3578,12 +3554,7 @@
     }
 
     var list=active ? all.filter(active.test) : all;
-    var terms=orderSearchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if(terms.length)list=list.filter(function(order){
-      var searchable=[order.title,order.custName,order.body,order.customerProfile&&order.customerProfile.company].join(' ').toLowerCase();
-      return terms.every(function(term){return searchable.includes(term);});
-    });
-    var emptyMessage=terms.length?'No orders match your search.':'No '+(active?active.label+' ':'')+'orders on the board right now.';
+    var emptyMessage='No '+(active?active.label+' ':'')+'orders on the board right now.';
     board.innerHTML=bar+(list.length
       ? '<div class="grid">'+list.map(cardHTML).join('')+'</div>'
       : '<div class="empty-state"><div class="big">Nothing here</div><p>'+esc(emptyMessage)+'</p></div>');
