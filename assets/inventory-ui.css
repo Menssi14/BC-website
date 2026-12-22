@@ -1,0 +1,49 @@
+/* Inventory reuses the compact Customer header, form fields and flat record rows. */
+.ix-overlay{color:var(--burgundy)}
+.ix-overlay .ix-header{padding:18px max(16px,calc((100vw - 1060px)/2));gap:12px;background:var(--note);color:var(--green);border-bottom:1px solid var(--line)}
+.ix-overlay .ix-header h2{font:400 29px/1.1 Schadow,Teko,sans-serif;margin:4px 0 0}
+.ix-overlay .ix-eyebrow{font-size:12px;letter-spacing:2px;opacity:1;color:var(--pink)}
+.ix-overlay .ix-header-actions{gap:6px;align-items:center}
+.ix-overlay .ix-header .ix-btn{background:transparent;border:0;color:var(--green);padding:8px;min-height:44px}
+.ix-overlay .ix-header .ix-primary{background:var(--green);color:var(--note);width:52px;min-height:48px;border-radius:14px}
+.ix-overlay .ix-header .ix-done{padding:8px}
+.ix-overlay .ix-toolbar{padding:10px max(16px,calc((100vw - 1060px)/2));gap:8px;background:var(--cream);flex-wrap:wrap}
+.ix-overlay .ix-tabs{position:relative;isolation:isolate;flex:1;max-width:420px;gap:0;padding:4px;border:1px solid var(--line);border-radius:15px;background:var(--cream)}
+.ix-overlay .ix-tabs::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:11px;background:var(--green);transform:translateX(0);transition:transform .2s ease}
+.ix-overlay .ix-tabs[data-view="buy"]::before{transform:translateX(100%)}
+.ix-overlay .ix-tabs .ix-btn{flex:1;min-width:0;min-height:44px;background:transparent;color:var(--burgundy);padding:8px 16px}
+.ix-overlay .ix-tabs .is-active{color:var(--note)}
+.ix-overlay .ix-body{max-width:1092px;padding:16px;scrollbar-gutter:auto}
+.ix-overlay .ix-closet-section h3{font:400 23px/1.1 Schadow,Teko,sans-serif;color:var(--green);margin:8px 0 10px}
+.ix-overlay .ix-closet-grid{display:block;border:1px solid var(--line);border-radius:14px;background:var(--note);overflow:hidden}
+.ix-overlay .ix-closet-card{gap:8px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.ix-overlay .ix-closet-card:last-child{border-bottom:0}
+.ix-overlay .ix-closet-name{min-width:90px;border:0;background:transparent;padding:4px;color:var(--burgundy);min-height:44px}
+.ix-overlay .ix-closet-name strong{font:500 22px/1.15 Teko,sans-serif}
+.ix-overlay .ix-closet-count{font:500 26px/1 Teko,sans-serif;color:var(--green)}
+.ix-overlay .ix-closet-count-actions .ix-btn{min-width:44px;min-height:44px;padding:6px;font-size:24px}
+.ix-overlay .ix-closet-count-actions .ix-btn:last-child{background:var(--green);color:var(--note);border-color:var(--green)}
+.ix-overlay .ix-closet-quick{padding:0;margin-bottom:16px;background:var(--note);border:1px solid var(--line);border-radius:14px}
+.ix-overlay .ix-quick-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px}
+.ix-overlay .ix-add-title{grid-column:1/-1;margin:0;font:400 24px/1.15 Schadow,Teko,sans-serif;color:var(--green)}
+.ix-overlay .ix-item-choice,.ix-overlay .ix-color-field{grid-column:1/-1}
+.ix-overlay .ix-field{min-width:0;gap:6px}
+.ix-overlay .ix-field input,.ix-overlay .ix-field textarea{background:var(--cream);min-height:48px;padding:10px 12px;border-radius:12px}
+.ix-overlay .ix-choice-trigger{width:100%;min-height:48px;justify-content:space-between;text-align:left;position:relative;padding:10px 32px 10px 12px;background:var(--cream);border-radius:12px}
+.ix-overlay .ix-choice-trigger::after{content:"";position:absolute;right:14px;width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);top:17px}
+.ix-overlay .ix-choice-trigger[aria-expanded="true"]::after{transform:rotate(225deg);top:22px}
+.ix-overlay .ix-choice-options{display:grid;max-height:260px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:var(--note);padding:4px}
+.ix-overlay .ix-choice-option{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:8px;min-height:44px;padding:10px;white-space:normal;background:transparent;color:var(--burgundy)}
+.ix-overlay .ix-choice-option[aria-pressed="true"]{background:var(--green);color:var(--note)}
+.ix-overlay .ix-color-menu summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--green);font:400 18px Teko,sans-serif}
+.ix-overlay .ix-color-choices{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:4px}
+.ix-overlay .ix-color-choice{padding:7px 10px;min-height:44px;font-size:18px;background:var(--cream);border-radius:10px}
+.ix-overlay .ix-color-choice .ix-swatch{width:16px;height:16px;flex-shrink:0}
+.ix-overlay .ix-quick-form .ix-inline-actions{gap:8px;align-items:end}
+.ix-overlay .ix-quick-form .ix-inline-actions label{width:90px;margin-right:auto}
+.ix-overlay .ix-quick-form .ix-form-error{grid-column:1/-1}
+.ix-overlay .ix-sheet-head h3{font-size:25px}
+.ix-overlay .ix-sheet,.ix-overlay .ix-sheet-head{box-shadow:none}
+.ix-overlay .ix-export{justify-self:start;min-height:44px;padding:6px 0;background:none;border:0;font-size:18px}
+@media(max-width:680px){.ix-overlay .ix-header{padding:16px 14px}.ix-overlay .ix-header-actions{gap:4px}.ix-overlay .ix-toolbar{padding:10px 14px}.ix-overlay .ix-tabs{max-width:none}.ix-overlay .ix-sync{flex-basis:100%;min-height:22px}.ix-overlay .ix-body{padding:14px}.ix-overlay .ix-closet-count-actions{gap:4px}.ix-overlay .ix-closet-card{padding:9px 8px;gap:5px}.ix-overlay .ix-closet-name strong{font-size:21px}.ix-overlay .ix-closet-name .ix-muted{font-size:16px}.ix-overlay .ix-closet-count{font-size:24px;padding-inline:2px}.ix-overlay .ix-quick-form{padding:14px;gap:12px}.ix-overlay .ix-sheet-overlay{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.ix-overlay .ix-tabs::before{transition:none}}
