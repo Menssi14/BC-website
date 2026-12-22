@@ -90,7 +90,7 @@ function integration(initial={}){
  await pruneFailure.c.cxSync(false);assert(pruneFailure.cloud.has('_customers/events-v2/'+first.eid+'.json'),'Cleanup failure does not block customer writes');assert(pruneFailure.c.chCleanupPending);
  app.c._lifePending.delete={action:'delete'};await assert.rejects(app.c.chFlush(),/history sync pending/,'Cleanup waits for summary acknowledgement');
  for(const file of ['office.html','orders.html']){
-  const html=fs.readFileSync(file,'utf8');assert(html.includes("['overview','orders','invoices','history']"));
+  const html=fs.readFileSync(file,'utf8');assert(html.includes("[['overview','Details'],['orders','Orders'],['invoices','Invoices'],['history','History']]"));
   assert(html.includes("lifeAction(o.id,'delete',o)"));assert(html.includes("lifeAction(id,'delete',rm)"));
   assert(html.includes('historyFlush().then(chFlush).then(lifeFlushJournal)'));assert(html.includes('/assets/customer-history.js'));
  }

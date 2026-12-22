@@ -13,7 +13,7 @@ vm.createContext(c);
 for(const name of ['customer-history','customer-identity'])vm.runInContext(fs.readFileSync('assets/'+name+'.js','utf8'),c);
 vm.runInContext(html.slice(html.indexOf('  // CUSTOMER WORKSPACE V2'),html.indexOf('  // END CUSTOMER WORKSPACE V2')),c);
 c.cxPaint=()=>{};c.cxSync=async()=>{};
-vm.runInContext(html.slice(html.indexOf('  function hyAutoLinkOrders(){'),html.indexOf('  function hyContactCandidates()')),c);
+vm.runInContext(html.slice(html.indexOf('  function hySuspectIdentity('),html.indexOf('  function hySource(')),c);
 const customer=(id,name,company,phone,email)=>c.cxWrite(id,{source:'manual',name,company,phones:phone?[phone]:[],emails:email?[email]:[],aliases:[],addr:'',notes:''});
 (async()=>{
  const cis=customer('customer-cis-123','Vanessa Moncayo','CIS','9565550101','cis@example.com');
@@ -53,7 +53,7 @@ const customer=(id,name,company,phone,email)=>c.cxWrite(id,{source:'manual',name
  assert(c.chRead(david.id,40).records.some(e=>e.id===plain.id),'Explicit assignment reveals the existing independent record');
  assert.equal(c.chRead(cis.id,40).records.length,0);
  const invoice={no:'INV-OLD',customerId:cis.id,cust:{name:'David Perez',company:'',phone:'9565550202',email:'david@example.com'},items:[{desc:'Shirts'}]};
- const count=c.cxList().length;assert.equal(c.cxSaveInvoiceCustomer(invoice),null);assert.equal(c.cxList().length,count,'Old invoices do not auto-create contacts');
+ const count=c.cxList().length;assert.equal(c.cxSaveInvoiceCustomer(invoice),null);assert.equal(c.cxList().length,count,'Invoice saves do not synchronously create contacts; validated capture is separately tested');
  assert.equal(c.cxForInvoice(invoice),null,'A billing name or raw invoice customerId is not a relationship');
  c.cxLink('invoice',invoice.no,david.id,true);assert.equal(c.cxForInvoice(invoice).id,david.id);
  c.cxSaveInvoiceCustomer({...invoice,cust:{name:'Wrong Name',phone:'9565550999',email:'wrong@example.com'}});
@@ -81,8 +81,8 @@ const customer=(id,name,company,phone,email)=>c.cxWrite(id,{source:'manual',name
  // Cached confirmations remain usable offline after a full rebuild.
  c.cxRebuild();assert.equal(c.cxForOrder(plain).id,david.id);
  for(const file of ['office.html','orders.html']){
-  const s=fs.readFileSync(file,'utf8');assert(s.includes('/assets/customer-identity.js'));assert(s.includes("function hyAutoLinkOrders(){ /* Relationships require an explicit staff selection. */ }"));
+  const s=fs.readFileSync(file,'utf8');assert(s.includes('/assets/customer-identity.js'));assert(s.includes("function hyAutoLinkOrders(){cxScheduleCapture();}"));
   assert(!s.includes("if(o.customerId)return cxResolve(o.customerId)"));assert(s.includes("Previous customer link needs confirmation"));
  }
- console.log('PASS: reproduced wrong-phone assignment; legacy/raw ID quarantine; explicit confirmation and cancel; immutable submitted details; no invoice import/enrichment; split-identity conflicts; name-only ambiguity; unassigned independent history; link/unlink isolation; offline confirmation rebuild. No live customer records changed.');
+ console.log('PASS: reproduced wrong-phone assignment; legacy/raw ID quarantine; explicit confirmation and cancel; immutable submitted details; no synchronous invoice enrichment; split-identity conflicts; name-only ambiguity; unassigned independent history; link/unlink isolation; offline confirmation rebuild. No live customer records changed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

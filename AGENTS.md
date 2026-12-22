@@ -2,6 +2,14 @@
 
 Preserve Broch Custom's established branding: Schadow display lettering, Teko supporting text, and the existing cream, green, and brown palette. Keep English and Spanish service content consistent.
 
+## Permanent modular architecture rule
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing Orders, Office, Assistant, shared records or provider integrations. Broch Custom must remain **interconnected but independently replaceable**: one repository, simple UI, ordinary JS modules and shared interfaces, and near-zero recurring infrastructure costs wherever practical. Prioritize reliability and day-to-day usability over overengineering. Keep heavy files on Synology and use structured records for business data; preserve confirmed customer IDs and independent unassigned records. No unnecessary new services, passwords or paid dependencies.
+
+AI is optional and provider-agnostic. Gemini is the current provider; future OpenAI or a locally hosted LLM must plug into `lib/ai/providers/` and the stable Broch command contract, not replace the business system. Manual tools must work when AI is disabled, out of credits or offline. No silent paid provider fallback. Keep privileged keys and customer data protected at the server boundary without unnecessary employee friction. Never allow a model to invent identity, charge a card, send messages or delete records outside validated, reviewed operations.
+
+Keep changes small, modular, reversible and backward-compatible. Run the applicable tests (including `npm run test:workspace`); report what was actually tested, what remains coupled and what was actually deployed. Preserve existing UI and data unless the owner requests a change. See [AUTOMATION.md](AUTOMATION.md) for the provider and action contract.
+
 ## Permanent QR design rule
 
 Read [docs/QR-DESIGN.md](docs/QR-DESIGN.md) before changing any QR surface. Use the shared `BrochQR` implementation in `assets/broch-qr.js` for new QR codes and exports. The exact original brown texture and cream/gold wordmark are in `assets/qr/`.
