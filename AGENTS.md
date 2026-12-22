@@ -2,6 +2,10 @@
 
 Preserve Broch Custom's established branding: Schadow display lettering, Teko supporting text, and the existing cream, green, and brown palette. Keep English and Spanish service content consistent.
 
+## Master reference folder
+
+For every design or development task, start with [the AI master guide](docs/AI-GUIDE.md) and [the approved asset manifest](assets/brand/manifest.json). Reuse existing source files, colors, textures and approved fonts rather than recreating them. The Office Admin Master Folder is driven by that manifest; maintain it as assets and guides change. Keep only brand/reference assets and nonsecret documentation here, never customer data or credentials.
+
 ## Permanent modular architecture rule
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing Orders, Office, Assistant, shared records or provider integrations. Broch Custom must remain **interconnected but independently replaceable**: one repository, simple UI, ordinary JS modules and shared interfaces, and near-zero recurring infrastructure costs wherever practical. Prioritize reliability and day-to-day usability over overengineering. Keep heavy files on Synology and use structured records for business data; preserve confirmed customer IDs and independent unassigned records. No unnecessary new services, passwords or paid dependencies.

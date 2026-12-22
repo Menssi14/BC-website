@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "title": "Broch Custom — Master Folder",
+  "purpose": "Canonical reference index for future AI and human developers. These are brand source assets and guides, not customer data.",
+  "source": "Homepage and approved existing assets, audited 2026-12-21.",
+  "groups": [
+    {
+      "name": "AI & development guides",
+      "files": [
+        {
+          "name": "Master AI guide",
+          "path": "docs/AI-GUIDE.md",
+          "purpose": "Start here when working on Broch Custom."
+        },
+        {
+          "name": "Permanent development rules",
+          "path": "AGENTS.md",
+          "purpose": "Owner’s instructions to every coding agent."
+        },
+        {
+          "name": "Modular architecture",
+          "path": "docs/ARCHITECTURE.md",
+          "purpose": "Actual modules, boundaries and development priorities."
+        },
+        {
+          "name": "Assistant integration",
+          "path": "AUTOMATION.md",
+          "purpose": "AI provider and workspace contracts."
+        },
+        {
+          "name": "Brand guidelines",
+          "path": "docs/BRAND-KIT.md",
+          "purpose": "Typography, colors, logo placement and composition."
+        },
+        {
+          "name": "QR design rules",
+          "path": "docs/QR-DESIGN.md",
+          "purpose": "Exact payload, quiet-zone and branding requirements."
+        },
+        {
+          "name": "QR implementation",
+          "path": "docs/QR-IMPLEMENTATION.md",
+          "purpose": "Renderer and verification details."
+        }
+      ]
+    },
+    {
+      "name": "Logos & icons",
+      "files": [
+        {
+          "name": "Logo Light",
+          "path": "assets/brand/logo-light.svg",
+          "purpose": "Original owner-supplied vector for dark backgrounds."
+        },
+        {
+          "name": "Logo Dark",
+          "path": "assets/brand/logo-dark.svg",
+          "purpose": "Original owner-supplied vector for light backgrounds."
+        },
+        {
+          "name": "Logo Light · PNG",
+          "path": "assets/brand/logo-light.png",
+          "purpose": "Transparent raster export of original Logo Light at 1600 × 691."
+        },
+        {
+          "name": "Logo Dark · PNG",
+          "path": "assets/brand/logo-dark.png",
+          "purpose": "Transparent raster export of original Logo Dark at 1600 × 691."
+        },
+        {
+          "name": "Pine tree",
+          "path": "assets/brand/pine-tree.svg",
+          "purpose": "Exact current homepage navigation pine vector; small icon only."
+        },
+        {
+          "name": "Pine favicon",
+          "path": "assets/brand/pine-favicon.png",
+          "purpose": "Exact homepage 512 × 512 raster icon."
+        },
+        {
+          "name": "Email logo",
+          "path": "broch-email-logo.png",
+          "purpose": "Existing email logo; not a substitute for primary wordmark."
+        },
+        {
+          "name": "Social preview",
+          "path": "broch-og.jpg",
+          "purpose": "Existing website social image."
+        }
+      ]
+    },
+    {
+      "name": "Color palette",
+      "files": [
+        {
+          "name": "Website color palette",
+          "path": "assets/brand/palette.json",
+          "purpose": "Exact approved public website, Office, and QR color groups."
+        }
+      ]
+    },
+    {
+      "name": "Backgrounds & textures",
+      "files": [
+        {
+          "name": "Original brown texture",
+          "path": "assets/qr/broch-qr-texture.png",
+          "purpose": "Approved full-resolution texture for hero/logo surfaces, business cards and branded QR."
+        },
+        {
+          "name": "Paper texture",
+          "path": "assets/brand/backgrounds/paper.jpg",
+          "purpose": "Actual homepage cream paper texture."
+        },
+        {
+          "name": "Forest texture",
+          "path": "assets/brand/backgrounds/forest.jpg",
+          "purpose": "Actual homepage forest section/footer texture."
+        },
+        {
+          "name": "Embroidery texture",
+          "path": "assets/brand/backgrounds/embroidery.jpg",
+          "purpose": "Actual olive embroidery service texture."
+        },
+        {
+          "name": "Printing texture",
+          "path": "assets/brand/backgrounds/printing.jpg",
+          "purpose": "Actual printing service texture."
+        },
+        {
+          "name": "Engraving texture",
+          "path": "assets/brand/backgrounds/engraving.jpg",
+          "purpose": "Actual brown engraving service texture; distinct from the approved full-resolution QR texture."
+        },
+        {
+          "name": "Legacy cream texture",
+          "path": "assets/brand/backgrounds/legacy-cream.jpg",
+          "purpose": "Older embedded website surface, retained for reference only."
+        },
+        {
+          "name": "Legacy taupe texture",
+          "path": "assets/brand/backgrounds/legacy-taupe.jpg",
+          "purpose": "Older embedded website surface, retained for reference only."
+        },
+        {
+          "name": "Legacy green texture",
+          "path": "assets/brand/backgrounds/legacy-green.jpg",
+          "purpose": "Older embedded website surface, retained for reference only."
+        }
+      ]
+    },
+    {
+      "name": "Approved fonts",
+      "files": [
+        {
+          "name": "Schadow Black Condensed",
+          "path": "assets/brand/fonts/schadow.woff2",
+          "purpose": "Exact deployed web font; display headings."
+        },
+        {
+          "name": "Vintage Signature",
+          "path": "assets/brand/fonts/vintage-signature.otf",
+          "purpose": "Exact deployed signature font; use sparingly."
+        },
+        {
+          "name": "Teko Light",
+          "path": "assets/brand/fonts/teko-300.woff2",
+          "purpose": "Teko Latin web font; supporting text."
+        },
+        {
+          "name": "Teko Regular",
+          "path": "assets/brand/fonts/teko-400.woff2",
+          "purpose": "Teko Latin web font; controls and body copy."
+        },
+        {
+          "name": "Teko Medium",
+          "path": "assets/brand/fonts/teko-500.woff2",
+          "purpose": "Teko Latin web font; supporting emphasis."
+        },
+        {
+          "name": "Teko license",
+          "path": "assets/brand/fonts/TEKO-LICENSE.txt",
+          "purpose": "SIL Open Font License for vendored Teko web fonts."
+        },
+        {
+          "name": "Reusable font stylesheet",
+          "path": "assets/brand/fonts/fonts.css",
+          "purpose": "Import this CSS in new modules for approved local web fonts."
+        }
+      ]
+    }
+  ]
+}

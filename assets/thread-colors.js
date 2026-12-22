@@ -240,3 +240,10 @@
   }
   return Object.freeze({createStore: createStore, mount: mount, normalizeCode: code, recordId: recordId, fold: fold, statuses: STATUS});
 }));
+
+// Transitional Office-only extension entry point while the legacy page embeds its
+// Admin implementation. Keep the separate module independent of thread records.
+// When extracting Office's shell, move this import to that shell and remove it here.
+if(typeof window!=='undefined'&&window.location&&typeof document!=='undefined'&&/^\/office(?:\.html)?\/?$/.test(window.location.pathname)){
+  import('/assets/office-admin-master.js').catch(function(){console.warn('Master folder is unavailable. Other Office tools are unaffected.');});
+}

@@ -1,0 +1,6 @@
+/* Broch approved reusable fonts. Same font families as the existing site. */
+@font-face{font-family:Schadow;src:url(schadow.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Vintage Signature";src:url(vintage-signature.otf) format('opentype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Teko;src:url(teko-300.woff2) format('woff2');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:Teko;src:url(teko-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Teko;src:url(teko-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}

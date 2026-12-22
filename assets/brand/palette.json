@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "description": "Broch Custom approved website colors, grouped by existing surface. Values are copied from the actual website CSS and brand kit; do not treat them as a new redesign.",
+  "publicWebsite": [
+    {"name":"Forest","hex":"#2C4637"},{"name":"Deep forest","hex":"#122018"},{"name":"Olive","hex":"#35402A"},{"name":"Grove","hex":"#56613F"},{"name":"Sage","hex":"#7D8561"},{"name":"Cream","hex":"#F7F4EC"},{"name":"Paper","hex":"#FAF8F3"},{"name":"Sand","hex":"#D8C7AE"},{"name":"Caramel","hex":"#B28B5B"},{"name":"Brown","hex":"#513A2C"},{"name":"Khaki","hex":"#C9C3A7"},{"name":"Supporting ink","hex":"#526056"},{"name":"Service heading","hex":"#8B6B43"}
+  ],
+  "ordersAndOffice": [
+    {"name":"Cream","hex":"#F7F1EC"},{"name":"Note","hex":"#FFFDF5"},{"name":"Forest green","hex":"#1F4D3E"},{"name":"Brown ink","hex":"#4A3424"},{"name":"Gold accent","hex":"#B28B5B"},{"name":"Warning red","hex":"#6D2124"},{"name":"Warning orange","hex":"#E8722C"},{"name":"Amber","hex":"#E0A82E"},{"name":"Success","hex":"#3C8C5A"}
+  ],
+  "qrAndBusinessCard": [
+    {"name":"Brown fallback","hex":"#4C4037"},{"name":"Cream marks","hex":"#FFF8F0"},{"name":"Gold accent","hex":"#C7A87A"},{"name":"Supporting khaki","hex":"#E5D8BF"}
+  ]
+}

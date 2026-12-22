@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test:qr": "node tests/qr.cjs",
-    "test:workspace": "node tests/ai-contract.cjs && node tests/ai-providers.cjs && node tests/customer-history.cjs && node tests/customer-identity.cjs && node tests/customer-profile-ui.cjs && node tests/selective-capture-release.cjs && node tests/employee-notifications.cjs && node tests/store-library.cjs && node tests/thread-colors.cjs && node tests/database-connection.mjs && node tests/public-intake.mjs && node tests/public-intake-all.mjs"
+    "test:workspace": "node tests/ai-contract.cjs && node tests/ai-providers.cjs && node tests/customer-history.cjs && node tests/customer-identity.cjs && node tests/customer-profile-ui.cjs && node tests/selective-capture-release.cjs && node tests/employee-notifications.cjs && node tests/store-library.cjs && node tests/thread-colors.cjs && node tests/database-connection.mjs && node tests/public-intake.mjs && node tests/public-intake-all.mjs && node tests/master-folder.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.80"

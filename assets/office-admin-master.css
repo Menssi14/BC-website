@@ -1,0 +1,16 @@
+/* Uses the established Office dialog/palette and shared button styles. */
+.bc-master-panel{font:400 19px/1.3 Teko,sans-serif;color:var(--burgundy);min-width:0}
+.bc-master-panel [hidden]{display:none!important}
+.bc-master-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.bc-master-top h2{font:400 27px/1.1 Schadow,Teko,sans-serif;color:var(--green);margin:0;text-align:right}
+.bc-master-index{display:block;width:100%;border:1px solid var(--line-strong);border-radius:12px;padding:11px 14px;min-height:44px;background:var(--green);color:var(--note);font:500 20px/1.2 Teko,sans-serif;margin-bottom:12px;text-align:left;cursor:pointer}
+.bc-master-groups{display:grid;gap:8px}
+.bc-master-group{border:1px solid var(--line-strong);border-radius:13px;background:var(--note);overflow:hidden}
+.bc-master-group-toggle,.bc-master-file{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;color:var(--green);border:0;box-shadow:none;text-align:left;font:500 20px/1.2 Teko,sans-serif;padding:11px 14px;min-height:48px;cursor:pointer}
+.bc-master-file{font-weight:400;color:var(--burgundy);border-top:1px solid var(--line);font-size:19px;min-width:0}
+.bc-master-extension{white-space:nowrap;color:var(--green);font-size:16px}
+.bc-master-file-name{min-width:0;overflow-wrap:anywhere}
+.bc-master-indicator{font-size:26px;line-height:.8}
+.bc-master-panel button:focus-visible{outline:2px solid var(--green);outline-offset:-3px}
+.bc-master-status{font:400 18px/1.2 Teko,sans-serif;margin:8px 0}
+@media(max-width:360px){.bc-master-top h2{font-size:23px}.bc-master-group-toggle,.bc-master-file{padding:10px}}
