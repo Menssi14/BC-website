@@ -29,6 +29,8 @@ This map distinguishes what exists in the deployed code from the architectural d
 | Assistant | `lib/broch-ai.js`, `lib/ai/contract.js`, `lib/ai/providers/`, Office command bridge | Model transport is now physically independent. The shared versioned contract owns tools and runtime validation. Add a provider adapter without changing business records or UI. |
 | Public site and shop | `index.html`, `store.html`, shared catalog/brand assets | Keep public tools and store presentation separate from private office features; no unrelated redesign during office work. |
 
+Office presents three folders. **Customers** opens the directory and its contact tools. **Shop** contains Inventory, Calendar, Assistant, and the size, color, and heat-press guides. **Sales** contains Invoices, Payments, and Payment History. Press and hold the Office heading for Admin. These folders organize navigation while the existing tools retain their own workflows.
+
 ### Known coupling and limits
 
 - The latest audited Orders and Office pages have approximately 7,500 lines each. They still contain duplicated browser UI and storage logic (including direct Supabase Storage calls); the app is **partially modular**, not fully refactored. The next useful extraction is shared record repositories, then shared customer/invoice UI, then inventory and production stage rules. Extract in independently testable pieces; do not rewrite both large pages from scratch.
