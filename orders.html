@@ -1280,6 +1280,13 @@
   .card.wz-new{ animation:wznew 1.6s ease; }
   @keyframes wznew{ 0%,30%{ box-shadow:0 0 0 4px var(--go); } 100%{ box-shadow:var(--shadow); } }
 </style>
+<style>
+.order-search{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.order-search [hidden],.order-search[hidden]{display:none}
+.order-search button,.order-search input{box-sizing:border-box;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--note);color:var(--ink)}
+.order-search button{display:grid;place-items:center;width:44px;padding:0;cursor:pointer}
+.order-search input{flex:1;min-width:0;padding:7px 12px;font:20px 'Teko',sans-serif}
+</style>
 <style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}</style>
 <style>#trashTools[hidden]{display:none}#trashTools{display:flex;justify-content:flex-end;margin-bottom:14px}#trashTools button{font:20px Teko,sans-serif;padding:12px 18px;border:1px solid var(--line-strong);border-radius:12px;background:var(--note);color:var(--green);min-height:48px}</style>
 <style id="hybridStyles">
@@ -1616,6 +1623,12 @@
 </div>
 
 <div class="wrap">
+<div class="order-search" id="orderSearch" hidden>
+  <button id="orderSearchToggle" type="button" aria-label="Search orders" aria-expanded="false" aria-controls="orderSearchInput">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+  </button>
+  <input id="orderSearchInput" type="search" aria-label="Find an order" placeholder="Title, customer, or notes" hidden>
+</div>
 <div id="trashTools" hidden><button id="orderHistoryOpen" type="button">Order History ›</button></div><div id="board"><div class="orders-load-state" role="status" aria-live="polite"><div class="orders-load-spinner" aria-hidden="true"></div><div class="orders-load-title">Loading orders</div><div class="orders-load-copy">Getting the latest order board&hellip;</div></div></div></div>
 
 <nav class="bnav" id="bnav" aria-label="Sections">
@@ -3508,8 +3521,17 @@
   function typeCounts(list){
     var c={}; list.forEach(function(o){ c[o.type]=(c[o.type]||0)+1; }); return c;
   }
+  var orderSearchInput=$('orderSearchInput'),orderSearchToggle=$('orderSearchToggle');
+  orderSearchToggle.addEventListener('click',function(){
+    orderSearchInput.hidden=!orderSearchInput.hidden;
+    orderSearchToggle.setAttribute('aria-expanded',String(!orderSearchInput.hidden));
+    if(orderSearchInput.hidden){orderSearchInput.value='';render();}
+    else orderSearchInput.focus();
+  });
+  orderSearchInput.addEventListener('input',render);
   function render(){
     chScan();
+    $('orderSearch').hidden=ui.view!=='board';
     if($('trashTools'))$('trashTools').hidden=ui.view!=='trash';
     updateHeader();
     document.body.classList.toggle('view-tools', ui.view==='tools');
@@ -3556,9 +3578,15 @@
     }
 
     var list=active ? all.filter(active.test) : all;
+    var terms=orderSearchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if(terms.length)list=list.filter(function(order){
+      var searchable=[order.title,order.custName,order.body,order.customerProfile&&order.customerProfile.company].join(' ').toLowerCase();
+      return terms.every(function(term){return searchable.includes(term);});
+    });
+    var emptyMessage=terms.length?'No orders match your search.':'No '+(active?active.label+' ':'')+'orders on the board right now.';
     board.innerHTML=bar+(list.length
       ? '<div class="grid">'+list.map(cardHTML).join('')+'</div>'
-      : '<div class="empty-state"><div class="big">Nothing here</div><p>No '+esc(active?active.label:'')+' orders on the board right now.</p></div>');
+      : '<div class="empty-state"><div class="big">Nothing here</div><p>'+esc(emptyMessage)+'</p></div>');
     var tog=board.querySelector('[data-tfopen]');
     if(tog) tog.addEventListener('click',function(){ ui.filterOpen=!ui.filterOpen; render(); });
     board.querySelectorAll('.tf').forEach(function(b){
