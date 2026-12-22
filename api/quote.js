@@ -20,9 +20,10 @@ import nodemailer from 'nodemailer';
 import sendText from './send-text.js';
 import {createHash} from 'node:crypto';
 export const config={maxDuration:60};
-const EMPLOYEE_SMS_KEY="e8da5309c4bbdc927f0b80443f85950b70ecfca2b60c4ba5";
+const EMPLOYEE_SMS_KEY=process.env.BROCH_EMPLOYEE_SMS_KEY||'';
 
 import { stashOrderImages } from '../lib/nas-art.js';
+import {appendCloudOrder} from '../lib/order-intake.js';
 
 export default async function handler(req, res) {
   if(req.method==='GET'&&req.query?.employeeAlerts==='1'){res.setHeader('Cache-Control','no-store');return res.status(200).json({employeeAlerts:true,sms:!!EMPLOYEE_SMS_KEY,email:!!(process.env.GMAIL_USER&&process.env.GMAIL_APP_PASSWORD)});}
@@ -109,34 +110,19 @@ export default async function handler(req, res) {
   else if (artTooBig) lines.push('⚠️ Their artwork file was too large to come through — ask them to text it to you.');
   const body2 = lines.join('\n');
 
-  // ── 2) Drop the quote onto the Orders app ──
+  // ── 2) Append the quote through the current order storage mode ──
   try {
-    const SB = process.env.SUPABASE_URL;
-    const KEY = process.env.SUPABASE_KEY;
-    if (SB && KEY) {
-      const FILE = '_orders/orders.json';
-      const base = `${SB}/storage/v1/object/files/${FILE}`;
-      const hdr = { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` };
-
-      let store = { v: 10, orders: [] };
-      try {
-        const cur = await fetch(base, { headers: hdr });
-        if (cur.ok) {
-          const parsed = await cur.json();
-          if (parsed && Array.isArray(parsed.orders)) store = parsed;
-        }
-      } catch (_) { /* file may not exist yet */ }
-
       // Same as paid orders: the preview goes to the NAS, the quote keeps a
       // reference. Falls back to storing it inline if the NAS is unreachable.
       const quoteImages = await stashOrderImages(preview ? [preview] : [], quoteId);
 
-      store.orders.push({
+      logged=await appendCloudOrder({
         id: quoteId,
         type: 'NOTE',
         isQuote: true,
         title: '💬 Quote' + (name ? ' · ' + name : (phonePretty ? ' · ' + phonePretty : '')),
-        custName: name || 'Quote request',
+        custName: name || '',
+        customerId: '',
         custPhone: phone,
         custEmail: email,
         contact: phone,
@@ -156,16 +142,7 @@ export default async function handler(req, res) {
         createdAt: now, updatedAt: now
       });
 
-      const up = await fetch(base, {
-        method: 'POST',
-        headers: { ...hdr, 'Content-Type': 'application/json', 'x-upsert': 'true' },
-        body: JSON.stringify(store)
-      });
-      logged = up.ok;
-    }
-  } catch (e) {
-    console.error('[quote] could not log:', e);
-  }
+  } catch (_) { console.error('[quote] could not verify order log'); }
 
   // ── 3) Email the shop a heads-up ──
   try {
@@ -181,7 +158,7 @@ export default async function handler(req, res) {
         from: `"Broch Custom" <${MAIL_USER}>`,
         to: MAIL_USER,
         subject: (source === 'store' ? '🎨 Quote with artwork' : '💬 New quote request') + (name ? ' — ' + name : ''),
-        text: body2 + '\n\nThis quote is on your Orders app under the 💬 button' + (artFileName ? ', and the artwork is in the File tab of the Tools app.' : '.')
+        text: body2 + (logged?'\n\nThis quote is on your Orders app under the 💬 button.':'\n\n⚠ The Orders app write could not be verified. Keep this email for reconciliation.') + (artFileName?' The artwork is in the File tab of the Tools app.':'')
       });
       mailed = true;
     }
@@ -219,7 +196,7 @@ async function employeeEvents(){
 async function employeeBatches(items,fn){for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(fn));}
 async function notifyEmployees(quote){
  const recipients=employeeRecipients(await employeeEvents()),name=String(quote.name||'a customer').replace(/[\r\n]+/g,' ').slice(0,120),message='Broch Custom: New quote from '+name+'. Open Orders: https://brochcustom.com/orders';
- const jobs=recipients.phones.map(phone=>({kind:'sms',to:phone})).concat(recipients.emails.filter(email=>email!==employeeEmail(process.env.GMAIL_USER)).map(email=>({kind:'email',to:email})));
+ const jobs=(EMPLOYEE_SMS_KEY?recipients.phones:[]).map(phone=>({kind:'sms',to:phone})).concat(recipients.emails.filter(email=>email!==employeeEmail(process.env.GMAIL_USER)).map(email=>({kind:'email',to:email})));
  let mailer;const user=process.env.GMAIL_USER,pass=process.env.GMAIL_APP_PASSWORD;
  if(user&&pass)mailer=nodemailer.createTransport({service:'gmail',auth:{user,pass},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000});
  // One SMS at a time avoids competing refreshes and device queue submissions.
@@ -242,3 +219,4 @@ async function notifyEmployees(quote){
   }}catch(_){await record({state:'uncertain',reason:'Could not confirm the alert. Check the SMS gateway or email before retrying.'});console.error('[quote] an employee '+job.kind+' alert was not confirmed');}
  }
 }
+
