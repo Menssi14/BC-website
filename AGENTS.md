@@ -1,6 +1,8 @@
 # Broch Custom project instructions
 
-Preserve Broch Custom's established branding: Schadow display lettering, Teko supporting text, and the existing cream, green, and brown palette. Keep English and Spanish service content consistent.
+You are maintaining the existing Broch Custom business app, not designing a new generic mobile app. Preserve its compact, distinctive phone-first interface, established Schadow display lettering, Teko supporting text, and existing cream, forest-green, brown and restrained gold palette. Keep English and Spanish service content consistent.
+
+**Mandatory for every UI edit:** read [the Broch UI design and interaction contract](docs/UI-DESIGN.md) before writing code. Name and reuse the nearest existing Broch component/visual reference. A green generic card layout is not branding; match hierarchy, typography, row density, controls, navigation and gestures. Do not redesign unrelated views or import a new template. Preserve the bottom navigation during Phase One; Phase Two's four-section arrangement requires the owner's specific direction. Test the rendered changed screen at phone and wider sizes with fictional data, compare with the named reference, and report visual verification separately from automated tests or deployment. If visual inspection is unavailable, disclose that limitation rather than calling the appearance verified.
 
 ## Master reference folder
 
@@ -15,6 +17,8 @@ Do not add three-dot, ellipsis, or overflow buttons for extra settings anywhere 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing Orders, Office, Assistant, shared records or provider integrations. Broch Custom must remain **interconnected but independently replaceable**: one repository, simple UI, ordinary JS modules and shared interfaces, and near-zero recurring infrastructure costs wherever practical. Prioritize reliability and day-to-day usability over overengineering. Keep heavy files on Synology and use structured records for business data; preserve confirmed customer IDs and independent unassigned records. No unnecessary new services, passwords or paid dependencies.
 
 AI is optional and provider-agnostic. Gemini is the current provider; future OpenAI or a locally hosted LLM must plug into `lib/ai/providers/` and the stable Broch command contract, not replace the business system. Manual tools must work when AI is disabled, out of credits or offline. No silent paid provider fallback. Keep privileged keys and customer data protected at the server boundary without unnecessary employee friction. Never allow a model to invent identity, charge a card, send messages or delete records outside validated, reviewed operations.
+
+The owner authorizes routine implementation and GitHub pushes for requested tasks; do not repeatedly ask for permission to make the requested change. This does not authorize exposing credentials, altering unrelated business records or redesigning unrequested workflows. Preserve the current approved behavior when unsure, and explain genuinely blocking choices.
 
 Keep changes small, modular, reversible and backward-compatible. Run the applicable tests (including `npm run test:workspace`); report what was actually tested, what remains coupled and what was actually deployed. Preserve existing UI and data unless the owner requests a change. See [AUTOMATION.md](AUTOMATION.md) for the provider and action contract.
 

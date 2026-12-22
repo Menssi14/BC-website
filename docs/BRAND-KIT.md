@@ -1,5 +1,7 @@
 # Broch Custom brand kit
 
+For app interfaces, the [Broch UI design and interaction contract](UI-DESIGN.md) is mandatory. The original app's hierarchy, density, component shapes, and long-press interactions are as important as the colors. Do not apply these logo/font assets to a generic mobile template and call it Broch branding.
+
 ## Approved fonts
 
 Only these three typefaces are approved:

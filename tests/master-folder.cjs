@@ -6,7 +6,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const files=manifest.groups.flatMap(g=>g.files),paths=new Set();
  for(const f of files){assert(validAssetPath(f.path),f.path);assert(!paths.has(f.path),'Duplicate asset path');paths.add(f.path);assert(fs.statSync(f.path).isFile(),f.path);assert(f.purpose);}
  for(const p of ['https://external.invalid/file','../secrets','.env','assets/brand/../secret.txt','api/pay.js','docs/private-credentials.md'])assert(!validAssetPath(p),p);
- for(const p of ['docs/AI-GUIDE.md','AGENTS.md','AUTOMATION.md','docs/ARCHITECTURE.md','docs/BRAND-KIT.md','assets/brand/logo-light.svg','assets/brand/logo-dark.svg','assets/brand/logo-light.png','assets/brand/logo-dark.png','assets/brand/palette.json','assets/qr/broch-qr-texture.png'])assert(paths.has(p),p);
+ for(const p of ['docs/AI-GUIDE.md','AGENTS.md','AUTOMATION.md','docs/ARCHITECTURE.md','docs/BRAND-KIT.md','docs/UI-DESIGN.md','docs/UI-AUDIT-2026-12-22.md','assets/brand/logo-light.svg','assets/brand/logo-dark.svg','assets/brand/logo-light.png','assets/brand/logo-dark.png','assets/brand/palette.json','assets/qr/broch-qr-texture.png'])assert(paths.has(p),p);
  const homepage=fs.readFileSync('index.html','utf8');
  function exact(path,regex){
    if(homepage.includes('/'+path))return; // when the site adopts the shared asset directly
@@ -26,5 +26,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  assert(office.includes('/assets/thread-colors.js'),'Existing Office bootstrap must load');
  assert(fs.readFileSync('assets/thread-colors.js','utf8').includes("import('/assets/office-admin-master.js')"));
  assert(fs.readFileSync('AGENTS.md','utf8').includes('assets/brand/manifest.json'));
+ assert(fs.readFileSync('AGENTS.md','utf8').includes('docs/UI-DESIGN.md'),'Agent entry point must reference the UI contract');
+ assert(fs.readFileSync('docs/AI-GUIDE.md','utf8').includes('(UI-DESIGN.md)'),'AI master guide must link the UI contract');
+ assert(fs.readFileSync('docs/BRAND-KIT.md','utf8').includes('(UI-DESIGN.md)'),'Brand kit must link the UI contract');
  console.log('PASS: every master folder asset and guide exists, original font/texture/icon bytes match website, palette matches existing CSS, safe paths and Office entry wiring.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -18,6 +18,16 @@
           "purpose": "Owner’s instructions to every coding agent."
         },
         {
+          "name": "UI design & interaction contract",
+          "path": "docs/UI-DESIGN.md",
+          "purpose": "Mandatory visual references, exact Broch typography and controls, long-press rules, workflow scope, and rendered release checks."
+        },
+        {
+          "name": "Phase One UI audit · Dec 22",
+          "path": "docs/UI-AUDIT-2026-12-22.md",
+          "purpose": "Source review of recent changes; preserve features while correcting design drift."
+        },
+        {
           "name": "Modular architecture",
           "path": "docs/ARCHITECTURE.md",
           "purpose": "Actual modules, boundaries and development priorities."
