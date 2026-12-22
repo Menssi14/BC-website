@@ -33,3 +33,23 @@ body.office-sections{overflow:hidden}
 .office-shop-tools .office-utility:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .office-sections .office-root .ix-toolbar{padding-top:8px;padding-bottom:8px}
 @media(max-width:680px){.office-sections .office-root .cx-head,.office-sections .office-root .ix-header{padding:14px;min-height:86px;gap:8px}.office-sections #bnav .bnav-l{font-size:15px;letter-spacing:.025em}.office-sections .office-root .cx-head-actions{gap:3px}.office-sections .office-root .cx-head .cx-icon{width:44px;min-height:44px}.office-sections .office-root .sales-nav{width:calc(100% - 28px);margin:8px 14px}.office-shop-tools{padding-inline:14px}.office-sections .office-root .cx-toolbar,.office-sections .office-root .cx-sync{padding-inline:14px}}
+
+/* A title-free action strip shared by the three primary sections. */
+.office-sections .office-root .office-controls{min-height:64px;padding:8px max(14px,calc((100vw - 1060px)/2));justify-content:flex-end;gap:8px;background:var(--note);border-bottom:1px solid var(--line)}
+.office-sections .office-root .office-heading{display:none!important}
+.office-sections .office-root .office-controls .cx-head-actions,.office-sections .office-root .office-controls .ix-header-actions{display:flex;align-items:center;gap:8px}
+.office-sections .office-root .office-control-search{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:48px;min-height:48px;margin:0;padding:0;background:transparent;color:var(--green);border:0;border-radius:12px;box-shadow:none}
+.office-sections .office-root .office-control-add{display:grid;place-items:center;flex:none;width:48px;min-width:48px;height:48px;min-height:48px;margin:0;padding:0;background:var(--green);color:var(--note);border:0;border-radius:14px;box-shadow:none}
+.office-sections .office-root .office-control-search svg,.office-sections .office-root .office-control-add svg{display:block;width:24px;height:24px}
+.office-sections .office-root .office-controls .office-assistant{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:48px;min-height:48px;margin:0;padding:0;background:transparent;color:var(--green);border:0;border-radius:12px;box-shadow:none}
+.office-sections .office-root .office-search{padding:10px max(14px,calc((100vw - 1060px)/2));margin:0;background:var(--note);border-bottom:1px solid var(--line);flex-shrink:0}
+.office-sections .office-root .office-search[hidden]{display:none!important}
+.office-sections .office-root .office-search input{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;border:1px solid var(--line-strong);border-radius:12px;box-shadow:none;background:var(--cream);color:var(--burgundy);font:400 20px/1.35 Teko,sans-serif}
+.office-sections .office-root .sales-invoices>.sales-pane-head{display:none}
+.office-sections .office-root .sales-pane-head h3{display:none}
+.office-sections .cx-customer-workspace{position:relative}
+.office-sections .cx-customer-workspace.cx-hold-ready .office-options{position:absolute;z-index:20;top:66px;right:16px;left:auto;width:240px;height:auto;max-width:calc(100% - 32px)}
+.office-sections .cx-customer-workspace .office-options .cx-more-menu{position:static;min-width:0;width:100%;box-sizing:border-box}
+.office-sections .office-options .cx-more-menu button{display:block;width:100%;text-align:left}
+.office-sections #navShop,.office-sections #navCustomers{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.office-sections #navShop.is-holding,.office-sections #navCustomers.is-holding{opacity:.6}

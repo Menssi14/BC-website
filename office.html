@@ -1492,6 +1492,7 @@
 <style>#navBoard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}#navBoard.is-holding{opacity:.6}</style>
 <link rel="stylesheet" href="/assets/office-navigation.css?v=20261222-phase2">
 <script src="/assets/office-navigation.js?v=20261222-phase2"></script>
+<script src="/assets/office-controls.js?v=20261222-shared-bar"></script>
 </head>
 <body class="sales-app office-sections">
 
@@ -6922,6 +6923,7 @@
   var workspaceSearch='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
   function salesView(view){
     salesNav.dataset.view=view;
+    if(view==='payments'&&salesSearch&&salesSearch.parentNode.classList.contains('office-search')){salesSearch.parentNode.hidden=true;var searchButton=cxInvoiceOverlay.querySelector('.office-control-search');if(searchButton)searchButton.setAttribute('aria-expanded','false');}
     Array.from(salesNav.children).forEach(function(button){
       button.setAttribute('aria-pressed',String(button.dataset.view===view));
     });
@@ -7772,18 +7774,27 @@
   // End hybrid workspace v1.
 
   function officeSectionsInit(){
-    var assistant=$('aiOpen'),shopDecorated=false;
+    var assistant=$('aiOpen'),shopDecorated=false,controlBars={};
     function decorate(name,node){
       var head=node.querySelector(name==='shop'?'.ix-header':'.cx-head'),actions=head.querySelector(name==='shop'?'.ix-header-actions':'.cx-head-actions');
       Array.from(actions.querySelectorAll('button')).forEach(function(button){if(button.textContent.trim()==='Done')button.classList.add('office-root-done');});
       actions.append(assistant);
+      if(!controlBars[name]){
+        controlBars[name]=true;
+        var search=name==='customers'?head.querySelector('[aria-label="Find customer"]'):name==='shop'?ixSearchButton:salesInvoices.querySelector('[aria-label="Search invoices"]');
+        var add=name==='customers'?head.querySelector('[aria-label="Add customer"]'):name==='shop'?ixAddButton:salesInvoices.querySelector('[aria-label="New invoice"]');
+        var panel=name==='customers'?cxSearch.parentNode:name==='shop'?ixSearchWrap:salesSearch.parentNode;
+        BrochOfficeControls.bar(node,{shop:name==='shop',search:search,add:add,panel:panel,assistant:assistant,searchIcon:workspaceSearch,plusIcon:workspacePlus});
+        if(name==='customers')BrochOfficeControls.customerOptions(node,$('contactCustomerOpen'));
+        if(name==='sales'){var invoiceSearch=search.onclick;search.onclick=function(){salesView('invoices');invoiceSearch();};}
+      }
       if(name==='shop'&&!shopDecorated){
         shopDecorated=true;var title=$('ixTitle'),hold=cxButton('Shop',null,'office-shop-title');
         hold.setAttribute('aria-label','Shop. Press and hold for Admin');hold.title='Press and hold for Admin';title.replaceChildren(hold);emWireAdminHold(hold);
         var tools=cxEl('div','office-shop-tools');tools.setAttribute('role','group');tools.setAttribute('aria-label','Shop tools');
         var toolClose={dueCalendarOpen:'dueCalendarClose',sizesOpen:'dtfClose',colorCodesOpen:'colorCodesClose',heatSettingsOpen:'heatSettingsClose'};
         [['dueCalendarOpen','Calendar'],['sizesOpen','Sizes'],['colorCodesOpen','Color codes'],['heatSettingsOpen','Heat-press settings']].forEach(function(entry){var button=$(entry[0]),close=$(toolClose[entry[0]]);button.className='office-utility';button.setAttribute('aria-label',entry[1]);button.title=entry[1];button.addEventListener('click',function(){close.focus();});close.addEventListener('click',function(){button.focus();});tools.append(button);});
-        head.after(tools);
+        ixSearchWrap.after(tools);
       }
       document.body.dataset.officeSection=name;document.title='Broch · '+{customers:'Customers',shop:'Shop',sales:'Sales'}[name];
     }
@@ -7808,6 +7819,8 @@
       },
       orders:function(trash){window.location.href=trash?'/orders#trash':'/orders';}
     });
+    BrochOfficeControls.hold($('navShop'),async function(){await officeNavigation.show('shop');emOpen();},'Shop. Press and hold for Admin');
+    BrochOfficeControls.hold($('navCustomers'),async function(){await officeNavigation.show('customers');var title=cxOverlay.querySelector('.cx-hold-title');if(title)title.click();},'Customers. Press and hold for options');
     officeNavigation.show(hashSection()||(Object.prototype.hasOwnProperty.call(views,remembered)?remembered:'customers'),{replace:true});
   }
   cxInit();cxToolsInit();hyInit();
