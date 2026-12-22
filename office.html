@@ -1325,7 +1325,11 @@
 .sales-pane-head h3{margin:0 auto 0 0;font-size:24px;font-weight:600}
 .sales-pane .paytool-box{max-width:none}
 .sales-workspace .cx-invoices{overflow:visible}
-#histOverlay{z-index:12005}
+#histOverlay,#ivmRecordOverlay{z-index:12005}
+#ivmRecordOpen{margin-top:10px}
+#ivmRecordSubmit{margin-top:12px}
+#ivmRecordClose{font-size:24px}
+#ivmRecordForm select{width:100%}
 .ix-icon{display:grid;place-items:center;width:44px;height:44px;padding:0}
 .ix-overlay [hidden]{display:none!important}
 .ix-closet-results{display:grid;gap:16px}
@@ -1488,6 +1492,7 @@
 <link rel="stylesheet" href="/assets/customer-history.css">
 <link rel="stylesheet" href="/assets/customer-profile.css?v=20261221-compact">
 <script src="/assets/customer-history.js"></script>
+<script src="/assets/invoice-payments.js"></script>
 <script src="/assets/customer-identity.js?v=20261221-capture"></script>
 <link rel="stylesheet" href="/assets/inventory-ui.css?v=20261222-two-views">
 <script src="/assets/orders-tab.js?v=20261222-hold-trash"></script>
@@ -1654,6 +1659,7 @@
       </div>
       <label class="ivm-check"><input type="checkbox" id="ivmTax" checked> Charge sales tax (8.25%)</label>
       <div class="ivm-tot" id="ivmTot"></div>
+      <button class="btn-wide ivm-ghost" id="ivmRecordOpen" type="button">Record Payment</button>
 
       <div class="ivm-sec">Notes</div>
       <textarea class="email-to email-msg" id="ivmNotes" rows="3" placeholder="Anything the customer should know"></textarea>
@@ -1672,6 +1678,22 @@
       </div>
       <div class="lbl-note" id="ivmPdfNote"></div>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="ivmRecordOverlay" role="dialog" aria-modal="true" aria-labelledby="ivmRecordTitle">
+  <div class="hist-box">
+    <div class="hist-head">
+      <span class="hist-title" id="ivmRecordTitle">Record Payment</span>
+      <button class="icon-btn" id="ivmRecordClose" type="button" aria-label="Close record payment">×</button>
+    </div>
+    <form class="paytool-body" id="ivmRecordForm">
+      <p class="paytool-note" id="ivmRecordBalance"></p>
+      <label class="ivm-f"><span class="ivm-lbl">Method</span><select class="wz-sel" id="ivmRecordMethod"></select></label>
+      <label class="ivm-f"><span class="ivm-lbl">Amount received</span><input class="email-to" id="ivmRecordAmount" inputmode="decimal" autocomplete="off"></label>
+      <button class="btn-wide" id="ivmRecordSubmit" type="submit">Review payment</button>
+      <div class="paytool-status" id="ivmRecordStatus" role="status"></div>
+    </form>
   </div>
 </div>
 
@@ -4875,10 +4897,9 @@
   document.addEventListener('keydown',function(e){ if(e.key!=='Escape')return; if(chooser.classList.contains('show')){chooser.classList.remove('show');return;} if(overlay.classList.contains('show'))commitOrClose(); });
 
   // ── Payment history ──────────────
-  var _histLoaded=false;
   function openHist(){
     $('histOverlay').classList.add('show');
-    if(!_histLoaded){ loadHist(); }
+    loadHist();
   }
   function closeHist(){ $('histOverlay').classList.remove('show'); if(cxInvoiceOverlay){cxInvoiceOverlay.inert=false; $('salesPaymentsTab').focus();} }
   // ── Links (shop, catalog, payment history) ──
@@ -5585,36 +5606,44 @@
     try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
     catch(e){ return ''; }
   }
-  function loadHist(){
+  async function loadHist(){
     $('histList').innerHTML='<div class="hist-loading">Loading payments…</div>';
-    $('histSum').innerHTML=''; $('histFoot').textContent='';
-    fetch('/api/payments').then(function(r){return r.json();}).then(function(d){
-      if(!d.ok){ $('histList').innerHTML='<div class="hist-loading">'+esc(d.error||'Could not load payments.')+'</div>'; return; }
-      _histLoaded=true;
-      var pays=(d.payments||[]).filter(function(p){return p.status==='COMPLETED';});
-      if(!pays.length){ $('histList').innerHTML='<div class="hist-loading">No payments in the last 90 days.</div>'; return; }
-      var total=pays.reduce(function(s,p){return s+(p.amount||0);},0);
-      // this month
-      var now=new Date(), mStart=new Date(now.getFullYear(),now.getMonth(),1).getTime();
-      var monthPays=pays.filter(function(p){return new Date(p.createdAt).getTime()>=mStart;});
-      var monthTotal=monthPays.reduce(function(s,p){return s+(p.amount||0);},0);
-      $('histSum').innerHTML=
-        '<div class="hist-stat"><div class="n">'+money(monthTotal)+'</div><div class="l">This month</div></div>'+
-        '<div class="hist-stat"><div class="n">'+monthPays.length+'</div><div class="l">Orders this month</div></div>'+
-        '<div class="hist-stat"><div class="n">'+money(total)+'</div><div class="l">Last 90 days</div></div>';
-      $('histList').innerHTML=pays.map(function(p){
-        var who=[]; if(p.cardBrand)who.push(p.cardBrand+(p.last4?' ····'+p.last4:'')); if(p.email)who.push(p.email);
-        return '<div class="hist-row">'+
-          '<div class="hist-amt">'+money(p.amount)+'</div>'+
-          '<div class="hist-mid"><div class="hist-when">'+whenText(p.createdAt)+'</div>'+
-          (who.length?'<div class="hist-who">'+esc(who.join(' · '))+'</div>':'')+'</div>'+
-          (p.receipt?'<span class="hist-badge">#'+esc(p.receipt)+'</span>':'')+
-        '</div>';
-      }).join('');
-      $('histFoot').textContent='Showing completed payments · last 90 days';
-    }).catch(function(){
-      $('histList').innerHTML='<div class="hist-loading">Could not reach the payment service.</div>';
+    $('histSum').innerHTML='';$('histFoot').textContent='';
+    var results=await Promise.allSettled([
+      fetch('/api/payments').then(async function(response){
+        var data=await response.json();if(!response.ok||!data.ok)throw Error('Square payments unavailable');
+        return (data.payments||[]).filter(function(row){return row.status==='COMPLETED';});
+      }),
+      ivmPayments.refresh()
+    ]);
+    var cutoff=Date.now()-90*24*60*60*1000;
+    var recorded=ivmPayments.rows().filter(function(row){return row.at>=cutoff;}).map(function(row){
+      return {amount:row.amount,createdAt:new Date(row.at).toISOString(),method:BrochInvoicePayments.methods[row.method],invoice:row.invoice};
     });
+    var pays=(results[0].status==='fulfilled'?results[0].value:[]).concat(recorded);
+    pays.sort(function(a,b){return Date.parse(b.createdAt)-Date.parse(a.createdAt);});
+    var warnings=[];
+    if(results[0].status==='rejected')warnings.push('Square payments unavailable');
+    if(results[1].status==='rejected')warnings.push('Showing locally saved recorded payments');
+    $('histFoot').textContent=(warnings.length?warnings.join(' · ')+' · ':'')+'Last 90 days';
+    if(!pays.length){$('histList').innerHTML='<div class="hist-loading">'+(warnings.length?'No payments available.':'No payments in the last 90 days.')+'</div>';return;}
+    var total=pays.reduce(function(sum,row){return sum+(row.amount||0);},0);
+    var now=new Date(), mStart=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+    var monthPays=pays.filter(function(row){return Date.parse(row.createdAt)>=mStart;});
+    var monthTotal=monthPays.reduce(function(sum,row){return sum+(row.amount||0);},0);
+    $('histSum').innerHTML=
+      '<div class="hist-stat"><div class="n">'+money(monthTotal)+'</div><div class="l">This month</div></div>'+
+      '<div class="hist-stat"><div class="n">'+monthPays.length+'</div><div class="l">Payments this month</div></div>'+
+      '<div class="hist-stat"><div class="n">'+money(total)+'</div><div class="l">Last 90 days</div></div>';
+    $('histList').innerHTML=pays.map(function(row){
+      var who=[row.method||'',row.cardBrand?row.cardBrand+(row.last4?' ····'+row.last4:''):'',row.email||''].filter(Boolean);
+      var reference=row.invoice||(row.receipt?'#'+row.receipt:'');
+      return '<div class="hist-row"><div class="hist-amt">'+money(row.amount)+'</div>'+
+        '<div class="hist-mid"><div class="hist-when">'+whenText(row.createdAt)+'</div>'+
+        (who.length?'<div class="hist-who">'+esc(who.join(' · '))+'</div>':'')+'</div>'+
+        (reference?'<span class="hist-badge">'+esc(reference)+'</span>':'')+'</div>';
+    }).join('');
+    if($('histOverlay').classList.contains('show'))ivmRefreshRecordedPayments();
   }
 
   /* ---------------- photo viewer ----------------
@@ -5848,6 +5877,7 @@
     x.items.forEach(function(it){ if(ivmItemHas(it)) sub+=ivmLineCents(it); });
     var disc=Math.min(Math.max(0,ivmCents(x.discount)),sub), taxable=sub-disc;
     var tax=x.tax?Math.round(taxable*IVM_TAX):0, total=taxable+tax, paid=Math.max(0,ivmCents(x.paid));
+    if(typeof ivmPayments!=='undefined')paid+=ivmPayments.rows(x.no).reduce(function(sum,row){return sum+row.amount;},0);
     return { sub:sub, disc:disc, tax:tax, total:total, paid:paid, bal:Math.max(0,total-paid) };
   }
   function ivmParseDate(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):new Date(); }
@@ -5863,6 +5893,20 @@
       localStorage.setItem(k,JSON.stringify(v));
     }catch(e){}
     return null;
+  }
+  var ivmPayments=BrochInvoicePayments.create({
+    storage:function(){return sb&&sb.storage.from(BUCKET);},
+    local:localStorage,id:function(){return crypto.randomUUID();}
+  });
+  function ivmRefreshRecordedPayments(){
+    var oldBalance=ivm&&ivmTotals(ivm).bal;
+    return ivmPayments.refresh().then(function(){
+      if(ivm)ivmPaymentNumberLock();
+      if(ivm&&ivmTotals(ivm).bal!==oldBalance){
+        ivmPdf=null;_ivmPdfJob++;ivmTotUI();
+        if($('invoiceOverlay').classList.contains('show')&&!$('ivmPreviewPane').hidden)ivmPreview();
+      }
+    }).catch(function(){});
   }
   var IVM_CLOUD_FILE='_invoices/invoices.json';
   var _ivmCloud=[], _ivmCloudReady=false, _ivmCloudSaving=false, _ivmCloudTimer=null, _ivmCloudPending=[];
@@ -5983,7 +6027,11 @@
   // ── the form ──
   var IVM_FIELDS=[['ivmName','cust','name'],['ivmCompany','cust','company'],['ivmPhone','cust','phone'],['ivmEmail','cust','email'],['ivmAddr','cust','addr'],
                   ['ivmNo',null,'no'],['ivmDate',null,'date'],['ivmTerms',null,'terms'],['ivmDiscount',null,'discount'],['ivmPaid',null,'paid'],['ivmNotes',null,'notes']];
+  function ivmPaymentNumberLock(){
+    $('ivmNo').readOnly=ivmPayments.rows(ivm.no).length>0||!!ivmPayments.pending(ivm.no);
+  }
   function ivmFill(){
+    ivmPaymentNumberLock();
     var customerSlot=$('cxInvoicePicker');if(customerSlot){customerSlot.replaceChildren(cxPicker(ivm,cxInvoiceChoose,{invoice:true}));}
     IVM_FIELDS.forEach(function(f){ var o=f[1]?ivm[f[1]]:ivm; $(f[0]).value=o[f[2]]||''; });
     if(!$('ivmTerms').value) $('ivmTerms').value='receipt';
@@ -6031,6 +6079,7 @@
     ivmFonts();
     ivmFill(); ivmTab('edit');
     $('invoiceOverlay').classList.add('show');
+    ivmRefreshRecordedPayments();
     ivmCloudInit().then(function(){ if($('invoiceOverlay').classList.contains('show')) $('ivmRecent').innerHTML=ivmRecentHTML(); });
   }
   function ivmHide(){ if(ivm){ ivmLS(IVM_DRAFT,ivm); ivmKeep(); } $('invoiceOverlay').classList.remove('show');if(cxInvoiceReturn){cxInvoiceReturn=false;cxInvoicesOpen();} }
@@ -6314,7 +6363,7 @@
   // ── wiring ──
   IVM_FIELDS.forEach(function(f){
     var el=$(f[0]);
-    function upd(){ var o=f[1]?ivm[f[1]]:ivm; if(o[f[2]]===el.value) return; o[f[2]]=el.value; ivmChanged(); }
+    function upd(){ if(el.readOnly)return; var o=f[1]?ivm[f[1]]:ivm; if(o[f[2]]===el.value) return; o[f[2]]=el.value; ivmChanged(); }
     el.addEventListener('input',upd); el.addEventListener('change',upd);
   });
   $('ivmTax').addEventListener('change',function(){ ivm.tax=this.checked; ivmChanged(); });
@@ -7040,6 +7089,89 @@
     document.addEventListener('keydown',function(e){var surface=cxContactOverlay&&!cxContactOverlay.hidden?cxContactOverlay:cxInvoiceOverlay&&!cxInvoiceOverlay.hidden?cxInvoiceOverlay:null;if(!surface||surface.classList.contains('office-root')&&(e.key==='Tab'||!surface.contains(e.target))||surface.inert||$('histOverlay').classList.contains('show')||surface===cxInvoiceOverlay&&cxOverlay&&!cxOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(surface===cxContactOverlay)cxContactClose();else cxInvoicesClose();}else if(e.key==='Tab'){var nodes=Array.from(surface.querySelectorAll('button,a[href],summary,input,select')).filter(function(el){return !el.disabled&&!el.hidden&&el.getClientRects().length;});if(!nodes.length)return;var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
     if(CX_PAGE==='office'){var channel=sessionStorage.getItem('bc-open-contact-channel');if(channel==='text'){sessionStorage.removeItem('bc-open-contact-channel');textDraftOpen();}}
   }
+  // ── Record money already received ──
+  var recordBox=$('ivmRecordOverlay'), recordForm=$('ivmRecordForm'), recordMethod=$('ivmRecordMethod'),
+      recordAmount=$('ivmRecordAmount'), recordStatus=$('ivmRecordStatus'), recordSubmit=$('ivmRecordSubmit'),
+      recordClose=$('ivmRecordClose'), recordTrigger=$('ivmRecordOpen'), recordBusy=false;
+  Object.entries(BrochInvoicePayments.methods).forEach(function(pair){
+    var option=cxEl('option','',pair[1]);option.value=pair[0];recordMethod.append(option);
+  });
+  function recordPaymentPaint(prefill){
+    var pending=ivmPayments.pending(ivm.no), balance=ivmTotals(ivm).bal;
+    $('ivmRecordBalance').textContent='Invoice '+ivm.no+' · '+ivmMoney(balance)+' due';
+    recordMethod.disabled=recordAmount.disabled=!!pending;
+    if(pending){
+      recordMethod.value=pending.method;recordAmount.value=(pending.amount/100).toFixed(2);
+      recordSubmit.textContent='Check saved payment';
+    }else{
+      if(prefill){recordMethod.selectedIndex=0;recordAmount.value=(balance/100).toFixed(2);}
+      recordSubmit.textContent='Review payment';
+    }
+  }
+  function recordPaymentClose(){
+    if(recordBusy)return;
+    recordBox.classList.remove('show');$('invoiceOverlay').inert=false;recordTrigger.focus();
+  }
+  recordTrigger.addEventListener('click',function(){
+    if(!ivm)return;
+    if(ivmTotals(ivm).bal<=0&&!ivmPayments.pending(ivm.no)){toast('This invoice has no balance due.');return;}
+    recordStatus.textContent='';recordPaymentPaint(true);
+    $('invoiceOverlay').inert=true;recordBox.classList.add('show');
+    (recordMethod.disabled?recordSubmit:recordMethod).focus();
+  });
+  recordClose.addEventListener('click',recordPaymentClose);
+  recordBox.addEventListener('click',function(e){if(e.target===recordBox)recordPaymentClose();});
+  recordBox.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();recordPaymentClose();}
+    if(e.key!=='Tab')return;
+    var controls=Array.from(recordBox.querySelectorAll('button,select,input')).filter(function(el){return !el.disabled;});
+    var first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&e.target===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
+  });
+  recordForm.addEventListener('input',function(){if(!recordBusy)recordStatus.textContent='';});
+  recordForm.addEventListener('submit',async function(e){
+    e.preventDefault();
+    if(recordBusy||!ivm)return;
+    var invoice=ivm, no=invoice.no, pending=ivmPayments.pending(no);
+    var amount=pending?pending.amount:BrochInvoicePayments.cents(recordAmount.value), method=pending?pending.method:recordMethod.value;
+    var label=BrochInvoicePayments.methods[method];
+    if(!label||amount<=0||(!pending&&amount>ivmTotals(invoice).bal)){
+      recordStatus.textContent='Enter an amount within the current balance.';recordAmount.focus();return;
+    }
+    recordBusy=true;
+    try{
+      if(!pending&&!(await appConfirm(ivmMoney(amount)+' received by '+label+' for '+no+'.',{
+        title:'Record payment?',confirmLabel:'Record payment',cancelLabel:'Keep editing'
+      })))return;
+      recordStatus.textContent='Checking the invoice and recorded payments…';
+      recordSubmit.disabled=true;recordClose.disabled=true;recordMethod.disabled=true;recordAmount.disabled=true;
+      var cloud=await ivmCloudRead(), saved=cloud.find(function(row){return row.no===no;});
+      if(!saved&&!pending){
+        ivmKeep();
+        await ivmCloudPush();
+        cloud=await ivmCloudRead();saved=cloud.find(function(row){return row.no===no;});
+      }
+      if(!saved||saved.data.deleted)throw Error('Save and reopen the invoice before recording a payment.');
+      var before=ivmTotals(saved.data), current=ivmTotals(invoice);
+      if(!pending&&(before.total!==current.total||ivmCents(saved.data.paid)!==ivmCents(invoice.paid))){
+        throw Error('The saved invoice total or previously paid amount changed. Reopen the invoice and review the payment.');
+      }
+      await ivmPayments.save(no,method,amount,Math.max(0,before.total-Math.max(0,ivmCents(saved.data.paid))));
+      ivmPaymentNumberLock();ivmTotUI();ivmPdf=null;_ivmPdfJob++;cxInvoicePaint();
+      recordBusy=false;recordPaymentClose();
+      toast('Recorded '+ivmMoney(amount)+' · '+label);
+    }catch(error){
+      recordPaymentPaint(false);ivmPaymentNumberLock();ivmTotUI();
+      recordStatus.textContent=error.message||'Could not record the payment.';
+    }finally{
+      recordBusy=false;recordSubmit.disabled=false;recordClose.disabled=false;
+      var unresolved=!!ivmPayments.pending(no);
+      recordMethod.disabled=unresolved;recordAmount.disabled=unresolved;
+      if(recordBox.classList.contains('show')&&!recordBox.contains(document.activeElement))recordSubmit.focus();
+    }
+  });
+
   // End shared list tools.
 
 
@@ -7853,7 +7985,7 @@
     officeNavigation.show(hashSection()||(Object.prototype.hasOwnProperty.call(views,remembered)?remembered:'customers'),{replace:true});
   }
   cxInit();cxToolsInit();hyInit();
-  load(); checkHash(); ivmCloudInit();officeSectionsInit();
+  load(); checkHash(); ivmCloudInit();ivmRefreshRecordedPayments();officeSectionsInit();
 })();
 </script>
 </body>

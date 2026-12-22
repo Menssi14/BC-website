@@ -1292,6 +1292,7 @@
 <link rel="stylesheet" href="/assets/customer-history.css">
 <link rel="stylesheet" href="/assets/customer-profile.css?v=20261221-compact">
 <script src="/assets/customer-history.js"></script>
+<script src="/assets/invoice-payments.js"></script>
 <script src="/assets/customer-identity.js?v=20261221-capture"></script>
 <script src="/assets/orders-tab.js?v=20261222-hold-trash"></script>
 <style>#navBoard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}#navBoard.is-holding{opacity:.6}</style>
@@ -6172,6 +6173,7 @@
     x.items.forEach(function(it){ if(ivmItemHas(it)) sub+=ivmLineCents(it); });
     var disc=Math.min(Math.max(0,ivmCents(x.discount)),sub), taxable=sub-disc;
     var tax=x.tax?Math.round(taxable*IVM_TAX):0, total=taxable+tax, paid=Math.max(0,ivmCents(x.paid));
+    if(typeof ivmPayments!=='undefined')paid+=ivmPayments.rows(x.no).reduce(function(sum,row){return sum+row.amount;},0);
     return { sub:sub, disc:disc, tax:tax, total:total, paid:paid, bal:Math.max(0,total-paid) };
   }
   function ivmParseDate(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):new Date(); }
@@ -6187,6 +6189,20 @@
       localStorage.setItem(k,JSON.stringify(v));
     }catch(e){}
     return null;
+  }
+  var ivmPayments=BrochInvoicePayments.create({
+    storage:function(){return sb&&sb.storage.from(BUCKET);},
+    local:localStorage,id:function(){return crypto.randomUUID();}
+  });
+  function ivmRefreshRecordedPayments(){
+    var oldBalance=ivm&&ivmTotals(ivm).bal;
+    return ivmPayments.refresh().then(function(){
+      if(ivm)ivmPaymentNumberLock();
+      if(ivm&&ivmTotals(ivm).bal!==oldBalance){
+        ivmPdf=null;_ivmPdfJob++;ivmTotUI();
+        if($('invoiceOverlay').classList.contains('show')&&!$('ivmPreviewPane').hidden)ivmPreview();
+      }
+    }).catch(function(){});
   }
   var IVM_CLOUD_FILE='_invoices/invoices.json';
   var _ivmCloud=[], _ivmCloudReady=false, _ivmCloudSaving=false, _ivmCloudTimer=null, _ivmCloudPending=[];
@@ -6307,7 +6323,11 @@
   // ── the form ──
   var IVM_FIELDS=[['ivmName','cust','name'],['ivmCompany','cust','company'],['ivmPhone','cust','phone'],['ivmEmail','cust','email'],['ivmAddr','cust','addr'],
                   ['ivmNo',null,'no'],['ivmDate',null,'date'],['ivmTerms',null,'terms'],['ivmDiscount',null,'discount'],['ivmPaid',null,'paid'],['ivmNotes',null,'notes']];
+  function ivmPaymentNumberLock(){
+    $('ivmNo').readOnly=ivmPayments.rows(ivm.no).length>0||!!ivmPayments.pending(ivm.no);
+  }
   function ivmFill(){
+    ivmPaymentNumberLock();
     var customerSlot=$('cxInvoicePicker');if(customerSlot){customerSlot.replaceChildren(cxPicker(ivm,cxInvoiceChoose,{invoice:true}));}
     IVM_FIELDS.forEach(function(f){ var o=f[1]?ivm[f[1]]:ivm; $(f[0]).value=o[f[2]]||''; });
     if(!$('ivmTerms').value) $('ivmTerms').value='receipt';
@@ -6353,6 +6373,7 @@
     ivmFonts();
     ivmFill(); ivmTab('edit');
     $('invoiceOverlay').classList.add('show');
+    ivmRefreshRecordedPayments();
   }
   function ivmHide(){ if(ivm) ivmLS(IVM_DRAFT,ivm); $('invoiceOverlay').classList.remove('show');if(cxInvoiceReturn){cxInvoiceReturn=false;cxInvoicesOpen();} }
 
@@ -6636,7 +6657,7 @@
   // ── wiring ──
   IVM_FIELDS.forEach(function(f){
     var el=$(f[0]);
-    function upd(){ var o=f[1]?ivm[f[1]]:ivm; if(o[f[2]]===el.value) return; o[f[2]]=el.value; ivmChanged(); }
+    function upd(){ if(el.readOnly)return; var o=f[1]?ivm[f[1]]:ivm; if(o[f[2]]===el.value) return; o[f[2]]=el.value; ivmChanged(); }
     el.addEventListener('input',upd); el.addEventListener('change',upd);
   });
   $('ivmTax').addEventListener('change',function(){ ivm.tax=this.checked; ivmChanged(); });
@@ -7401,7 +7422,7 @@
   // End hybrid workspace v1.
 
   cxInit();cxToolsInit();hyInit();
-  load(); checkHash(); ivmCloudInit();
+  load(); checkHash(); ivmCloudInit();ivmRefreshRecordedPayments();
 })();
 </script>
 <script id="app-dropdowns">
