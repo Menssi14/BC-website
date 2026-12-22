@@ -4437,7 +4437,7 @@
       if(wz.minimalist){
         var simpleTitle=wzEl('input','wz-in'); simpleTitle.placeholder='Title (optional)'; simpleTitle.value=editing.title||'';
         simpleTitle.addEventListener('input',function(){ editing.title=simpleTitle.value; livePersist(); wzFoot(); });
-        p.appendChild(wzRow('Title (optional)',simpleTitle));p.appendChild(cxPicker(editing,function(person){cxAttachOrder(editing,person);}));
+        p.appendChild(wzRow('Title (optional)',simpleTitle));
       } else if(isNote){
         var ti=wzEl('input','wz-in'); ti.placeholder='Note title'; ti.autocapitalize='words';ti.maxLength=160; ti.value=editing.title||'';
         var cap=wzEl('div','wz-cap');
