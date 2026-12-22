@@ -2,11 +2,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 let document;
 class Node{
- constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.listeners={};this.style={};this.hidden=false;this.value='';this.className='';this._text='';this.scrollTop=0;this.isConnected=true;this.classList={add:(...v)=>{this.className=[...new Set(this.className.split(' ').concat(v))].join(' ').trim();},toggle:(v,on)=>{const a=new Set(this.className.split(' '));on?a.add(v):a.delete(v);this.className=[...a].join(' ');}};}
+ constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.listeners={};this.style={};this.hidden=false;this.value='';this.className='';this._text='';this.scrollTop=0;this.isConnected=true;this.classList={contains:v=>this.className.split(' ').includes(v),add:(...v)=>{this.className=[...new Set(this.className.split(' ').concat(v))].join(' ').trim();},toggle:(v,on)=>{const a=new Set(this.className.split(' '));on?a.add(v):a.delete(v);this.className=[...a].join(' ');}};}
  set textContent(v){this._text=String(v);this.children=[];}get textContent(){return this._text+this.children.map(n=>n.textContent).join(' ');}
  append(...nodes){nodes.forEach(n=>{n.parentNode=this;this.children.push(n);});}prepend(n){n.parentNode=this;this.children.unshift(n);}
  replaceChildren(...nodes){this.children.forEach(n=>n.isConnected=false);this.children=[];this._text='';this.append(...nodes);}
- setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k];}
+ setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k];}removeAttribute(k){delete this.attrs[k];}
  addEventListener(k,fn){(this.listeners[k]||=[]).push(fn);}
  dispatchEvent(e){if(!e.target)e.target=this;(this.listeners[e.type]||[]).forEach(fn=>fn(e));if(e.bubbles&&this.parentNode)this.parentNode.dispatchEvent(e);}
  contains(n){return n===this||this.children.some(c=>c.contains(n));}
