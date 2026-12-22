@@ -6,6 +6,7 @@
     function primary(name,node){
       node.classList.add('office-root');node.hidden=false;node.inert=false;
       node.setAttribute('role','region');node.removeAttribute('aria-modal');
+      node.removeAttribute('aria-labelledby');
       node.setAttribute('aria-label',{customers:'Customers',shop:'Shop',sales:'Sales'}[name]);
     }
     async function show(name,options){

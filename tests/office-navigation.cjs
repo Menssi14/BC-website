@@ -21,5 +21,8 @@ class Node{
  for(const name of ['invalid','constructor','__proto__'])assert.equal(await nav.show(name),false);assert.equal(nav.current(),'shop');assert(remembered.includes('customers')&&remembered.includes('shop')&&remembered.includes('sales'));
  const html=fs.readFileSync('office.html','utf8'),bar=html.slice(html.indexOf('<nav class="bnav"'),html.indexOf('</nav>',html.indexOf('<nav class="bnav"')));assert.deepEqual([...bar.matchAll(/id="(nav\w+)"/g)].map(m=>m[1]).filter(x=>!x.endsWith('Badge')),['navBoard','navCustomers','navShop','navSales']);
  assert(html.includes("officeNavigation.show(hashSection()||(Object.prototype.hasOwnProperty.call(views,remembered)?remembered:'customers')"));assert(html.includes("[['dueCalendarOpen','Calendar'],['sizesOpen','Sizes'],['colorCodesOpen','Color codes'],['heatSettingsOpen','Heat-press settings']]"));
+ const draft={dataset:{dirty:'true',editing:'true'}},guard={cxOverlay:{hidden:true},cxDetail:draft,officeNavigation:{prepare(){throw Error('Cancelled picker must not replace the draft');}},cxCanLeave:async()=>false};
+ vm.createContext(guard);vm.runInContext(html.slice(html.indexOf('  async function cxOpen(id,pick){'),html.indexOf('  async function cxClose(){')),guard);
+ assert.equal(await guard.cxOpen('',()=>{}),false,'A picker must review an unsaved contact even while its tab is hidden');assert.equal(draft.dataset.dirty,'true');assert.equal(draft.dataset.editing,'true');
  console.log('PASS: four direct sections, lazy mounting, retained searches/drafts/scroll/payment view, modal customer picker, guarded Orders exit, Trash exit, remembered section, browser Back and invalid routes; no live records.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
