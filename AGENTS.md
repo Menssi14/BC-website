@@ -6,6 +6,10 @@ Preserve Broch Custom's established branding: Schadow display lettering, Teko su
 
 For every design or development task, start with [the AI master guide](docs/AI-GUIDE.md) and [the approved asset manifest](assets/brand/manifest.json). Reuse existing source files, colors, textures and approved fonts rather than recreating them. The Office Admin Master Folder is driven by that manifest; maintain it as assets and guides change. Keep only brand/reference assets and nonsecret documentation here, never customer data or credentials.
 
+## Permanent interface interaction rule
+
+Do not add three-dot, ellipsis, or overflow buttons for extra settings anywhere in Broch Custom. Keep primary actions visible and place secondary settings behind a press-and-hold on the associated existing heading, tile, or record (normally 650 ms). Preserve access to every existing option. A short tap must keep its ordinary action or do nothing; cancel a hold when the pointer moves, leaves, or is released early. Keep keyboard and assistive-technology activation available without adding visual clutter. Customers options are opened by holding the Customers heading.
+
 ## Permanent modular architecture rule
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing Orders, Office, Assistant, shared records or provider integrations. Broch Custom must remain **interconnected but independently replaceable**: one repository, simple UI, ordinary JS modules and shared interfaces, and near-zero recurring infrastructure costs wherever practical. Prioritize reliability and day-to-day usability over overengineering. Keep heavy files on Synology and use structured records for business data; preserve confirmed customer IDs and independent unassigned records. No unnecessary new services, passwords or paid dependencies.

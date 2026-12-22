@@ -82,3 +82,15 @@
   return {version:2,messageDays:MESSAGE_DAYS,trashDays:TRASH_DAYS,snapshot:snapshot,valid:valid,latest:latest,plan:plan,
     signature:signature,expiredMessage:expiredMessage,photosAvailable:photosAvailable,page:page,text:text};
 });
+
+// Load the shared directory interaction module on the two existing customer
+// screens. Keep the history engine pure in Node and other nonbrowser consumers.
+if(typeof document!=='undefined'&&document.currentScript&&document.head){
+  var customerActionsStyle=document.createElement('link');
+  customerActionsStyle.rel='stylesheet';customerActionsStyle.href='/assets/customer-profile.css?v=20261222-hold';
+  document.head.appendChild(customerActionsStyle);
+  var customerActionsScript=document.createElement('script');
+  customerActionsScript.src='/assets/customer-profile-actions.js?v=20261222-hold';
+  customerActionsScript.async=true;
+  document.head.appendChild(customerActionsScript);
+}

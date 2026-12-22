@@ -47,3 +47,14 @@
  .cx-profile-open .cx-customer-workspace .cx-profile-top h2{font-size:28px}
  .cx-profile-open .cx-customer-workspace .cx-profile-tabs .cx-tab{font-size:17px}
 }
+
+/* Customer options are presented only after a hold on the existing heading. */
+.cx-customer-workspace.cx-hold-ready .cx-directory-title{position:relative;min-width:0}
+.cx-customer-workspace.cx-hold-ready .cx-hold-title{appearance:none;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:left;padding:0;min-height:44px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cx-customer-workspace.cx-hold-ready .cx-hold-title.is-holding{opacity:.65}
+.cx-customer-workspace.cx-hold-ready .cx-hold-title:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:4px}
+.cx-customer-workspace.cx-hold-ready .cx-hold-options{position:absolute;left:0;top:100%;width:0;height:0}
+.cx-customer-workspace.cx-hold-ready .cx-hold-options>summary{display:none!important}
+.cx-customer-workspace.cx-hold-ready .cx-hold-options>.cx-more-menu{left:0;right:auto;top:0;z-index:5;min-width:180px}
+.cx-customer-workspace.cx-hold-ready .cx-hold-options:not([open])>.cx-more-menu{display:none!important}
+.cx-editor-open .cx-customer-workspace.cx-hold-ready .cx-hold-title{cursor:default;pointer-events:none}

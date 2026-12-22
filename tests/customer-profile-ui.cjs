@@ -60,3 +60,44 @@ const order={id:'fictional-order',title:'Sample shirt',stage:'New',createdAt:123
   console.log('PASS',file,'compact profile, tab actions, edit-only deletion, contact links and picker behavior');
  }
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Actual shared browser module, using the existing directory markup and
+// deterministic pointer/keyboard events. No real contact or storage requests.
+function testCustomerHold(){
+ const source=fs.readFileSync('assets/customer-profile-actions.js','utf8'),events={},windowEvents={},timers=new Map();let next=0,observe;
+ class Node extends E{
+  constructor(tag){super(tag);this.open=false;}
+  contains(n){return n===this||this.children.some(c=>c.contains&&c.contains(n));}
+  append(...children){children.forEach(c=>{if(c.parentNode)c.parentNode.children=c.parentNode.children.filter(x=>x!==c);});super.append(...children);}
+ }
+ const scope=new Node('div'),workspace=new Node('div'),brand=new Node('div'),heading=new Node('h2'),actions=new Node('div'),details=new Node('details'),summary=new Node('summary'),menu=new Node('div');
+ heading.textContent='Customers';summary.textContent='⋯';brand.append(heading);details.append(summary,menu);actions.append(details);workspace.append(brand,actions);scope.append(workspace);
+ const labels=['Review contact details','Deleted customers','Refresh','Backup'],calls=[];
+ labels.forEach(label=>{const n=new Node('button');n.textContent=label;n.onclick=()=>{details.open=false;calls.push(label);};menu.append(n);});
+ workspace.closest=()=>scope;workspace.querySelector=sel=>sel==='.cx-directory-title'?brand:sel==='.cx-head-actions>.cx-more'?details:null;
+ brand.querySelector=()=>heading;details.querySelector=sel=>sel==='summary'?summary:menu;menu.querySelector=()=>menu.children[0];
+ const doc={readyState:'complete',activeElement:null,querySelectorAll:()=>[workspace],createElement:t=>new Node(t),addEventListener:(name,fn)=>events[name]=fn};
+ const c={Math,document:doc,window:{addEventListener:(name,fn)=>windowEvents[name]=fn},MutationObserver:class{constructor(fn){observe=fn;}observe(){}disconnect(){}},setTimeout:(fn,n)=>{assert.equal(n,650);timers.set(++next,fn);return next;},clearTimeout:id=>timers.delete(id)};
+ vm.runInNewContext(source,c);
+ const trigger=heading.children[0];assert.equal(trigger.textContent,'Customers');assert(workspace.classList.contains('cx-hold-ready'));assert.equal(details.parentNode,brand);assert(summary.hidden);assert.equal(summary.textContent,'');
+ const tick=()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}};
+ const point={button:0,isPrimary:true,pointerId:7,clientX:10,clientY:10},click={detail:1,preventDefault(){}};
+ trigger.listeners.pointerdown(point);events.pointerup(point);tick();trigger.listeners.click(click);assert(!details.open,'short tap');
+ trigger.listeners.pointerdown(point);trigger.listeners.pointermove({...point,clientX:25});tick();assert(!details.open,'movement cancels');
+ trigger.listeners.pointerdown(point);trigger.listeners.pointerleave(point);tick();assert(!details.open,'leaving cancels');
+ trigger.listeners.pointerdown(point);events.pointercancel(point);tick();assert(!details.open,'touch cancellation');
+ trigger.listeners.pointerdown(point);tick();assert(details.open);assert(menu.children[0].focused);assert.equal(trigger.attrs['aria-expanded'],'true');
+ events.pointerup(point);trigger.listeners.click(click);assert(details.open,'release leaves options open');
+ windowEvents.keydown({key:'Escape',preventDefault(){},stopImmediatePropagation(){}});assert(!details.open);assert(trigger.focused);
+ trigger.listeners.click({...click,detail:0});assert(details.open,'keyboard activation');
+ events.pointerdown({target:actions});assert(!details.open,'outside press closes');
+ trigger.listeners.click({...click,detail:0});menu.children[1].onclick();details.listeners.toggle();assert.equal(calls[0],'Deleted customers');assert.equal(trigger.attrs['aria-expanded'],'false');
+ scope.classList.add('cx-editor-open');trigger.listeners.click({...click,detail:0});assert(!details.open,'editor options disabled');
+ scope.classList.remove('cx-editor-open');trigger.listeners.click({...click,detail:0});assert(details.open);scope.hidden=true;observe();assert(!details.open,'hidden directory closes menu');
+ assert.deepEqual(menu.children.map(x=>x.textContent),labels);assert(!c.BrochCustomerActions.install(workspace),'no duplicate installation');
+ const css=fs.readFileSync('assets/customer-profile.css','utf8');assert(css.includes('.cx-hold-options>summary{display:none!important}'));
+ for(const file of ['office.html','orders.html'])assert(fs.readFileSync(file,'utf8').includes('/assets/customer-history.js'));
+ assert(fs.readFileSync('assets/customer-history.js','utf8').includes('/assets/customer-profile-actions.js?v=20261222-hold'));
+ console.log('PASS shared customer heading: no visible overflow control, 650ms hold, movement/release cancellation, keyboard access, dismissal, unchanged existing actions.');
+}
+testCustomerHold();
