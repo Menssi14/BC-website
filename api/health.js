@@ -15,6 +15,7 @@
 
 import nodemailer from 'nodemailer';
 import assistant from '../lib/broch-ai.js';
+import {privateDatabaseCheck} from '../lib/database-connection.js';
 
 // Share a function to stay within Vercel Hobby's 12-function limit.
 // /api/broch-ai is rewritten here; ordinary health checks stay unchanged.
@@ -26,6 +27,12 @@ const timed = (p, ms = 6000) => Promise.race([
 
 export default async function handler(req, res) {
   const route = new URL(req.url || '/api/health', 'https://brochcustom.com');
+  if(req.query?.databaseReady==='1'||route.searchParams.get('databaseReady')==='1'){
+    res.setHeader('Cache-Control','no-store');
+    if(req.method!=='GET')return res.status(405).json({ok:false});
+    const result=await privateDatabaseCheck();
+    return res.status(result.ok?200:503).json(result);
+  }
   if (req.query?.brochAssistant === '1' || route.searchParams.get('brochAssistant') === '1' || route.pathname === '/api/broch-ai') {
     return assistant(req, res);
   }
