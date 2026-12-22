@@ -1314,6 +1314,8 @@
 .sales-nav .cx-button{min-width:0;min-height:44px;padding:8px 12px;border:0;border-radius:11px;background:transparent;color:var(--burgundy);box-shadow:none;font:500 20px/1 'Teko',sans-serif}
 .sales-nav .cx-button[aria-pressed="true"]{background:transparent;color:var(--note)}
 .sales-nav .cx-button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+#salesPaymentsTab{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#salesPaymentsTab.is-holding{opacity:.65}
 @media(prefers-reduced-motion:reduce){.sales-nav::before{transition:none}}
 .sales-grid{display:flex;flex:1;min-height:0}
 .sales-pane{width:100%;min-width:0;overflow:auto;overscroll-behavior:contain}
@@ -1931,10 +1933,10 @@
 </div>
 
 <!-- PAYMENT HISTORY OVERLAY -->
-<div class="overlay" id="histOverlay">
+<div class="overlay" id="histOverlay" role="dialog" aria-modal="true" aria-labelledby="paymentHistoryTitle">
   <div class="hist-box" onclick="event.stopPropagation()">
     <div class="hist-head">
-      <span class="hist-title">Payment History</span>
+      <span class="hist-title" id="paymentHistoryTitle">Payment History</span>
       <button class="icon-btn" id="histClose" title="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="hist-sum" id="histSum"></div>
@@ -4872,13 +4874,13 @@
 
   document.addEventListener('keydown',function(e){ if(e.key!=='Escape')return; if(chooser.classList.contains('show')){chooser.classList.remove('show');return;} if(overlay.classList.contains('show'))commitOrClose(); });
 
-  // ── Payment history (hidden icon → overlay) ──────────────
+  // ── Payment history ──────────────
   var _histLoaded=false;
   function openHist(){
     $('histOverlay').classList.add('show');
     if(!_histLoaded){ loadHist(); }
   }
-  function closeHist(){ $('histOverlay').classList.remove('show'); if(cxInvoiceOverlay){cxInvoiceOverlay.inert=false; $('histOpen').focus();} }
+  function closeHist(){ $('histOverlay').classList.remove('show'); if(cxInvoiceOverlay){cxInvoiceOverlay.inert=false; $('salesPaymentsTab').focus();} }
   // ── Links (shop, catalog, payment history) ──
   function paintToolCounts(){
     var n=state.daily.tasks.filter(function(t){ return !t.done && !t.deleted; }).length;
@@ -6948,6 +6950,19 @@
     [['invoices','Invoices'],['payments','Payments']].forEach(function(entry){
       var button=cxButton(entry[1],function(){salesView(entry[0]);},'cx-button');
       button.dataset.view=entry[0];salesNav.append(button);
+      if(entry[0]==='payments'){
+        button.id='salesPaymentsTab';
+        button.setAttribute('aria-keyshortcuts','Shift+F10');
+        BrochOfficeControls.hold(button,function(){
+          cxInvoiceOverlay.inert=true;
+          openHist();
+          $('histClose').focus();
+        },'Payments. Press and hold for Payment History');
+        button.addEventListener('touchend',function(event){
+          // The history overlay covers the tab before the held touch is released.
+          if($('histOverlay').classList.contains('show'))event.preventDefault();
+        },{passive:false});
+      }
     });
     var grid=cxEl('div','sales-grid');
     salesInvoices=cxEl('section','sales-pane sales-invoices');
@@ -6962,10 +6977,8 @@
     cxInvoiceStatus=cxEl('div','cx-sync');cxInvoiceStatus.setAttribute('role','status');
     cxInvoiceList=cxEl('div','cx-list cx-invoices');salesInvoices.append(invoiceHead,toolbar,cxInvoiceStatus,cxInvoiceList);
     salesPayments=cxEl('section','sales-pane sales-payments');
-    var paymentHead=cxEl('div','sales-pane-head'),history=cxButton('Payment History',function(){
-      cxInvoiceOverlay.inert=true;openHist();$('histClose').focus();
-    },'cx-button');
-    history.id='histOpen';paymentHead.append(cxEl('h3','','Payments'),history);
+    var paymentHead=cxEl('div','sales-pane-head');
+    paymentHead.append(cxEl('h3','','Payments'));
     salesPayments.append(paymentHead,$('takePaySource').firstElementChild);
     grid.append(salesInvoices,salesPayments);box.append(salesNav,grid);cxInvoiceOverlay.append(box);document.body.append(cxInvoiceOverlay);
     cxInvoiceOverlay.setAttribute('aria-label','Sales');
