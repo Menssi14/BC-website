@@ -817,6 +817,7 @@
     width:40px; height:40px; border-radius:12px; border:1px solid var(--line-strong); background:var(--note); color:var(--green);
     display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:var(--shadow); }
   .orders-quick-toggle:active{ transform:scale(.96); }
+  .orders-quick-toggle[hidden]{ display:none!important; }
   .orders-quick-toggle svg{ width:20px; height:20px; }
   .orders-simple-toggle{ right:60px; width:auto; padding:0 12px; font:18px 'Teko',sans-serif; }
   .orders-simple-toggle[aria-pressed="true"]{ background:var(--green); color:var(--cream); }
@@ -2222,6 +2223,11 @@
   var COLORS=[{n:'Black',h:'#1d1d1d'},{n:'Grey',h:'#9aa0a6'},{n:'White',h:'#ffffff'},{n:'Beige',h:'#e6d2a8'},{n:'Brown',h:'#6b4a2f'},{n:'Dark Blue',h:'#22304f'},{n:'Blue',h:'#2b5fd0'},{n:'Green',h:'#3c8c5a'},{n:'Yellow',h:'#e8c93c'},{n:'Orange',h:'#e8732a'},{n:'Red',h:'#c62828'},{n:'Pink',h:'#e58aa6'},{n:'Purple',h:'#6b4a9e'},{n:'Gold',h:'#c9a24b'}];
   function colorHex(name){ for(var i=0;i<COLORS.length;i++)if(COLORS[i].n===name)return COLORS[i].h; return '#cccccc'; }
   var state={orders:[],daily:{date:'',tasks:[],carried:0,updatedAt:0},inv:{lines:[],updatedAt:0}}; var ui={typeFilter:'',filterOpen:false,view:location.hash==='#trash'?'trash':'board'}; var editing=null; var builder={size:'',color:'',surface:'',material:'',placement:'',qty:1};
+  function paintOrdersControls(){
+    $('simpleModeToggle').hidden=ui.view!=='board';
+    $('ordersTheme').hidden=ui.view!=='board';
+  }
+  paintOrdersControls();
   // This is a personal browser preference; it is never part of shared state.
   var SIMPLE_MODE_KEY='bc-orders-minimalist-v1', minimalistMode=false;
   try{ minimalistMode=localStorage.getItem(SIMPLE_MODE_KEY)==='true'; }catch(_){}
@@ -3508,6 +3514,7 @@
   }
   function render(){
     chScan();
+    paintOrdersControls();
     if($('trashTools'))$('trashTools').hidden=ui.view!=='trash';
     updateHeader();
     document.body.classList.toggle('view-tools', ui.view==='tools');
