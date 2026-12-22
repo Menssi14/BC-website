@@ -45,10 +45,11 @@ body.office-sections{overflow:hidden}
 .office-sections .office-root .office-search{padding:10px max(14px,calc((100vw - 1060px)/2));margin:0;background:var(--note);border-bottom:1px solid var(--line);flex-shrink:0}
 .office-sections .office-root .office-search[hidden]{display:none!important}
 .office-sections .office-root .office-search input{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;border:1px solid var(--line-strong);border-radius:12px;box-shadow:none;background:var(--cream);color:var(--burgundy);font:400 20px/1.35 Teko,sans-serif}
+.office-sections .office-root .office-search input:focus{outline:2px solid var(--green);outline-offset:2px;box-shadow:none}
 .office-sections .office-root .sales-invoices>.sales-pane-head{display:none}
 .office-sections .office-root .sales-pane-head h3{display:none}
 .office-sections .cx-customer-workspace{position:relative}
-.office-sections .cx-customer-workspace.cx-hold-ready .office-options{position:absolute;z-index:20;top:66px;right:16px;left:auto;width:240px;height:auto;max-width:calc(100% - 32px)}
+.office-sections .cx-customer-workspace.cx-hold-ready .office-options{position:absolute;z-index:20;top:66px;right:max(16px,calc((100vw - 1060px)/2));left:auto;width:240px;height:auto;max-width:calc(100% - 32px)}
 .office-sections .cx-customer-workspace .office-options .cx-more-menu{position:static;min-width:0;width:100%;box-sizing:border-box}
 .office-sections .office-options .cx-more-menu button{display:block;width:100%;text-align:left}
 .office-sections #navShop,.office-sections #navCustomers{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
