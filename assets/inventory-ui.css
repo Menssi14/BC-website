@@ -18,7 +18,7 @@
 .ix-overlay .ix-closet-grid{display:block;border:1px solid var(--line);border-radius:14px;background:var(--note);overflow:hidden}
 .ix-overlay .ix-closet-card{gap:8px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .ix-overlay .ix-closet-card:last-child{border-bottom:0}
-.ix-overlay .ix-closet-name{min-width:90px;border:0;background:transparent;padding:4px;color:var(--burgundy);min-height:44px}
+.ix-overlay .ix-closet-name{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:90px;border:0;background:transparent;padding:4px;color:var(--burgundy);min-height:44px}
 .ix-overlay .ix-closet-name strong{font:500 22px/1.15 Teko,sans-serif}
 .ix-overlay .ix-closet-count{font:500 26px/1 Teko,sans-serif;color:var(--green)}
 .ix-overlay .ix-closet-count-actions .ix-btn{min-width:44px;min-height:44px;padding:6px;font-size:24px}
