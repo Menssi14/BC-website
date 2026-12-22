@@ -27,6 +27,13 @@ const timed = (p, ms = 6000) => Promise.race([
 
 export default async function handler(req, res) {
   const route = new URL(req.url || '/api/health', 'https://brochcustom.com');
+  if(req.query?.intakeReady==='1'||route.searchParams.get('intakeReady')==='1'){
+    res.setHeader('Cache-Control','no-store');
+    if(req.method!=='GET')return res.status(405).json({ok:false});
+    const mode=process.env.BROCH_RECORDS_MODE;
+    const ready=['legacy','database'].includes(mode)&&!!process.env.SUPABASE_URL&&!!(mode==='database'?process.env.BROCH_DB_SERVICE_KEY:process.env.SUPABASE_KEY);
+    return res.status(ready?200:503).json({ok:ready,mode:ready?mode:'unconfigured',employeeNotificationKey:!!process.env.BROCH_EMPLOYEE_SMS_KEY});
+  }
   if(req.query?.databaseReady==='1'||route.searchParams.get('databaseReady')==='1'){
     res.setHeader('Cache-Control','no-store');
     if(req.method!=='GET')return res.status(405).json({ok:false});
@@ -118,3 +125,4 @@ export default async function handler(req, res) {
   const allOk = Object.values(out).every(v => v === 'ok' || v === 'off');
   return res.status(allOk ? 200 : 503).json({ ok: allOk, services: out, at: Date.now() });
 }
+

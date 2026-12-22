@@ -1,3 +1,4 @@
+import {readProtectedOrderManifest} from '../lib/order-intake.js';
 // api/minio-file.js
 // Hands out short-lived, signed links so the browser can talk to MinIO directly
 // without ever seeing the MinIO username or password.
@@ -73,6 +74,10 @@ function makeClient() {
 // We use the same read-only anon token already used by the frontends; a server-side
 // SUPABASE_ANON_KEY environment variable is preferred if configured.
 async function readCloud(path, token, required = false) {
+  if(path==='_orders/orders.json'){
+    if(process.env.BROCH_RECORDS_MODE==='database')return readProtectedOrderManifest();
+    if(process.env.BROCH_RECORDS_MODE!=='legacy')throw new Error('Order storage mode unavailable; cleanup skipped.');
+  }
   const uri = SUPABASE_URL + '/storage/v1/object/authenticated/' +
     SUPABASE_BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/') +
     '?cleanupCheck=' + Date.now();
@@ -428,3 +433,4 @@ export default async function handler(req, res) {
     });
   }
 }
+

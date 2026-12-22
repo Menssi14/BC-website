@@ -18,6 +18,8 @@
 
 import nodemailer from 'nodemailer';
 import { randomUUID } from 'crypto';
+import {appendCloudOrder} from '../lib/order-intake.js';
+import {pickupOrderHandler} from '../lib/pickup-order.js';
 
 function websiteOrderType(items, hasDtf) {
   const text = String(items || '');
@@ -53,6 +55,7 @@ function cleanOrderItems(list) {
 }
 
 export default async function handler(req, res) {
+  if(req.body?.action==='recordPickup')return pickupOrderHandler(req,res);
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
@@ -129,30 +132,9 @@ export default async function handler(req, res) {
       if (data.payment.receipt_number) lines.push('🧾 Receipt ' + data.payment.receipt_number);
       const niceBody = lines.join('\n');
 
-      // ── Drop the paid order into the Orders app ──
-      // The orders app stores everything as one JSON file in Supabase
-      // storage (bucket "files", path "_orders/orders.json", shape
-      // {v:10, orders:[...]}). We download it, append this order in the
-      // exact shape the app expects, and re-upload. If anything here
-      // fails, the PAYMENT STILL SUCCEEDS — we never break a real charge.
+      // Square is already confirmed COMPLETED; logging cannot initiate another charge.
+      let orderLogged=false;
       try {
-        const SB = process.env.SUPABASE_URL;
-        const KEY = process.env.SUPABASE_KEY;
-        if (SB && KEY) {
-          const FILE = '_orders/orders.json';
-          const base = `${SB}/storage/v1/object/files/${FILE}`;
-          const hdr = { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` };
-
-          // 1) download current orders file
-          let store = { v: 10, orders: [] };
-          try {
-            const cur = await fetch(base, { headers: hdr });
-            if (cur.ok) {
-              const parsed = await cur.json();
-              if (parsed && Array.isArray(parsed.orders)) store = parsed;
-            }
-          } catch (_) { /* file may not exist yet — start fresh */ }
-
           const orderId = 'o' + now.toString(36) + Math.random().toString(36).slice(2, 6);
           // Photos go to the NAS; the order keeps a short reference. If the NAS
           // is unreachable this hands back the original images and they are
@@ -160,11 +142,12 @@ export default async function handler(req, res) {
           const orderImages = await stashOrderImages(
             Array.isArray(mockups) ? mockups.slice(0, 3) : [], orderId);
 
-          store.orders.push({
+          orderLogged = await appendCloudOrder({
             id: orderId,
             type: ORDER_TYPES.includes(orderType) ? orderType : websiteOrderType(items, hasDtf),
             title: (isShip ? '📦 ' : '') + 'Website order' + (phonePretty ? ' · ' + phonePretty : ''),
-            custName: 'Website order' + (phonePretty ? ' · ' + phonePretty : ''),
+            custName: '',
+            customerId: '',
             custPhone: phone10,
             custEmail: custEmail,
             contact: phone10,
@@ -188,16 +171,7 @@ export default async function handler(req, res) {
             createdAt: now, updatedAt: now
           });
 
-          // 3) re-upload (upsert)
-          await fetch(base, {
-            method: 'POST',
-            headers: { ...hdr, 'Content-Type': 'application/json', 'x-upsert': 'true' },
-            body: JSON.stringify(store)
-          });
-        }
-      } catch (logErr) {
-        console.error('[orders] could not log order:', logErr);
-      }
+      } catch (logErr) { console.error('[orders] could not verify paid order log'); }
 
       // ── Email confirmations (never blocks the charge) ──
       // Sends through the shop's Gmail using an app password.
@@ -217,7 +191,7 @@ export default async function handler(req, res) {
             from: `"Broch Custom" <${MAIL_USER}>`,
             to: MAIL_USER,
             subject: `🛒 New online order — ${paidStr}`,
-            text: niceBody
+            text: niceBody + (orderLogged?'':'\n\n⚠ Payment completed, but the Orders app write could not be verified. Reconcile this payment in Square before entering it manually.')
           });
 
           // 2) confirmation to the buyer, if they gave an email
@@ -276,6 +250,7 @@ export default async function handler(req, res) {
     const msg = (data.errors && data.errors[0] && data.errors[0].detail) || 'Payment declined.';
     return res.status(402).json({ ok: false, error: msg });
   } catch (e) {
-    return res.status(500).json({ ok: false, error: 'Payment service unavailable. No charge was made.' });
+    return res.status(500).json({ ok: false, uncertain: true, error: 'Payment result could not be confirmed. Check your receipt or contact the shop before retrying.' });
   }
 }
+
