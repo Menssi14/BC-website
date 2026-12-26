@@ -422,6 +422,7 @@
   #takePayReceipt{text-decoration:none;display:block;box-sizing:border-box;text-align:center}
   .paytool-box{ max-width:520px; }
   .square-payment-preview{max-width:520px}
+  .square-tap-start{display:block;text-align:center;text-decoration:none}
   .square-payment-preview .paytool-note:first-child{margin-top:0}
   .square-payment-archive{max-width:520px;margin:0 16px 12px;border-top:1px solid var(--line)}
   .square-payment-archive > summary{min-height:44px;padding:9px 2px;color:var(--green);font:19px 'Teko',sans-serif;cursor:pointer}
@@ -7044,26 +7045,74 @@
     var searchable=values.join(' ').toLowerCase(), tokens=searchable.split(/[^0-9a-z.]+/);
     return terms.every(function(term){return /^\d+(?:\.\d+)?$/.test(term)?tokens.includes(term):searchable.includes(term);});
   }
-  var squarePaymentPreviewEnabled=new URLSearchParams(location.search).get('square-preview')==='1';
-  var squarePreviewAmount, squarePreviewInvoice, squarePreviewStatus, squarePreviewStart;
+  // Restricted to the opt-in test. Square handles the actual contactless interaction.
+  var squareTapPrefix='broch-tap-test-';
+  var squareTapParams=new URLSearchParams(location.search);
+  var squareTapIOSResponse=null;
+  if(squareTapParams.has('data')){
+    try{squareTapIOSResponse=JSON.parse(squareTapParams.get('data'));}catch(_){}
+  }
+  var squareTapMetadata=squareTapParams.get('com.squareup.pos.REQUEST_METADATA')||
+    (squareTapIOSResponse&&squareTapIOSResponse.state)||'';
+  var squareTapReturned=typeof squareTapMetadata==='string'&&squareTapMetadata.startsWith(squareTapPrefix);
+  if(squareTapReturned)history.replaceState(history.state,'','/office?square-preview=1#sales');
+  var squarePaymentPreviewEnabled=squareTapReturned||squareTapParams.get('square-preview')==='1';
+
+  function squareTapTestLink(platform){
+    var callback='https://brochcustom.com/office';
+    var state=squareTapPrefix+crypto.randomUUID();
+    if(platform==='android'){
+      return [
+        'intent:#Intent',
+        'action=com.squareup.pos.action.CHARGE',
+        'package=com.squareup',
+        'S.browser_fallback_url='+encodeURIComponent(callback+'?square-preview=1&square-unavailable=1#sales'),
+        'S.com.squareup.pos.WEB_CALLBACK_URI='+encodeURIComponent(callback),
+        'S.com.squareup.pos.CLIENT_ID='+TP_APP,
+        'S.com.squareup.pos.LOCATION_ID='+TP_LOC,
+        'S.com.squareup.pos.API_VERSION=v2.1',
+        'i.com.squareup.pos.TOTAL_AMOUNT=100',
+        'S.com.squareup.pos.CURRENCY_CODE=USD',
+        'S.com.squareup.pos.TENDER_TYPES=com.squareup.pos.TENDER_CARD',
+        'S.com.squareup.pos.REQUEST_METADATA='+state,
+        'end'
+      ].join(';');
+    }
+    return 'square-commerce-v1://payment/create?data='+encodeURIComponent(JSON.stringify({
+      amount_money:{amount:'100',currency_code:'USD'},callback_url:callback,client_id:TP_APP,
+      location_id:TP_LOC,version:'1.3',state:state,options:{supported_tender_types:['CARD_FROM_READER']}
+    }));
+  }
+  function squareTapReturnMessage(){
+    if(squareTapParams.get('square-unavailable')==='1')return 'Square did not open. Open this test in Chrome and check that Square Point of Sale is installed.';
+    if(!squareTapReturned)return '';
+    var error=squareTapParams.get('com.squareup.pos.ERROR_CODE')||(squareTapIOSResponse&&squareTapIOSResponse.error_code)||'';
+    if(error==='TRANSACTION_CANCELED'||error==='payment_canceled')return 'Test canceled in Square.';
+    if(error)return 'Square could not start or complete the test ('+error+').';
+    return 'Returned from Square. Check the transaction status in Square before retrying.';
+  }
   function mountSquarePaymentPreview(legacy){
     var preview=cxEl('div','paytool-body square-payment-preview');
-    var note=cxEl('p','paytool-note','Test mode. No charge is made or recorded.');
+    var heading=cxEl('h3','ivm-sec first','Tap to Pay test');
+    var note=cxEl('p','paytool-note','Open Square to check for Tap to Pay. Cancel in Square before presenting a card to avoid a charge.');
     var summary=cxEl('div','paytool-summary'), line=cxEl('div','paytool-line total');
-    squarePreviewInvoice=cxEl('p','paytool-note','Sample invoice');
-    squarePreviewAmount=cxEl('b','','$48.00');
-    line.append(cxEl('span','','Card payment'),squarePreviewAmount);
+    line.append(cxEl('span','','Test amount'),cxEl('b','','$1.00'));
     summary.append(line);
-    squarePreviewStatus=cxEl('div','paytool-status');
-    squarePreviewStatus.setAttribute('role','status');
-    squarePreviewStart=cxButton('Take card payment',async function(){
-      squarePreviewStatus.textContent='';
-      var approved=await appConfirm('Square would open with '+squarePreviewAmount.textContent+' ready to charge. Simulate an approved payment to see the return to Broch.',{
-        title:'Square handoff preview',confirmLabel:'Simulate approval',cancelLabel:'Cancel test'
+    var status=cxEl('div','paytool-status',squareTapReturnMessage());
+    status.setAttribute('role','status');
+    var agent=navigator.userAgent;
+    var platform=/Android/i.test(agent)?'android':/iPhone/i.test(agent)?'iphone':'';
+    if(platform){
+      var start=cxEl('a','btn-wide square-tap-start','Open Square for Tap to Pay');
+      start.href=squareTapTestLink(platform);
+      start.addEventListener('click',function(){
+        status.textContent='Finish or cancel the test in Square.';
       });
-      squarePreviewStatus.textContent=approved?'Test payment approved. No invoice was updated.':'Test payment canceled.';
-    },'btn-wide');
-    preview.append(note,squarePreviewInvoice,summary,squarePreviewStart,squarePreviewStatus);
+      preview.append(heading,note,summary,start,status);
+    }else{
+      preview.append(heading,note,summary,status);
+      if(!status.textContent)status.textContent='Open this test on a compatible Android phone or iPhone.';
+    }
     var archive=cxEl('details','square-payment-archive');
     archive.id='squarePaymentArchive';
     archive.append(cxEl('summary','','Payment methods archive'),legacy);
@@ -7169,15 +7218,8 @@
         tpReset();tpInvoiceNumber=draft.no||'';
         var invoiceRef=$('takePayInvoice');invoiceRef.textContent=tpInvoiceNumber?'Invoice '+tpInvoiceNumber+' · selected balance':'';invoiceRef.hidden=!tpInvoiceNumber;
         $('takePayAmount').value=(balance/100).toFixed(2);tpPaint();salesView('payments');
-        if(squarePaymentPreviewEnabled){
-          squarePreviewInvoice.textContent=tpInvoiceNumber?'Invoice '+tpInvoiceNumber:'Selected invoice';
-          squarePreviewAmount.textContent=ivmMoney(balance);
-          squarePreviewStatus.textContent='';
-          squarePreviewStart.focus();
-          squarePreviewStart.scrollIntoView({block:'nearest'});
-        }else{
-          var amount=$('takePayAmount');amount.focus();amount.scrollIntoView({block:'nearest'});
-        }
+        if(squarePaymentPreviewEnabled)$('squarePaymentArchive').open=true;
+        var amount=$('takePayAmount');amount.focus();amount.scrollIntoView({block:'nearest'});
       },'cx-button cx-quiet');holder.parentNode.insertBefore(pay,holder);}
     document.addEventListener('keydown',function(e){var surface=cxContactOverlay&&!cxContactOverlay.hidden?cxContactOverlay:cxInvoiceOverlay&&!cxInvoiceOverlay.hidden?cxInvoiceOverlay:null;if(!surface||surface.classList.contains('office-root')&&(e.key==='Tab'||!surface.contains(e.target))||surface.inert||$('histOverlay').classList.contains('show')||surface===cxInvoiceOverlay&&cxOverlay&&!cxOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(surface===cxContactOverlay)cxContactClose();else cxInvoicesClose();}else if(e.key==='Tab'){var nodes=Array.from(surface.querySelectorAll('button,a[href],summary,input,select')).filter(function(el){return !el.disabled&&!el.hidden&&el.getClientRects().length;});if(!nodes.length)return;var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
     if(CX_PAGE==='office'){var channel=sessionStorage.getItem('bc-open-contact-channel');if(channel==='text'){sessionStorage.removeItem('bc-open-contact-channel');textDraftOpen();}}
