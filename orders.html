@@ -450,6 +450,8 @@
   .dtf-note{ font-family:'Teko',sans-serif; font-style:italic; font-size:15px; color:var(--muted); margin:12px 2px 0; }
 
   /* ── Take Payment tool ───────────────────────────────────── */
+  #takePayReceiptActions:not([hidden]){display:grid;gap:8px;margin:12px 0}
+  #takePayReceipt{text-decoration:none;display:block;box-sizing:border-box;text-align:center}
   .paytool-box{ max-width:520px; }
   .paytool-body{ padding:16px; overflow:auto; }
   .paytool-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
@@ -1594,6 +1596,10 @@
         <h3 id="takePaySuccessTitle">Payment received</h3>
         <div class="amt" id="takePaySuccessAmt">$0.00</div>
         <p id="takePaySuccessMsg"></p>
+        <div id="takePayReceiptActions" hidden>
+          <a class="btn-wide ivm-ghost" id="takePayReceipt" target="_blank" rel="noopener noreferrer">View receipt</a>
+          <button class="btn-wide ivm-ghost" id="takePayShareReceipt" type="button">Share receipt</button>
+        </div>
         <div id="takePayLinkActions" hidden style="display:grid;gap:9px;margin:14px 0 10px">
           <input class="email-to" id="takePayLink" readonly aria-label="ACH payment link">
           <div class="ivm-two">
@@ -2247,7 +2253,13 @@
   window.addEventListener('storage',function(e){ if(e.key===SIMPLE_MODE_KEY){ minimalistMode=e.newValue==='true'; paintMinimalistMode(); } });
   paintMinimalistMode();
   function readWarningHTML(o){
-    return o.minimalist ? '<div class="read-warning" role="note" aria-label="Read this order before starting">'+PLACE_WARN+'<span>READ — Read this order before starting</span></div>' : '';
+    var namedShirt=(o.items||[]).some(function(item){
+      return item&&String(item.name||'').trim()&&(!item.surface||/shirt|polo|sleeve|tee|jersey|hoodie|tank/i.test(item.surface));
+    });
+    var messages=[];
+    if(o.minimalist)messages.push('READ — Read this order before starting');
+    if(namedShirt)messages.push('NAME ON SHIRT — Check spelling and placement');
+    return messages.map(function(message){return '<div class="read-warning" role="note">'+PLACE_WARN+'<span>'+message+'</span></div>';}).join('');
   }
   var DRAFT_PREFIX='bc-order-draft-v1:', _draftTimer=null;
 
@@ -4043,7 +4055,8 @@
 
     // --- page 1: the job ---
     var a=wzEl('div','vw-page');
-    if(o.minimalist){ var warning=wzEl('div'); warning.innerHTML=readWarningHTML(o); a.appendChild(warning); }
+    var warnings=readWarningHTML(o);
+    if(warnings){ var warning=wzEl('div');warning.innerHTML=warnings;a.appendChild(warning); }
     var imgs=(o.images||[]).filter(Boolean);
     if(imgs.length){
       var strip=wzEl('div','vw-shots');
@@ -5420,6 +5433,8 @@
     $('takePayStatus').textContent='';
   }
   function tpReset(){
+    $('takePayReceiptActions').hidden=true;
+    $('takePayReceipt').removeAttribute('href');
     tpMethod='card'; $('takePayAmount').value=''; $('takePayName').value=''; $('takePayEmail').value='';cxPaymentCustomer={customerId:''};cxPaymentPaint();
     $('takePayForm').hidden=false; $('takePaySuccess').hidden=true; $('takePaySubmit').disabled=false;
     $('takePayLinkActions').hidden=true; $('takePayLinkActions').style.display='none'; $('takePayLink').value=''; tpPaint();
@@ -5504,8 +5519,20 @@
       var res=await fetch(TP_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceId:result.token,amountCents:Math.round(x.total*100),email:email,note:'Orders app · card payment'})});
       var data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'Payment did not go through.');
       $('takePayForm').hidden=true; $('takePaySuccess').hidden=false; $('takePaySuccessAmt').textContent=tpMoney(x.total);
-      $('takePaySuccessTitle').textContent='Payment received';
-      $('takePaySuccessMsg').textContent='Square completed the payment.'+(data.receipt?' Receipt '+data.receipt+'.':'');
+      var completed=data.status==='COMPLETED';
+      $('takePaySuccessTitle').textContent=completed?'Payment received':'Payment pending';
+      $('takePaySuccessMsg').textContent=completed
+        ? 'Square completed the payment.'+(data.receipt?' Receipt '+data.receipt+'.':'')
+        : 'Check the payment status in Square before charging again.';
+      if(completed&&typeof data.receiptUrl==='string'){
+        try{
+          var receipt=new URL(data.receiptUrl);
+          if(receipt.protocol==='https:'&&/(^|\.)squareup(?:sandbox)?\.com$/.test(receipt.hostname)){
+            $('takePayReceipt').href=receipt.href;$('takePayReceiptActions').hidden=false;
+          }
+        }catch(_){}
+      }
+      if(completed&&$('takePayReceiptActions').hidden)$('takePaySuccessMsg').textContent+=' Open the payment in Square to retrieve its receipt.';
     }catch(e){ $('takePayStatus').textContent=e.message||String(e); $('takePaySubmit').disabled=false; }
   }
   async function tpCopyLink(){
@@ -5527,6 +5554,12 @@
   $('takePaySubmit').addEventListener('click',tpSubmit);
   $('takePayCopyLink').addEventListener('click',tpCopyLink);
   $('takePayShareLink').addEventListener('click',tpShareLink);
+  $('takePayShareReceipt').addEventListener('click',async function(){
+    var link=$('takePayReceipt').href;if(!link||$('takePayReceiptActions').hidden)return;
+    if(navigator.share){try{await navigator.share({title:'Broch Custom receipt',url:link});return;}catch(e){if(e.name==='AbortError')return;}}
+    try{await navigator.clipboard.writeText(link);toast('Receipt link copied');}
+    catch(_){window.open(link,'_blank','noopener,noreferrer');}
+  });
   $('takePayDone').addEventListener('click',function(){ $('takePayOverlay').classList.remove('show'); tpReset(); });
 
   $('navLinks').addEventListener('click',function(){ window.location.href='/office.html'; });

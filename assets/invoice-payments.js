@@ -2,7 +2,7 @@
    the next slot on an invoice, even when two staff devices try at once. */
 (function(root){
   'use strict';
-  var methods=Object.freeze({cash:'Cash',cashapp:'Cash App',zelle:'Zelle'});
+  var methods=Object.freeze({cash:'Cash',cashapp:'Cash App',zelle:'Zelle',card:'Card',bank:'Bank transfer / ACH'});
   var dir='_invoices/recorded-payments-v1', cacheKey='bc-invoice-payments-v1';
   var filenamePattern=/^[a-f0-9]+-[1-9][0-9]*\.json$/;
   function file(invoice,slot){

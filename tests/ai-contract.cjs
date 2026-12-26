@@ -12,6 +12,18 @@ const assert=require('node:assert/strict');
  r=response();await handler(req({contractVersion:1,contents:[{role:'user',parts:[{text:'Hello'}]}]}),r);assert.equal(r.code,200);assert.equal(r.body.provider,'future-test-provider');assert.equal(r.body.content.parts[0].functionCall.name,'get_contact_candidates');assert.equal(fetches,0,'A future adapter needs no Gemini calls or database changes');
  AI_PROVIDERS['future-test-provider'].generate=async()=>({content:{role:'model',parts:[{functionCall:{name:'run_code',args:{}}}]}});r=response();await handler(req({contents:[{role:'user',parts:[{text:'Hello'}]}]}),r);assert.equal(r.code,502,'Future providers cannot invent new powers');
  r=response();await handler(req({contractVersion:2,contents:[]}),r);assert.equal(r.code,409);
+ const {validateContents}=await import('../lib/ai/contract.js');
+ const jpeg={inlineData:{mimeType:'image/jpeg',data:'/9j/AA=='}};
+ const withPhoto=[{role:'user',parts:[{text:'Create a photo order'},jpeg]}];
+ assert.deepEqual(validateContents(withPhoto),withPhoto);
+ assert.throws(()=>validateContents([{role:'model',parts:[jpeg]}]),/Unsupported message/);
+ assert.throws(()=>validateContents([{role:'user',parts:[jpeg,jpeg,jpeg,jpeg]}]),/Invalid photo/);
+ assert.throws(()=>validateContents([{role:'user',parts:[{inlineData:{mimeType:'image/svg+xml',data:'/9j/AA=='}}]}]),/Invalid photo/);
+ AI_PROVIDERS['future-test-provider'].generate=async({messages})=>{
+   assert.deepEqual(messages,withPhoto);
+   return {content:{role:'model',parts:[{text:'Photo received'}]}};
+ };
+ r=response();await handler(req({contents:withPhoto}),r);assert.equal(r.code,200);
  process.env.BROCH_AI_PROVIDER='unknown-provider';r=response();await handler({method:'GET',headers:{}},r);assert.equal(r.body.ready,false);assert(r.body.manualAvailable);assert.equal(fetches,0);
  console.log('PASS: zero-credit connection checks and manifest; no AI password; provider-neutral schemas; manual availability with AI disabled or missing; simulated future provider uses unchanged tools; unknown actions rejected; contract version guard. Mock provider only.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
