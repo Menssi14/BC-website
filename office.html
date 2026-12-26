@@ -7651,6 +7651,8 @@
   // Broch Assistant. Providers propose; the workspace validates, reviews and saves.
   var BA_ENDPOINT='/api/broch-ai',baRoot,baBody,baFeed,baInput,baSend,baStatus,baMode='ask',baBusy=false,baEpoch=0,baAbort=null,baPending=null,baPrevious,baOverflow='',baConnection=false,baHistory=[],baTurnDone=new Map(),baFresh={orders:false,customers:false,inventory:false,purchases:false,invoices:false,employees:false};
   var baAiUntil=0,baLastRequest='',baManualPanel=null;
+  var baFromOrders=false;
+  var baMic,baDictation=null;
   var baWorkspace={version:1,mode:'hybrid',reviewRequired:true,automaticActions:[],read:function(name,args){return baReadTool(name,args);},prepare:function(args){return baPrepare(args);},requestChange:function(args){return baReview(baPrepare(args));}};
   try{sessionStorage.removeItem('bc-ai-access');}catch(_){}
   var BA_PHOTO_KEY='bc-assistant-photos-v1',baPhotos=[],baPhotoList,baPhotoOrderButton,baPhotoButton,baPhotoInput,baPhotoReading=false;
@@ -7668,7 +7670,8 @@
       row.append(img,ixEl('span','',photo.name),remove);baPhotoList.append(row);
     });
     baPhotoList.hidden=!baPhotos.length;baPhotoButton.disabled=baBusy||baPhotoReading||baPhotos.length>=3;
-    baPhotoOrderButton.hidden=!baPhotos.length;baPhotoOrderButton.disabled=baBusy||baPhotoReading;
+    baPhotoOrderButton.hidden=!baPhotos.length&&baMode!=='order';
+    baPhotoOrderButton.disabled=baBusy||baPhotoReading||(!baPhotos.length&&!baInput.value.trim());
   }
   function baSetPhotos(photos){
     try{
@@ -7705,22 +7708,73 @@
       baSetPhotos(next);
       if(failed)baSetStatus('Some photos could not open. Try JPEG or PNG images under 25 MB.');
       else if(files.length>space)baSetStatus('Each order can hold up to 3 photos.');
-      else baSetStatus('Photos ready. Send to AI or save them directly to a photo order.');
+      else baSetStatus('Photos ready to attach to the order.');
     }finally{baPhotoReading=false;baPhotosPaint();}
   }
-  function baPhotoParts(){
-    return baPhotos.map(function(photo){return {inlineData:{mimeType:'image/jpeg',data:photo.url.split(',')[1]}};});
+  function baStopDictation(){
+    if(!baDictation)return;
+    var active=baDictation;
+    baDictation=null;
+    active.abort();
+    baMic.setAttribute('aria-pressed','false');
+    baMic.textContent='Speak';
+  }
+  function baSpeak(){
+    if(baBusy)return;
+    if(baDictation){baDictation.stop();return;}
+    var Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Recognizer){
+      baSetStatus('Use the microphone on your keyboard to dictate into the notes.');
+      baInput.focus();
+      return;
+    }
+    var recognition=new Recognizer();
+    var language=navigator.language||'en-US';
+    recognition.lang=/^es\b/i.test(language)?language:'en-US';
+    recognition.interimResults=false;
+    baDictation=recognition;
+    recognition.onresult=function(event){
+      if(baDictation!==recognition)return;
+      var transcript=Array.from(event.results).filter(function(result){return result.isFinal;})
+        .map(function(result){return result[0].transcript.trim();}).filter(Boolean).join(' ');
+      if(!transcript)return;
+      var previous=baInput.value;
+      baInput.value=(previous+(previous.trim()?' ':'')+transcript).slice(0,baInput.maxLength);
+      baInput.dispatchEvent(new Event('input'));
+      baSetStatus('Dictation added. Review it before sending.');
+    };
+    recognition.onerror=function(){
+      if(baDictation===recognition)baSetStatus('Dictation unavailable. Try your keyboard microphone or type your notes.');
+    };
+    recognition.onend=function(){
+      if(baDictation!==recognition)return;
+      baDictation=null;
+      baMic.textContent='Speak';
+      baMic.setAttribute('aria-pressed','false');
+    };
+    try{
+      recognition.start();
+      baMic.textContent='Stop';
+      baMic.setAttribute('aria-pressed','true');
+      baSetStatus('Listening through your browser…');
+    }catch(_){
+      recognition.onend();
+      baSetStatus('Could not start dictation. Try your keyboard microphone.');
+    }
   }
   async function baSavePhotoOrder(){
-    if(!baPhotos.length||baBusy||baPhotoReading)return;
-    var line=baInput.value.trim(),title=line.split('\n')[0]||'Photo order';
+    if(baBusy||baPhotoReading)return;
+    var line=baInput.value.trim();
+    if(!line&&!baPhotos.length)return;
+    baStopDictation();
+    var title=line.split('\n')[0]||'Photo order';
     baTurnDone=new Map();baBusy=true;var epoch=++baEpoch;baBusyPaint();
     var result;
     try{
       await baRefresh();
       if(epoch!==baEpoch)return;
       result=await baTool({name:'propose_change',args:{action:'create_order',orderType:'NOTE',title:title.slice(0,150),notes:line.slice(0,20000)}});
-      if(result.saved){baInput.value='';hyDraftSave('');}
+      if(result.saved){baInput.value='';hyDraftSave('');baPhotosPaint();}
     }catch(error){result={error:error.message};}
     finally{if(epoch===baEpoch){baBusy=false;baBusyPaint();if(result&&result.error)baSetStatus(result.error);if(!baRoot.hidden)baInput.focus();}}
   }
@@ -7853,7 +7907,7 @@
   async function baRecover(){if(!sb)return;var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.startsWith('bc-ai-order-pending:'))keys.push(k);}if(!keys.length)return;await baRefresh();if(!baFresh.orders)return;for(var key of keys){try{var o=JSON.parse(localStorage.getItem(key));if(!o||!o.id)continue;var current=getOrder(o.id);if(_deletedIds[o.id]){localStorage.removeItem(key);continue;}if(current)state.orders[state.orders.indexOf(current)]=lifeMergeOrder(current,o);else state.orders.unshift(o);var recovered=getOrder(o.id),ok=await baSaveOrder(recovered);/* Cached customer IDs stay unassigned until a confirmed relationship exists. */if(!ok)break;}catch(_){break;}}}
   function baMessage(role,text){var article=ixEl('article','ba-message ba-'+role);article.append(ixEl('span','ba-message-label',role==='user'?'You':'Broch Assistant'));var body=ixEl('div','ba-message-text',text);article.append(body);if(role==='assistant'&&text)article.append(ixBtn('Copy text',async function(){try{await navigator.clipboard.writeText(text);baSetStatus('Text copied.');}catch(_){baSetStatus('Select the answer text to copy it.');}},'ba-copy'));baFeed.append(article);baScroll();return article;}
   function baScroll(){if(baBody)baBody.scrollTop=baBody.scrollHeight;}
-  function baBusyPaint(){if(!baSend)return;baPhotosPaint();baSend.textContent=baBusy?'Stop':'Send';baInput.disabled=baBusy;var newChat=baRoot.querySelector('[data-ba-new]');if(newChat)newChat.disabled=baBusy;baSetStatus(baBusy?'Working…':hyManual?'Manual mode · all regular tools are available':baAiUntil>Date.now()?'AI paused · regular tools available · request kept':baConnection?'Hybrid · changes are reviewed before saving':'Regular tools available · checking AI connection');if(baStatus)baStatus.classList.toggle('is-unavailable',hyManual||baAiUntil>Date.now());}
+  function baBusyPaint(){if(!baSend)return;baPhotosPaint();baMic.disabled=baBusy;baSend.textContent=baBusy?'Stop':'Send';baInput.disabled=baBusy;var newChat=baRoot.querySelector('[data-ba-new]');if(newChat)newChat.disabled=baBusy;baSetStatus(baBusy?'Working…':hyManual?'Manual mode · all regular tools are available':baAiUntil>Date.now()?'AI paused · regular tools available · request kept':baConnection?'Hybrid · changes are reviewed before saving':'Regular tools available · checking AI connection');if(baStatus)baStatus.classList.toggle('is-unavailable',hyManual||baAiUntil>Date.now());}
   function baReview(plan){return new Promise(function(resolve){var card=ixEl('article','ba-review'),label=ixEl('span','ba-review-label','READY TO REVIEW'),title=ixEl('h3','',plan.title),list=ixEl('dl','ba-change-list');plan.details.forEach(function(f){var row=ixEl('div');row.append(ixEl('dt','',f.label));var dd=ixEl('dd');if(f.before!=='—'&&f.before!==f.after)dd.append(ixEl('span','ba-before',f.before));dd.append(ixEl('span','ba-after',f.after));row.append(dd);list.append(row);});var saving=false,status=ixEl('p','ba-review-status',plan.sendLabel?'Nothing has been sent yet.':'Nothing has changed yet.'),buttons=ixEl('div','ba-review-buttons'),save=ixBtn(plan.sendLabel||'Save changes',approve,'ix-primary'),cancel=ixBtn('Skip',function(){finish({saved:false,cancelled:true});});buttons.append(cancel,save);card.append(label,title,list,status,buttons);baFeed.append(card);baScroll();
       function finish(result){save.disabled=true;cancel.disabled=true;baPending=null;saving=false;status.textContent=result.messageSummary|| (result.sent?(result.channel==='text'?'Text accepted by gateway · delivery not confirmed':'Email sent'):result.saved?(result.cloudSaved?'Saved to cloud':'Saved on this device · cloud sync pending'):result.error||'Skipped · no changes made');if(result.outcomes){var list=ixEl('div','hy-notification-results');result.outcomes.forEach(function(r){list.append(ixEl('p','',r.name+' · '+(r.sent?(result.channel==='text'?'Accepted by gateway':'Email sent'):r.error||'Not sent')));});card.append(list);}card.classList.add(result.saved?'is-saved':'is-skipped');if(result.saved&&result.invoiceNo){buttons.append(ixBtn('Open invoice',function(){if(baBusy)return;baClose(true);var row=ivmRecent().find(function(r){return r.no===result.invoiceNo;});if(row)cxInvoiceEdit(row);}),ixBtn('Download PDF',function(){baDownloadInvoice(result.invoiceNo,status);}));}if(result.saved&&result.orderId)buttons.append(ixBtn('Open order',function(){if(baBusy)return;baClose(true);openEditor(result.orderId);}));resolve(result);}
       async function approve(){if(save.disabled)return;saving=true;save.disabled=true;cancel.disabled=true;status.textContent='Checking the latest record…';try{await baRefresh();var fresh=baPrepare(plan.args);baAssert(fresh.stamp===plan.stamp,'This record changed while you were reviewing it. Nothing was saved. Ask the assistant to prepare it again.');status.textContent=plan.sendLabel?'Sending…':'Saving…';var result=await plan.execute();finish(result);}catch(e){finish({saved:false,error:e.message});}}
@@ -7872,21 +7926,25 @@
     }catch(e){if(e.name!=='AbortError'){var error=baMessage('assistant',e.message);hyFallback(error);error.append(ixBtn('Try again',function(){if(!baBusy){baAiUntil=0;baRun(true);}},'ba-retry'));}}
     finally{progress.remove();if(epoch===baEpoch){baBusy=false;baBusyPaint();if(!baRoot.hidden)baInput.focus({preventScroll:true});}}
   }
-  function baSendMessage(){if(baBusy){baStop();return;}if(baPhotoReading)return;var text=baInput.value.trim();if(!text&&!baPhotos.length)return;if(!text)text='Prepare a new order from these photos. Ask about anything unclear.';if(hyManual){hyDraftSave(text,baMode);hyFallback(baFeed,'Manual mode is on. You can turn AI back on whenever needed.');baScroll();return;}if(baAiUntil>Date.now()){hyDraftSave(text,baMode);baSetStatus('AI paused · request saved. Regular tools are available.');hyFallback(baFeed);baScroll();return;}if(text.length>100000){baSetStatus('Use up to 100,000 characters at a time.');return;}if(baHistory.length>36){baMessage('assistant','Start a new chat to keep the next task reliable. Your saved records will stay.');return;}baTurnDone=new Map();var prefixes={ask:'',organize:'Organize the following raw notes into a clean, accurate brief and provide feedback. Flag missing or contradictory information. Do not save records unless I ask.\n\n',order:'Turn the following raw notes into a saved order. Organize the details, use existing customers or propose a real new contact, ask about missing essential details, then propose the order for review.\n\n',invoice:'Prepare an invoice from the following notes. Find the correct customer, preserve quantities and prices, ask for missing prices, then show the invoice for review.\n\n'};baLastRequest=text;if(!hyDraftSave(text,baMode,'interrupted'))return;baMessage('user',text);baHistory.forEach(function(message){message.parts=message.parts.filter(function(part){return !part.inlineData;});});
-    baHistory.push({role:'user',parts:[{text:prefixes[baMode]+text+hyContextText()}].concat(baPhotoParts())});baInput.value='';baRun();}
+  function baSendMessage(){if(baBusy){baStop();return;}if(baPhotoReading)return;var text=baInput.value.trim();if(!text){if(baPhotos.length)baSavePhotoOrder();return;}baStopDictation();if(hyManual){hyDraftSave(text,baMode);hyFallback(baFeed,'Manual mode is on. You can turn AI back on whenever needed.');baScroll();return;}if(baAiUntil>Date.now()){hyDraftSave(text,baMode);baSetStatus('AI paused · request saved. Regular tools are available.');hyFallback(baFeed);baScroll();return;}if(text.length>100000){baSetStatus('Use up to 100,000 characters at a time.');return;}if(baHistory.length>36){baMessage('assistant','Start a new chat to keep the next task reliable. Your saved records will stay.');return;}baTurnDone=new Map();var prefixes={ask:'',organize:'Organize the following raw notes into a clean, accurate brief and provide feedback. Flag missing or contradictory information. Do not save records unless I ask.\n\n',order:'Turn the following raw notes into a saved order. Organize the details, use existing customers or propose a real new contact, ask about missing essential details, then propose the order for review.\n\n',invoice:'Prepare an invoice from the following notes. Find the correct customer, preserve quantities and prices, ask for missing prices, then show the invoice for review.\n\n'};baLastRequest=text;if(!hyDraftSave(text,baMode,'interrupted'))return;baMessage('user',text);
+    var attachmentNote=baPhotos.length?'\n\nOrder attachments selected: '+baPhotos.length+'. The app will attach them if a new order is approved. Their contents are unavailable.':'';
+    baHistory.push({role:'user',parts:[{text:prefixes[baMode]+text+hyContextText()+attachmentNote}]});baInput.value='';baPhotosPaint();baRun();}
   function baStop(){if(baPending&&baPending.saving()){baSetStatus('Finishing the approved save…');return;}baEpoch++;if(baAbort)baAbort.abort();if(baPending)baPending.cancel();baBusy=false;baBusyPaint();baMessage('assistant','Stopped. Any changes already saved are shown above.');}
-  async function baClose(force){if(baBusy&&!force){if(baPending&&baPending.saving()){baSetStatus('Finishing the approved save…');return;}if(!(await appConfirm('Any changes already saved will stay. The current unfinished task will stop.',{title:'Stop this task?',confirmLabel:'Stop and close',cancelLabel:'Keep working'})))return;baStop();}baRoot.hidden=true;document.body.style.overflow=baOverflow;if(baPrevious&&baPrevious.isConnected)baPrevious.focus();}
-  async function baNewChat(){if(baBusy)return;if((baInput.value.trim()||baPhotos.length)&&!(await appConfirm('Your current draft has not been sent.',{title:'Start a new chat?',confirmLabel:'Discard draft',cancelLabel:'Keep draft'})))return;hyDraftSave('');baSetPhotos([]);hyContext=null;baLastRequest='';baHistory=[];baTurnDone=new Map();baFeed.replaceChildren();baWelcome();baInput.value='';baInput.focus();}
+  async function baClose(force){if(baBusy&&!force){if(baPending&&baPending.saving()){baSetStatus('Finishing the approved save…');return;}if(!(await appConfirm('Any changes already saved will stay. The current unfinished task will stop.',{title:'Stop this task?',confirmLabel:'Stop and close',cancelLabel:'Keep working'})))return;baStop();}baStopDictation();baRoot.hidden=true;document.body.style.overflow=baOverflow;if(baFromOrders&&!force){location.replace('/orders');return;}if(baPrevious&&baPrevious.isConnected)baPrevious.focus();}
+  async function baNewChat(){if(baBusy)return;if((baInput.value.trim()||baPhotos.length)&&!(await appConfirm('Your current draft has not been sent.',{title:'Start a new chat?',confirmLabel:'Discard draft',cancelLabel:'Keep draft'})))return;baStopDictation();hyDraftSave('');baSetPhotos([]);hyContext=null;baLastRequest='';baHistory=[];baTurnDone=new Map();baFeed.replaceChildren();baWelcome();baInput.value='';baPhotosPaint();baInput.focus();}
   function baWelcome(){var welcome=ixEl('div','ba-welcome');welcome.append(ixEl('span','ba-kicker','YOUR SHOP, TOGETHER'),ixEl('h3','','What needs getting done?'),ixEl('p','','Paste a customer message. Turn scattered notes into a clear order, prepare an invoice, or work with your shop records.'));baFeed.append(welcome);}
   function baSetMode(mode){baMode=mode;baRoot.querySelectorAll('[data-ba-mode]').forEach(function(b){b.classList.toggle('is-active',b.dataset.baMode===mode);b.setAttribute('aria-pressed',String(b.dataset.baMode===mode));});if(baInput.value)hyDraftSave(baInput.value,mode);baInput.placeholder='Tell me what you need, or paste a customer message…';}
   async function baCheckConnection(){try{var r=await fetch(BA_ENDPOINT,{cache:'no-store'}),status=await r.json();baConnection=!!(r.ok&&status.ready);if(!baConnection){baAiUntil=Date.now()+30000;baSetStatus('AI unavailable · regular tools are ready');hyFallback(baFeed,'AI setup or availability needs attention. Your regular tools are available.');}else baBusyPaint();return baConnection;}catch(_){baConnection=false;baAiUntil=Date.now()+30000;baSetStatus('AI connection unavailable · regular tools are ready');hyFallback(baFeed);return false;}}
-  function baMount(){if(baRoot)return;baRoot=ixEl('section','ix-overlay ba-overlay');baRoot.hidden=true;baRoot.setAttribute('role','dialog');baRoot.setAttribute('aria-modal','true');baRoot.setAttribute('aria-labelledby','baTitle');var header=ixEl('div','ix-header'),brand=ixEl('div');brand.append(ixEl('span','ix-eyebrow','BROCH CUSTOM'));var h=ixEl('h2','','Assistant');h.id='baTitle';brand.append(h);var actions=ixEl('div','ix-header-actions'),fresh=ixBtn('New chat',baNewChat);fresh.dataset.baNew='true';var mode=ixBtn(hyManual?'AI off':'AI on',function(){if(baBusy){baSetStatus('Finish or stop the current task before changing mode.');return;}hyManual=!hyManual;try{localStorage.setItem('bc-assistant-manual',String(hyManual));}catch(_){}mode.textContent=hyManual?'AI off':'AI on';mode.setAttribute('aria-pressed',String(!hyManual));baBusyPaint();},'hy-mode');mode.setAttribute('aria-label','Enable AI assistance');mode.setAttribute('aria-pressed',String(!hyManual));actions.append(mode,fresh,ixBtn('Done',function(){baClose();},'ix-done'));header.append(brand,actions);baStatus=ixEl('button','ba-status','Connecting…');baStatus.type='button';baStatus.onclick=function(){if(!baBusy)baCheckConnection();};baStatus.setAttribute('aria-live','polite');baBody=ixEl('div','ba-body');baFeed=ixEl('div','ba-feed');baBody.append(baFeed);var compose=ixEl('form','ba-compose');compose.onsubmit=function(e){e.preventDefault();baSendMessage();};baInput=ixEl('textarea','ba-input');baInput.rows=3;baInput.maxLength=100000;baInput.setAttribute('aria-label','Message or pasted notes');baInput.oninput=function(){hyDraftSave(baInput.value,baMode);};baInput.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();baSendMessage();}};var foot=ixEl('div','ba-compose-foot'),upload=ixEl('label','ba-upload','Add text file'),file=ixEl('input');file.type='file';file.accept='.txt,.md,.csv,text/plain,text/markdown,text/csv';file.hidden=true;file.onchange=async function(){var f=file.files&&file.files[0];if(!f)return;if(f.size>500000){baSetStatus('Use a text file smaller than 500 KB.');file.value='';return;}var t=await f.text();if(t.length+baInput.value.length>100000){baSetStatus('Use up to 100,000 characters per message.');file.value='';return;}baInput.value+=(baInput.value?'\n\n':'')+t;hyDraftSave(baInput.value,baMode);file.value='';baInput.focus();};upload.append(file);baSend=ixBtn('Send',null,'ix-primary');baSend.type='submit';baPhotoList=ixEl('div','ba-photo-list');
+  function baMount(){if(baRoot)return;baRoot=ixEl('section','ix-overlay ba-overlay');baRoot.hidden=true;baRoot.setAttribute('role','dialog');baRoot.setAttribute('aria-modal','true');baRoot.setAttribute('aria-labelledby','baTitle');var header=ixEl('div','ix-header'),brand=ixEl('div');brand.append(ixEl('span','ix-eyebrow','BROCH CUSTOM'));var h=ixEl('h2','','Assistant');h.id='baTitle';brand.append(h);var actions=ixEl('div','ix-header-actions'),fresh=ixBtn('New chat',baNewChat);fresh.dataset.baNew='true';var mode=ixBtn(hyManual?'AI off':'AI on',function(){if(baBusy){baSetStatus('Finish or stop the current task before changing mode.');return;}hyManual=!hyManual;try{localStorage.setItem('bc-assistant-manual',String(hyManual));}catch(_){}mode.textContent=hyManual?'AI off':'AI on';mode.setAttribute('aria-pressed',String(!hyManual));baBusyPaint();},'hy-mode');mode.setAttribute('aria-label','Enable AI assistance');mode.setAttribute('aria-pressed',String(!hyManual));actions.append(mode,fresh,ixBtn('Done',function(){baClose();},'ix-done'));header.append(brand,actions);baStatus=ixEl('button','ba-status','Connecting…');baStatus.type='button';baStatus.onclick=function(){if(!baBusy)baCheckConnection();};baStatus.setAttribute('aria-live','polite');baBody=ixEl('div','ba-body');baFeed=ixEl('div','ba-feed');baBody.append(baFeed);var compose=ixEl('form','ba-compose');compose.onsubmit=function(e){e.preventDefault();baSendMessage();};baInput=ixEl('textarea','ba-input');baInput.rows=3;baInput.maxLength=100000;baInput.setAttribute('aria-label','Message or pasted notes');baInput.oninput=function(){hyDraftSave(baInput.value,baMode);baPhotosPaint();};baInput.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();baSendMessage();}};var foot=ixEl('div','ba-compose-foot'),upload=ixEl('label','ba-upload','Add text file'),file=ixEl('input');file.type='file';file.accept='.txt,.md,.csv,text/plain,text/markdown,text/csv';file.hidden=true;file.onchange=async function(){var f=file.files&&file.files[0];if(!f)return;if(f.size>500000){baSetStatus('Use a text file smaller than 500 KB.');file.value='';return;}var t=await f.text();if(t.length+baInput.value.length>100000){baSetStatus('Use up to 100,000 characters per message.');file.value='';return;}baInput.value+=(baInput.value?'\n\n':'')+t;hyDraftSave(baInput.value,baMode);file.value='';baPhotosPaint();baInput.focus();};upload.append(file);baSend=ixBtn('Send',null,'ix-primary');baSend.type='submit';baPhotoList=ixEl('div','ba-photo-list');
     baPhotoInput=ixEl('input');baPhotoInput.type='file';baPhotoInput.accept='image/*';baPhotoInput.multiple=true;baPhotoInput.hidden=true;baPhotoInput.onchange=baAddPhotos;
     baPhotoButton=ixBtn('Add photos',function(){baPhotoInput.click();},'ba-upload');
-    baPhotoOrderButton=ixBtn('Save as photo order',baSavePhotoOrder,'ba-upload');
-    var tools=ixEl('div','ba-photo-tools');tools.append(baPhotoButton,baPhotoOrderButton,upload);
+    baPhotoOrderButton=ixBtn('Save order directly',baSavePhotoOrder,'ba-upload');
+    baMic=ixBtn('Speak',baSpeak,'ba-upload');
+    baMic.setAttribute('aria-pressed','false');
+    baMic.title='Dictate using your browser’s speech service';
+    var tools=ixEl('div','ba-photo-tools');tools.append(baMic,baPhotoButton,baPhotoOrderButton,upload);
     foot.append(tools,baSend);compose.append(baInput,baPhotoList,baPhotoInput,foot);baRoot.append(header,baStatus,baBody,compose);document.body.append(baRoot);baSetMode('ask');baWelcome();hyDraftRestore();baPhotosPaint();document.addEventListener('keydown',function(e){if(baRoot.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();baClose();}else if(e.key==='Tab'){var all=Array.from(baRoot.querySelectorAll('button,input,textarea')).filter(function(n){return !n.disabled&&n.getClientRects().length;});var first=all[0],last=all[all.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);}
-  async function baOpen(){baMount();baPrevious=document.activeElement;baOverflow=document.body.style.overflow;document.body.style.overflow='hidden';baRoot.hidden=false;hyDraftRestore();baBusyPaint();if(!hyManual)await baCheckConnection();baInput.focus();baRecover();}
+  async function baOpen(){baMount();baPrevious=document.activeElement;baOverflow=document.body.style.overflow;document.body.style.overflow='hidden';baRoot.hidden=false;hyDraftRestore();if(baFromOrders)baSetMode('order');baBusyPaint();if(!hyManual)await baCheckConnection();baInput.focus();baRecover();}
   $('aiOpen').addEventListener('click',baOpen);
   // End Broch Assistant.
 
@@ -8122,6 +8180,8 @@
   }
   cxInit();cxToolsInit();hyInit();
   load(); checkHash(); ivmCloudInit();ivmRefreshRecordedPayments();officeSectionsInit();
+  baFromOrders=new URLSearchParams(location.search).get('ai')==='order';
+  if(baFromOrders)baOpen();
 })();
 </script>
 </body>

@@ -14,16 +14,22 @@ const assert=require('node:assert/strict');
  r=response();await handler(req({contractVersion:2,contents:[]}),r);assert.equal(r.code,409);
  const {validateContents}=await import('../lib/ai/contract.js');
  const jpeg={inlineData:{mimeType:'image/jpeg',data:'/9j/AA=='}};
- const withPhoto=[{role:'user',parts:[{text:'Create a photo order'},jpeg]}];
- assert.deepEqual(validateContents(withPhoto),withPhoto);
- assert.throws(()=>validateContents([{role:'model',parts:[jpeg]}]),/Unsupported message/);
- assert.throws(()=>validateContents([{role:'user',parts:[jpeg,jpeg,jpeg,jpeg]}]),/Invalid photo/);
- assert.throws(()=>validateContents([{role:'user',parts:[{inlineData:{mimeType:'image/svg+xml',data:'/9j/AA=='}}]}]),/Invalid photo/);
- AI_PROVIDERS['future-test-provider'].generate=async({messages})=>{
-   assert.deepEqual(messages,withPhoto);
-   return {content:{role:'model',parts:[{text:'Photo received'}]}};
+ const externalImage={fileData:{mimeType:'image/jpeg',fileUri:'https://files.example/order.jpg'}};
+ let providerCalls=0;
+ AI_PROVIDERS['future-test-provider'].generate=async()=>{
+   providerCalls++;
+   return {content:{role:'model',parts:[{text:'Received the order notes'}]}};
  };
- r=response();await handler(req({contents:withPhoto}),r);assert.equal(r.code,200);
+ for(const attachedPart of [jpeg,externalImage]){
+   const withPhoto=[{role:'user',parts:[{text:'Create a photo order'},attachedPart]}];
+   assert.throws(()=>validateContents(withPhoto),/Photos are order attachments/);
+   r=response();await handler(req({contents:withPhoto}),r);
+   assert.equal(r.code,400);
+ }
+ assert.equal(providerCalls,0,'Order attachment payloads never reach the AI provider');
+ r=response();await handler(req({contents:[{role:'user',parts:[{text:'Create a notes order with one attachment'}]}]}),r);
+ assert.equal(r.code,200);
+ assert.equal(providerCalls,1);
  process.env.BROCH_AI_PROVIDER='unknown-provider';r=response();await handler({method:'GET',headers:{}},r);assert.equal(r.body.ready,false);assert(r.body.manualAvailable);assert.equal(fetches,0);
  console.log('PASS: zero-credit connection checks and manifest; no AI password; provider-neutral schemas; manual availability with AI disabled or missing; simulated future provider uses unchanged tools; unknown actions rejected; contract version guard. Mock provider only.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -821,8 +821,7 @@
   .orders-quick-toggle:active{ transform:scale(.96); }
   .orders-quick-toggle[hidden]{ display:none!important; }
   .orders-quick-toggle svg{ width:20px; height:20px; }
-  .orders-simple-toggle{ right:60px; width:auto; padding:0 12px; font:18px 'Teko',sans-serif; }
-  .orders-simple-toggle[aria-pressed="true"]{ background:var(--green); color:var(--cream); }
+  .orders-ai-toggle{ right:60px; font:18px 'Teko',sans-serif; text-decoration:none; }
   .read-warning{ display:flex; align-items:center; gap:8px; margin:10px 0; padding:9px 12px;
     border:1.5px solid var(--orange); border-radius:10px; background:rgba(232,114,44,.13);
     color:#8E3F0A; font:600 21px 'Teko',sans-serif; }
@@ -1300,7 +1299,7 @@
 <style>#navBoard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}#navBoard.is-holding{opacity:.6}</style>
 </head>
 <body class="orders-app">
-<button class="orders-quick-toggle orders-simple-toggle" id="simpleModeToggle" type="button" aria-label="Minimalist Mode" aria-pressed="false" title="Minimalist Mode: Off">Simple Mode</button>
+<a class="orders-quick-toggle orders-ai-toggle" id="ordersAI" href="/office?ai=order" aria-label="AI order assistant">AI</a>
 <button class="orders-quick-toggle orders-theme-toggle" id="ordersTheme" type="button" aria-label="Change appearance" title="Appearance"><span id="ordersThemeIco"></span></button>
 
 <!-- top bar removed; everything it held is in the bottom bar -->
@@ -2231,27 +2230,10 @@
   function colorHex(name){ for(var i=0;i<COLORS.length;i++)if(COLORS[i].n===name)return COLORS[i].h; return '#cccccc'; }
   var state={orders:[],daily:{date:'',tasks:[],carried:0,updatedAt:0},inv:{lines:[],updatedAt:0}}; var ui={typeFilter:'',filterOpen:false,view:location.hash==='#trash'?'trash':'board'}; var editing=null; var builder={size:'',color:'',surface:'',material:'',placement:'',qty:1};
   function paintOrdersControls(){
-    $('simpleModeToggle').hidden=ui.view!=='board';
+    $('ordersAI').hidden=ui.view!=='board';
     $('ordersTheme').hidden=ui.view!=='board';
   }
   paintOrdersControls();
-  // This is a personal browser preference; it is never part of shared state.
-  var SIMPLE_MODE_KEY='bc-orders-minimalist-v1', minimalistMode=false;
-  try{ minimalistMode=localStorage.getItem(SIMPLE_MODE_KEY)==='true'; }catch(_){}
-  function paintMinimalistMode(){
-    var b=$('simpleModeToggle');
-    b.setAttribute('aria-pressed',String(minimalistMode));
-    b.title='Minimalist Mode: '+(minimalistMode?'On':'Off');
-    b.textContent=minimalistMode?'Simple Mode: On':'Simple Mode';
-  }
-  $('simpleModeToggle').addEventListener('click',function(){
-    var next=!minimalistMode;
-    try{ localStorage.setItem(SIMPLE_MODE_KEY,String(next)); }catch(_){ toast('Could not remember mode in this browser'); }
-    minimalistMode=next; paintMinimalistMode();
-    toast(minimalistMode?'Minimalist Mode on — new orders use text and photos':'Minimalist Mode off — regular new orders');
-  });
-  window.addEventListener('storage',function(e){ if(e.key===SIMPLE_MODE_KEY){ minimalistMode=e.newValue==='true'; paintMinimalistMode(); } });
-  paintMinimalistMode();
   function readWarningHTML(o){
     var namedShirt=(o.items||[]).some(function(item){
       return item&&String(item.name||'').trim()&&(!item.surface||/shirt|polo|sleeve|tee|jersey|hoodie|tank/i.test(item.surface));
@@ -4186,7 +4168,7 @@
   function openWizard(existing, atItems){
     wz.open=true; wz.i=0; wz.busy=0; wz.pendingPhotos=[]; wz.edit=!!existing; wz.view=null;
     wz.b={surface:'',material:'',color:'',placement:'',size:'',qty:'1'};
-    wz.minimalist=existing?!!existing.minimalist:minimalistMode;
+    wz.minimalist=!!(existing&&existing.minimalist);
     wz.type=existing?existing.type:(wz.minimalist?'Other':'Embroidery'); // new orders start at the most-used type
     editing=existing||null;
     if(editing){
