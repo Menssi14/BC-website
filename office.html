@@ -419,6 +419,7 @@
 
   /* ── Take Payment tool ───────────────────────────────────── */
   .paytool-box{ max-width:520px; }
+  .take-pay-square{display:block;text-align:center;text-decoration:none}
   .paytool-body{ padding:16px; overflow:auto; }
   .paytool-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
   .paytool-tab{ border:1.5px solid var(--line-strong); border-radius:11px; padding:11px 10px 9px; background:var(--note); color:var(--burgundy); cursor:pointer;
@@ -1945,7 +1946,7 @@
 <div id="cxPaymentPicker"></div><div hidden style="display:none" aria-hidden="true"><input class="email-to" id="takePayName" autocomplete="name" placeholder="Optional"><input class="email-to" id="takePayEmail" type="email" inputmode="email" autocomplete="email" placeholder="Receipt email"></div>
         <div class="paytool-summary" id="takePaySummary"></div>
         <p class="paytool-note" id="takePayNote"></p>
-        <button class="btn-wide" id="takePaySquare" type="button">Take me to Square</button>
+        <a class="btn-wide take-pay-square" id="takePaySquare" href="#sales">Take me to Square</a>
         <button class="btn-wide" id="takePaySubmit" type="button" hidden>Create ACH Payment Link</button>
         <div class="paytool-status" id="takePayStatus" role="status" aria-live="polite"></div>
       </div>
@@ -4951,6 +4952,7 @@
     var card=tpMethod==='card', x=tpCharge();
     $('takePayCardTab').classList.toggle('on',card); $('takePayAchTab').classList.toggle('on',!card);
     $('takePaySquare').hidden=!card; $('takePaySubmit').hidden=card;
+    if(card)syncSquareTapLink();
     $('cxPaymentPicker').hidden=card;
     $('takePaySummary').hidden=card;
     if(!card)$('takePaySummary').innerHTML='<div class="paytool-line"><span>Order amount</span><b>'+tpMoney(x.base)+'</b></div><div class="paytool-line"><span>ACH processing fee</span><b>'+tpMoney(x.fee)+'</b></div><div class="paytool-line total"><span>Customer pays</span><b>'+tpMoney(x.total)+'</b></div>';
@@ -6942,7 +6944,13 @@
   }
   var squareTapMetadata=squareTapParams.get('com.squareup.pos.REQUEST_METADATA')||
     (squareTapIOSResponse&&squareTapIOSResponse.state)||'';
+  var squareTapPendingKey='bc-square-pos-opened';
+  var squareTapResponseError=squareTapParams.get('com.squareup.pos.ERROR_CODE')||(squareTapIOSResponse&&squareTapIOSResponse.error_code)||'';
   var squareTapReturned=typeof squareTapMetadata==='string'&&squareTapMetadata.startsWith(squareTapPrefix);
+  try{
+    if(!squareTapMetadata&&squareTapResponseError&&Date.now()-Number(sessionStorage.getItem(squareTapPendingKey))<600000)squareTapReturned=true;
+    if(squareTapReturned||squareTapParams.get('square-unavailable')==='1')sessionStorage.removeItem(squareTapPendingKey);
+  }catch(_){}
   if(squareTapReturned)history.replaceState(history.state,'','/office?payment=1#sales');
   var openSalesPayments=squareTapReturned||squareTapParams.has('payment')||squareTapParams.get('square-preview')==='1';
 
@@ -6955,7 +6963,7 @@
         'action=com.squareup.pos.action.CHARGE',
         'package=com.squareup',
         'S.browser_fallback_url='+encodeURIComponent(callback+'?payment=1&square-unavailable=1#sales'),
-        'S.com.squareup.pos.WEB_CALLBACK_URI='+encodeURIComponent(callback),
+        'S.com.squareup.pos.WEB_CALLBACK_URI='+callback,
         'S.com.squareup.pos.CLIENT_ID='+TP_APP,
         'S.com.squareup.pos.LOCATION_ID='+TP_LOC,
         'S.com.squareup.pos.API_VERSION=v2.1',
@@ -6974,22 +6982,50 @@
   function squareTapReturnMessage(){
     if(squareTapParams.get('square-unavailable')==='1')return 'Square did not open. Open this test in Chrome and check that Square Point of Sale is installed.';
     if(!squareTapReturned)return '';
-    var error=squareTapParams.get('com.squareup.pos.ERROR_CODE')||(squareTapIOSResponse&&squareTapIOSResponse.error_code)||'';
+    var error=squareTapResponseError;
     if(error==='TRANSACTION_CANCELED'||error==='payment_canceled')return 'Payment canceled in Square.';
+    if(error==='UNAUTHORIZED_CLIENT_ID'||error==='invalid_callback_url')return 'Square did not authorize this handoff. Check the Point of Sale app and web callback in Square Developer Console.';
+    if(error==='USER_NOT_LOGGED_IN'||error==='not_logged_in')return 'Sign in to Square Point of Sale, then try again.';
+    if(error==='ILLEGAL_LOCATION_ID'||error==='user_id_mismatch')return 'Switch Square Point of Sale to the Broch Custom location, then try again.';
     if(error)return 'Square could not open or complete this payment. Check Square before retrying.';
     return 'Returned from Square. Check the transaction status in Square before retrying.';
   }
-  $('takePaySquare').addEventListener('click',function(){
-    var amount=$('takePayAmount'), value=amount.value.trim();
+  function squareTapAmount(){
+    var value=$('takePayAmount').value.trim();
     var cents=/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)?Math.round(Number(value)*100):0;
-    if(!Number.isSafeInteger(cents)||cents<50||cents>2147483647){
-      $('takePayStatus').textContent='Enter a valid amount of at least $0.50.';
-      amount.focus();return;
+    return Number.isSafeInteger(cents)&&cents>=50&&cents<=2147483647?cents:0;
+  }
+  function squareTapPlatform(){
+    var platform=navigator.userAgentData&&navigator.userAgentData.platform;
+    if(platform==='Android'||/Android/i.test(navigator.userAgent))return 'android';
+    return /iPhone/i.test(navigator.userAgent)?'iphone':'';
+  }
+  function syncSquareTapLink(){
+    var cents=squareTapAmount(), platform=squareTapPlatform();
+    $('takePaySquare').href=cents&&platform?squareTapLink(platform,cents):'#sales';
+  }
+  var squareTapLaunchTimer;
+  document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(squareTapLaunchTimer);});
+  $('takePaySquare').addEventListener('click',function(event){
+    var status=$('takePayStatus');
+    if(!squareTapAmount()){
+      event.preventDefault();
+      status.textContent='Enter a valid amount of at least $0.50.';
+      $('takePayAmount').focus();return;
     }
-    var platform=/Android/i.test(navigator.userAgent)?'android':/iPhone/i.test(navigator.userAgent)?'iphone':'';
-    if(!platform){$('takePayStatus').textContent='Open Broch on a compatible Android phone or iPhone to take a card payment.';return;}
-    $('takePayStatus').textContent='Finish or cancel the payment in Square.';
-    window.location.href=squareTapLink(platform,cents);
+    var platform=squareTapPlatform();
+    if(!platform){
+      event.preventDefault();
+      status.textContent='Open the payment page on your Android phone or iPhone.';return;
+    }
+    try{sessionStorage.setItem(squareTapPendingKey,String(Date.now()));}catch(_){}
+    status.textContent='Opening Square Point of Sale…';
+    clearTimeout(squareTapLaunchTimer);
+    squareTapLaunchTimer=setTimeout(function(){
+      if(document.hidden||status.textContent!=='Opening Square Point of Sale…')return;
+      var browser=platform==='android'?'Chrome':'Safari';
+      status.textContent='Square didn’t open. Open this Broch page directly in '+browser+' and check that Square Point of Sale is installed.';
+    },2500);
   });
   function cxInvoiceMount(){
     if(cxInvoiceOverlay)return;
