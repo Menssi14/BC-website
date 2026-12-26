@@ -418,15 +418,7 @@
   .dtf-note{ font-family:'Teko',sans-serif; font-style:italic; font-size:15px; color:var(--muted); margin:12px 2px 0; }
 
   /* ── Take Payment tool ───────────────────────────────────── */
-  #takePayReceiptActions:not([hidden]){display:grid;gap:8px;margin:12px 0}
-  #takePayReceipt{text-decoration:none;display:block;box-sizing:border-box;text-align:center}
   .paytool-box{ max-width:520px; }
-  .square-payment-preview{max-width:520px}
-  .square-tap-start{display:block;text-align:center;text-decoration:none}
-  .square-payment-preview .paytool-note:first-child{margin-top:0}
-  .square-payment-archive{max-width:520px;margin:0 16px 12px;border-top:1px solid var(--line)}
-  .square-payment-archive > summary{min-height:44px;padding:9px 2px;color:var(--green);font:19px 'Teko',sans-serif;cursor:pointer}
-  .square-payment-archive .paytool-body{padding:8px 0 0}
   .paytool-body{ padding:16px; overflow:auto; }
   .paytool-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
   .paytool-tab{ border:1.5px solid var(--line-strong); border-radius:11px; padding:11px 10px 9px; background:var(--note); color:var(--burgundy); cursor:pointer;
@@ -437,7 +429,6 @@
   .paytool-line + .paytool-line{ border-top:1px solid var(--line); }
   .paytool-line.total{ background:rgba(31,77,62,.08); color:var(--green); font-size:21px; font-weight:600; }
   .paytool-note{ margin:8px 2px 12px; font-family:'Teko',sans-serif; font-size:15px; line-height:1.3; color:var(--muted); }
-  .paytool-card{ min-height:90px; margin:10px 0 12px; }
   .paytool-status{ min-height:21px; margin:8px 2px 0; font-family:'Teko',sans-serif; font-size:16px; line-height:1.25; color:var(--burgundy); }
   .paytool-success{ padding:18px 4px 8px; text-align:center; }
   .paytool-success h3{ margin:0 0 5px; font-family:'Schadow',Impact,sans-serif; font-size:27px; font-weight:400; color:var(--green); }
@@ -1947,25 +1938,21 @@
       <div id="takePayForm">
         <p class="paytool-note" id="takePayInvoice" hidden></p>
         <div class="paytool-tabs" role="group" aria-label="Payment method">
-          <button class="paytool-tab on" id="takePayCardTab" type="button">Card</button>
+          <button class="paytool-tab on" id="takePayCardTab" type="button">Square</button>
           <button class="paytool-tab" id="takePayAchTab" type="button">ACH · Bank</button>
         </div>
         <label class="ivm-f"><span class="ivm-lbl">Amount owed</span><input class="email-to" id="takePayAmount" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
 <div id="cxPaymentPicker"></div><div hidden style="display:none" aria-hidden="true"><input class="email-to" id="takePayName" autocomplete="name" placeholder="Optional"><input class="email-to" id="takePayEmail" type="email" inputmode="email" autocomplete="email" placeholder="Receipt email"></div>
         <div class="paytool-summary" id="takePaySummary"></div>
         <p class="paytool-note" id="takePayNote"></p>
-        <div class="paytool-card" id="takePayCard"></div>
-        <button class="btn-wide" id="takePaySubmit" type="button">Charge Card</button>
+        <button class="btn-wide" id="takePaySquare" type="button">Take me to Square</button>
+        <button class="btn-wide" id="takePaySubmit" type="button" hidden>Create ACH Payment Link</button>
         <div class="paytool-status" id="takePayStatus" role="status" aria-live="polite"></div>
       </div>
       <div class="paytool-success" id="takePaySuccess" hidden>
         <h3 id="takePaySuccessTitle">Payment received</h3>
         <div class="amt" id="takePaySuccessAmt">$0.00</div>
         <p id="takePaySuccessMsg"></p>
-        <div id="takePayReceiptActions" hidden>
-          <a class="btn-wide ivm-ghost" id="takePayReceipt" target="_blank" rel="noopener noreferrer">View receipt</a>
-          <button class="btn-wide ivm-ghost" id="takePayShareReceipt" type="button">Share receipt</button>
-        </div>
         <div id="takePayLinkActions" hidden style="display:grid;gap:9px;margin:14px 0 10px">
           <input class="email-to" id="takePayLink" readonly aria-label="ACH payment link">
           <div class="ivm-two">
@@ -4945,143 +4932,51 @@
     $('invCount').textContent=invTotal()?('· '+invTotal()):'';
   }
   // ── Take Payment: private Orders tool ───────────────────
-  // Card can be entered by staff here. ACH is different: this tool creates a
-  // secure customer link so the customer connects their own bank on a public
-  // Broch Custom page. They never need access to the Orders app.
+  // Square Point of Sale handles cards. Broch creates ACH links separately.
   var TP_APP='sq0idp-H__K6WmTStJPbJoD6GowAQ', TP_LOC='L7P3B9WSYB3DY', TP_ENDPOINT='/api/manual-payment';
-  var TP_CARD_RATE=.03, TP_CARD_FIXED=.30, TP_ACH_RATE=.01, TP_ACH_MIN=1, TP_ACH_MAX=5;
-  var tpMethod='card', tpPayments=null, tpCard=null, tpLoading=false, tpInvoiceNumber='';
+  var TP_ACH_RATE=.01, TP_ACH_MIN=1, TP_ACH_MAX=5;
+  var tpMethod='card', tpInvoiceNumber='', tpInvoiceBalance=0;
   function tpMoney(n){ return '$'+(Math.max(0,n)||0).toFixed(2); }
   function tpBase(){ return Math.max(0,parseFloat(($('takePayAmount').value||'').replace(/[^0-9.]/g,''))||0); }
   function tpCharge(){
     var base=tpBase();
     if(!base) return {base:0,fee:0,total:0};
-    if(tpMethod==='ach'){
-      var total, fee;
-      if(base < 99){ total=base+TP_ACH_MIN; fee=TP_ACH_MIN; }
-      else if(base < 495){ total=base/(1-TP_ACH_RATE); fee=total-base; }
-      else { total=base+TP_ACH_MAX; fee=TP_ACH_MAX; }
-      return {base:base,fee:fee,total:total};
-    }
-    var total=(base+TP_CARD_FIXED)/(1-TP_CARD_RATE);
+    var total;
+    if(base < 99)total=base+TP_ACH_MIN;
+    else if(base < 495)total=base/(1-TP_ACH_RATE);
+    else total=base+TP_ACH_MAX;
     return {base:base,fee:total-base,total:total};
   }
   function tpPaint(){
-    var x=tpCharge(), card=tpMethod==='card';
+    var card=tpMethod==='card', x=tpCharge();
     $('takePayCardTab').classList.toggle('on',card); $('takePayAchTab').classList.toggle('on',!card);
-    $('takePayCard').style.display=card?'':'none';
-    $('takePaySubmit').textContent=card?'Charge Card':'Create ACH Payment Link';
-    $('takePaySummary').innerHTML='<div class="paytool-line"><span>Order amount</span><b>'+tpMoney(x.base)+'</b></div>'+ 
-      '<div class="paytool-line"><span>'+(card?'Card':'ACH')+' processing fee</span><b>'+tpMoney(x.fee)+'</b></div>'+ 
-      '<div class="paytool-line total"><span>Customer pays</span><b>'+tpMoney(x.total)+'</b></div>';
+    $('takePaySquare').hidden=!card; $('takePaySubmit').hidden=card;
+    $('cxPaymentPicker').hidden=card;
+    $('takePaySummary').hidden=card;
+    if(!card)$('takePaySummary').innerHTML='<div class="paytool-line"><span>Order amount</span><b>'+tpMoney(x.base)+'</b></div><div class="paytool-line"><span>ACH processing fee</span><b>'+tpMoney(x.fee)+'</b></div><div class="paytool-line total"><span>Customer pays</span><b>'+tpMoney(x.total)+'</b></div>';
     $('takePayNote').textContent=card
-      ? 'Card uses the same 3% + 30¢ gross-up as your website, so the entered order amount is what Broch Custom is trying to net.'
-      : 'Creates a secure customer link. The customer opens it on their own device, connects their bank through Square/Plaid, and pays the amount shown here. ACH normally stays pending for about 2–3 business days.';
+      ? 'Enter the amount before tax. Review tax and any eligible credit card surcharge in Square.'
+      : 'Send the secure ACH link so the customer can connect their bank on their device.';
     $('takePayStatus').textContent='';
   }
   function tpReset(){
-    $('takePayReceiptActions').hidden=true;
-    $('takePayReceipt').removeAttribute('href');
-    tpMethod='card'; tpInvoiceNumber=''; $('takePayInvoice').hidden=true; $('takePayInvoice').textContent=''; $('takePayAmount').value=''; $('takePayName').value=''; $('takePayEmail').value='';cxPaymentCustomer={customerId:''};cxPaymentPaint();
+    tpMethod='card'; tpInvoiceNumber=''; tpInvoiceBalance=0; $('takePayInvoice').hidden=true; $('takePayInvoice').textContent=''; $('takePayAmount').value=''; $('takePayName').value=''; $('takePayEmail').value='';cxPaymentCustomer={customerId:''};cxPaymentPaint();
     $('takePayForm').hidden=false; $('takePaySuccess').hidden=true; $('takePaySubmit').disabled=false;
     $('takePayLinkActions').hidden=true; $('takePayLinkActions').style.display='none'; $('takePayLink').value=''; tpPaint();
   }
-  function tpSleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
-  function tpLoadSquare(forceReload){
-    return new Promise(function(resolve,reject){
-      if(window.Square && !forceReload){ resolve(); return; }
-      var old=$('ordersSquareSdk');
-      if(old && (forceReload || !window.Square)) old.remove();
-      if(window.Square){ resolve(); return; }
-      var done=false;
-      var timer=setTimeout(function(){
-        if(done)return; done=true;
-        var stale=$('ordersSquareSdk'); if(stale) stale.remove();
-        reject(new Error('Square took too long to load. Retrying…'));
-      },12000);
-      var sc=document.createElement('script');
-      sc.id='ordersSquareSdk'; sc.src='https://web.squarecdn.com/v1/square.js'; sc.async=true;
-      sc.onload=function(){ if(done)return; done=true; clearTimeout(timer); resolve(); };
-      sc.onerror=function(){ if(done)return; done=true; clearTimeout(timer); sc.remove(); reject(new Error('Square could not load.')); };
-      document.head.appendChild(sc);
-    });
-  }
-  async function tpDisposeCard(){
-    try{ if(tpCard && tpCard.destroy) await tpCard.destroy(); }catch(_){}
-    tpCard=null; tpPayments=null;
-    var mount=$('takePayCard'); if(mount) mount.innerHTML='';
-  }
-  async function tpInitSquare(){
-    var archive=$('squarePaymentArchive');
-    if((archive&&!archive.open)||tpCard||tpLoading) return; tpLoading=true;
-    var lastErr=null;
-    try{
-      for(var attempt=1;attempt<=3;attempt++){
-        try{
-          if(tpMethod!=='card') return;
-          $('takePayStatus').textContent=attempt===1?'Loading secure card reader…':'Square timed out — retrying card reader ('+attempt+'/3)…';
-          await tpDisposeCard();
-          await tpLoadSquare(attempt>1 && !window.Square);
-          if(!window.Square || !window.Square.payments) throw new Error('Square payment library is unavailable.');
-          tpPayments=window.Square.payments(TP_APP,TP_LOC);
-          tpCard=await tpPayments.card();
-          await tpCard.attach('#takePayCard');
-          if(tpMethod==='card') $('takePayStatus').textContent='';
-          return;
-        }catch(e){
-          lastErr=e;
-          await tpDisposeCard();
-          if(attempt<3) await tpSleep(900*attempt);
-        }
-      }
-      throw lastErr||new Error('Could not initialize Square.');
-    }catch(e){
-      if(tpMethod==='card') $('takePayStatus').textContent=(e&&e.message?e.message:'Could not load Square.')+' Close and reopen Payments to retry.';
-    }finally{ tpLoading=false; }
-  }
   async function tpSubmit(){
-    if($('takePaySubmit').disabled)return;
+    if(tpMethod!=='ach'||$('takePaySubmit').disabled)return;
     var x=tpCharge(); if(x.base<.50){ $('takePayStatus').textContent='Enter an amount of at least $0.50.'; $('takePayAmount').focus(); return; }
     var email=($('takePayEmail').value||'').trim(), name=($('takePayName').value||'').trim();
     $('takePaySubmit').disabled=true;
     try{
-      if(tpMethod==='ach'){
-        $('takePayStatus').textContent='Creating secure ACH link…';
-        var lr=await fetch(TP_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'createAchLink',amountCents:Math.round(x.total*100),email:email,name:name,note:tpInvoiceNumber?'Broch Custom ACH · invoice '+tpInvoiceNumber:'Broch Custom ACH payment'})});
-        var ld=await lr.json(); if(!lr.ok||!ld.ok||!ld.url) throw new Error(ld.error||'Could not create ACH link.');
-        $('takePayForm').hidden=true; $('takePaySuccess').hidden=false; $('takePaySuccessAmt').textContent=tpMoney(x.total);
-        $('takePaySuccessTitle').textContent='ACH link ready';
-        $('takePaySuccessMsg').textContent='Send this link to the customer. They will connect their bank securely through Square/Plaid on their own device.';
-        $('takePayLink').value=ld.url; $('takePayLinkActions').hidden=false; $('takePayLinkActions').style.display='grid';
-        return;
-      }
-      $('takePayStatus').textContent='Processing…';
-      await tpInitSquare();
-      if(!tpCard) throw new Error('Square card reader could not initialize. Close Take Payment, reopen it, and try again.');
-      var parts=name.split(/\s+/).filter(Boolean);
-      var result=await tpCard.tokenize({
-        amount:x.total.toFixed(2), currencyCode:'USD', intent:'CHARGE',
-        customerInitiated:false, sellerKeyedIn:true,
-        billingContact:{givenName:parts[0]||'',familyName:parts.slice(1).join(' '),email:email}
-      });
-      if(!result||result.status!=='OK') throw new Error('Card was not accepted. Check the details and retry.');
-      var res=await fetch(TP_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceId:result.token,amountCents:Math.round(x.total*100),email:email,note:tpInvoiceNumber?'Broch Custom card · invoice '+tpInvoiceNumber:'Orders app · card payment'})});
-      var data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'Payment did not go through.');
+      $('takePayStatus').textContent='Creating secure ACH link…';
+      var lr=await fetch(TP_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'createAchLink',amountCents:Math.round(x.total*100),email:email,name:name,note:tpInvoiceNumber?'Broch Custom ACH · invoice '+tpInvoiceNumber:'Broch Custom ACH payment'})});
+      var ld=await lr.json(); if(!lr.ok||!ld.ok||!ld.url) throw new Error(ld.error||'Could not create ACH link.');
       $('takePayForm').hidden=true; $('takePaySuccess').hidden=false; $('takePaySuccessAmt').textContent=tpMoney(x.total);
-      var completed=data.status==='COMPLETED';
-      $('takePaySuccessTitle').textContent=completed?'Payment received':'Payment pending';
-      $('takePaySuccessMsg').textContent=completed
-        ? 'Square completed the payment.'+(data.receipt?' Receipt '+data.receipt+'.':'')
-        : 'Check the payment status in Square before charging again.';
-      if(completed&&typeof data.receiptUrl==='string'){
-        try{
-          var receipt=new URL(data.receiptUrl);
-          if(receipt.protocol==='https:'&&/(^|\.)squareup(?:sandbox)?\.com$/.test(receipt.hostname)){
-            $('takePayReceipt').href=receipt.href;$('takePayReceiptActions').hidden=false;
-          }
-        }catch(_){}
-      }
-      if(completed&&$('takePayReceiptActions').hidden)$('takePaySuccessMsg').textContent+=' Open the payment in Square to retrieve its receipt.';
+      $('takePaySuccessTitle').textContent='ACH link ready';
+      $('takePaySuccessMsg').textContent='Send this link to the customer. They will connect their bank securely through Square/Plaid on their own device.';
+      $('takePayLink').value=ld.url; $('takePayLinkActions').hidden=false; $('takePayLinkActions').style.display='grid';
     }catch(e){ $('takePayStatus').textContent=e.message||String(e); $('takePaySubmit').disabled=false; }
   }
   async function tpCopyLink(){
@@ -5094,18 +4989,12 @@
     if(navigator.share){ try{ await navigator.share({title:'Broch Custom payment',text:'Broch Custom ACH payment link',url:u}); return; }catch(e){ if(e&&e.name==='AbortError')return; } }
     tpCopyLink();
   }
-  $('takePayCardTab').addEventListener('click',function(){ tpMethod='card'; tpPaint(); setTimeout(tpInitSquare,20); });
-  $('takePayAchTab').addEventListener('click',function(){ tpMethod='ach'; tpPaint(); $('takePayStatus').textContent=''; });
+  $('takePayCardTab').addEventListener('click',function(){ if(tpMethod==='ach'&&tpInvoiceBalance&&$('takePayAmount').value===(tpInvoiceBalance/100).toFixed(2))$('takePayAmount').value=''; tpMethod='card'; tpPaint(); });
+  $('takePayAchTab').addEventListener('click',function(){ if(!$('takePayAmount').value&&tpInvoiceBalance)$('takePayAmount').value=(tpInvoiceBalance/100).toFixed(2); tpMethod='ach'; tpPaint(); });
   $('takePayAmount').addEventListener('input',tpPaint);
   $('takePaySubmit').addEventListener('click',tpSubmit);
   $('takePayCopyLink').addEventListener('click',tpCopyLink);
   $('takePayShareLink').addEventListener('click',tpShareLink);
-  $('takePayShareReceipt').addEventListener('click',async function(){
-    var link=$('takePayReceipt').href;if(!link||$('takePayReceiptActions').hidden)return;
-    if(navigator.share){try{await navigator.share({title:'Broch Custom receipt',url:link});return;}catch(e){if(e.name==='AbortError')return;}}
-    try{await navigator.clipboard.writeText(link);toast('Receipt link copied');}
-    catch(_){window.open(link,'_blank','noopener,noreferrer');}
-  });
   $('takePayDone').addEventListener('click',function(){ tpReset(); $('takePayAmount').focus(); });
 
   $('navLinks').addEventListener('click',function(){ goView('tools'); });
@@ -7036,7 +6925,6 @@
     Array.from(salesNav.children).forEach(function(button){
       button.setAttribute('aria-pressed',String(button.dataset.view===view));
     });
-    if(view==='payments'&&!$('takePayForm').hidden&&!$('takePaySubmit').disabled)setTimeout(tpInitSquare,30);
   }
   function salesMatches(row,terms,customer){
     var draft=row.data, bill=draft.cust||{};
@@ -7045,8 +6933,8 @@
     var searchable=values.join(' ').toLowerCase(), tokens=searchable.split(/[^0-9a-z.]+/);
     return terms.every(function(term){return /^\d+(?:\.\d+)?$/.test(term)?tokens.includes(term):searchable.includes(term);});
   }
-  // Restricted to the opt-in test. Square handles the actual contactless interaction.
-  var squareTapPrefix='broch-tap-test-';
+  // Square handles the contactless interaction and any configured checkout fees.
+  var squareTapPrefix='broch-tap-';
   var squareTapParams=new URLSearchParams(location.search);
   var squareTapIOSResponse=null;
   if(squareTapParams.has('data')){
@@ -7055,10 +6943,10 @@
   var squareTapMetadata=squareTapParams.get('com.squareup.pos.REQUEST_METADATA')||
     (squareTapIOSResponse&&squareTapIOSResponse.state)||'';
   var squareTapReturned=typeof squareTapMetadata==='string'&&squareTapMetadata.startsWith(squareTapPrefix);
-  if(squareTapReturned)history.replaceState(history.state,'','/office?square-preview=1#sales');
-  var squarePaymentPreviewEnabled=squareTapReturned||squareTapParams.get('square-preview')==='1';
+  if(squareTapReturned)history.replaceState(history.state,'','/office?payment=1#sales');
+  var openSalesPayments=squareTapReturned||squareTapParams.has('payment')||squareTapParams.get('square-preview')==='1';
 
-  function squareTapTestLink(platform){
+  function squareTapLink(platform,cents){
     var callback='https://brochcustom.com/office';
     var state=squareTapPrefix+crypto.randomUUID();
     if(platform==='android'){
@@ -7066,12 +6954,12 @@
         'intent:#Intent',
         'action=com.squareup.pos.action.CHARGE',
         'package=com.squareup',
-        'S.browser_fallback_url='+encodeURIComponent(callback+'?square-preview=1&square-unavailable=1#sales'),
+        'S.browser_fallback_url='+encodeURIComponent(callback+'?payment=1&square-unavailable=1#sales'),
         'S.com.squareup.pos.WEB_CALLBACK_URI='+encodeURIComponent(callback),
         'S.com.squareup.pos.CLIENT_ID='+TP_APP,
         'S.com.squareup.pos.LOCATION_ID='+TP_LOC,
         'S.com.squareup.pos.API_VERSION=v2.1',
-        'i.com.squareup.pos.TOTAL_AMOUNT=100',
+        'i.com.squareup.pos.TOTAL_AMOUNT='+cents,
         'S.com.squareup.pos.CURRENCY_CODE=USD',
         'S.com.squareup.pos.TENDER_TYPES=com.squareup.pos.TENDER_CARD',
         'S.com.squareup.pos.REQUEST_METADATA='+state,
@@ -7079,7 +6967,7 @@
       ].join(';');
     }
     return 'square-commerce-v1://payment/create?data='+encodeURIComponent(JSON.stringify({
-      amount_money:{amount:'100',currency_code:'USD'},callback_url:callback,client_id:TP_APP,
+      amount_money:{amount:String(cents),currency_code:'USD'},callback_url:callback,client_id:TP_APP,
       location_id:TP_LOC,version:'1.3',state:state,options:{supported_tender_types:['CARD_FROM_READER']}
     }));
   }
@@ -7087,38 +6975,22 @@
     if(squareTapParams.get('square-unavailable')==='1')return 'Square did not open. Open this test in Chrome and check that Square Point of Sale is installed.';
     if(!squareTapReturned)return '';
     var error=squareTapParams.get('com.squareup.pos.ERROR_CODE')||(squareTapIOSResponse&&squareTapIOSResponse.error_code)||'';
-    if(error==='TRANSACTION_CANCELED'||error==='payment_canceled')return 'Test canceled in Square.';
-    if(error)return 'Square could not start or complete the test ('+error+').';
+    if(error==='TRANSACTION_CANCELED'||error==='payment_canceled')return 'Payment canceled in Square.';
+    if(error)return 'Square could not open or complete this payment. Check Square before retrying.';
     return 'Returned from Square. Check the transaction status in Square before retrying.';
   }
-  function mountSquarePaymentPreview(legacy){
-    var preview=cxEl('div','paytool-body square-payment-preview');
-    var heading=cxEl('h3','ivm-sec first','Tap to Pay test');
-    var note=cxEl('p','paytool-note','Open Square to check for Tap to Pay. Cancel in Square before presenting a card to avoid a charge.');
-    var summary=cxEl('div','paytool-summary'), line=cxEl('div','paytool-line total');
-    line.append(cxEl('span','','Test amount'),cxEl('b','','$1.00'));
-    summary.append(line);
-    var status=cxEl('div','paytool-status',squareTapReturnMessage());
-    status.setAttribute('role','status');
-    var agent=navigator.userAgent;
-    var platform=/Android/i.test(agent)?'android':/iPhone/i.test(agent)?'iphone':'';
-    if(platform){
-      var start=cxEl('a','btn-wide square-tap-start','Open Square for Tap to Pay');
-      start.href=squareTapTestLink(platform);
-      start.addEventListener('click',function(){
-        status.textContent='Finish or cancel the test in Square.';
-      });
-      preview.append(heading,note,summary,start,status);
-    }else{
-      preview.append(heading,note,summary,status);
-      if(!status.textContent)status.textContent='Open this test on a compatible Android phone or iPhone.';
+  $('takePaySquare').addEventListener('click',function(){
+    var amount=$('takePayAmount'), value=amount.value.trim();
+    var cents=/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)?Math.round(Number(value)*100):0;
+    if(!Number.isSafeInteger(cents)||cents<50||cents>2147483647){
+      $('takePayStatus').textContent='Enter a valid amount of at least $0.50.';
+      amount.focus();return;
     }
-    var archive=cxEl('details','square-payment-archive');
-    archive.id='squarePaymentArchive';
-    archive.append(cxEl('summary','','Payment methods archive'),legacy);
-    archive.addEventListener('toggle',function(){if(archive.open&&!$('takePayForm').hidden&&!$('takePaySubmit').disabled)tpInitSquare();});
-    salesPayments.append(preview,archive);
-  }
+    var platform=/Android/i.test(navigator.userAgent)?'android':/iPhone/i.test(navigator.userAgent)?'iphone':'';
+    if(!platform){$('takePayStatus').textContent='Open Broch on a compatible Android phone or iPhone to take a card payment.';return;}
+    $('takePayStatus').textContent='Finish or cancel the payment in Square.';
+    window.location.href=squareTapLink(platform,cents);
+  });
   function cxInvoiceMount(){
     if(cxInvoiceOverlay)return;
     cxInvoiceOverlay=cxEl('div','cx-overlay');cxInvoiceOverlay.hidden=true;cxInvoiceOverlay.setAttribute('role','dialog');cxInvoiceOverlay.setAttribute('aria-modal','true');cxInvoiceOverlay.setAttribute('aria-label','Invoices');
@@ -7159,13 +7031,11 @@
     salesPayments=cxEl('section','sales-pane sales-payments');
     var paymentHead=cxEl('div','sales-pane-head');
     paymentHead.append(cxEl('h3','','Payments'));
-    salesPayments.append(paymentHead);
-    var legacyPayments=$('takePaySource').firstElementChild;
-    if(squarePaymentPreviewEnabled)mountSquarePaymentPreview(legacyPayments);
-    else salesPayments.append(legacyPayments);
+    salesPayments.append(paymentHead,$('takePaySource').firstElementChild);
     grid.append(salesInvoices,salesPayments);box.append(salesNav,grid);cxInvoiceOverlay.append(box);document.body.append(cxInvoiceOverlay);
     cxInvoiceOverlay.setAttribute('aria-label','Sales');
     tpReset();
+    $('takePayStatus').textContent=squareTapReturnMessage();
     cxInvoiceOverlay.onclick=function(e){if(e.target===cxInvoiceOverlay)cxInvoicesClose();};
   }
   async function cxInvoiceDelete(row){
@@ -7217,8 +7087,9 @@
         ivmHide();if(!cxInvoiceOverlay||cxInvoiceOverlay.hidden)cxInvoicesOpen();
         tpReset();tpInvoiceNumber=draft.no||'';
         var invoiceRef=$('takePayInvoice');invoiceRef.textContent=tpInvoiceNumber?'Invoice '+tpInvoiceNumber+' · selected balance':'';invoiceRef.hidden=!tpInvoiceNumber;
-        $('takePayAmount').value=(balance/100).toFixed(2);tpPaint();salesView('payments');
-        if(squarePaymentPreviewEnabled)$('squarePaymentArchive').open=true;
+        tpInvoiceBalance=balance;
+        if(!ivmTotals(draft).tax)$('takePayAmount').value=(balance/100).toFixed(2);
+        tpPaint();salesView('payments');
         var amount=$('takePayAmount');amount.focus();amount.scrollIntoView({block:'nearest'});
       },'cx-button cx-quiet');holder.parentNode.insertBefore(pay,holder);}
     document.addEventListener('keydown',function(e){var surface=cxContactOverlay&&!cxContactOverlay.hidden?cxContactOverlay:cxInvoiceOverlay&&!cxInvoiceOverlay.hidden?cxInvoiceOverlay:null;if(!surface||surface.classList.contains('office-root')&&(e.key==='Tab'||!surface.contains(e.target))||surface.inert||$('histOverlay').classList.contains('show')||surface===cxInvoiceOverlay&&cxOverlay&&!cxOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(surface===cxContactOverlay)cxContactClose();else cxInvoicesClose();}else if(e.key==='Tab'){var nodes=Array.from(surface.querySelectorAll('button,a[href],summary,input,select')).filter(function(el){return !el.disabled&&!el.hidden&&el.getClientRects().length;});if(!nodes.length)return;var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
@@ -8240,7 +8111,7 @@
     var views={
       customers:{node:function(){return cxOverlay;},mount:function(){return cxOverlay;},refresh:function(){cxPaint();cxRefresh();}},
       shop:{node:function(){return ixUI;},mount:function(){ixMount();return ixUI;},refresh:function(){ixRender();ixSync();ixBuySync();if(!ixPoll)ixPoll=setInterval(function(){if(!document.hidden&&ixUI&&!ixUI.hidden){ixSync();ixBuySync();}},20000);}},
-      sales:{node:function(){return cxInvoiceOverlay;},mount:function(){cxInvoiceMount();salesView(squarePaymentPreviewEnabled?'payments':'invoices');return cxInvoiceOverlay;},refresh:function(){cxInvoicePaint();cxInvoicesRefresh();if(salesNav.dataset.view==='payments'&&!$('takePayForm').hidden&&!$('takePaySubmit').disabled)setTimeout(tpInitSquare,30);}}
+      sales:{node:function(){return cxInvoiceOverlay;},mount:function(){cxInvoiceMount();salesView(openSalesPayments?'payments':'invoices');return cxInvoiceOverlay;},refresh:function(){cxInvoicePaint();cxInvoicesRefresh();}}
     };
     function hashSection(){var name=location.hash.slice(1);return Object.prototype.hasOwnProperty.call(views,name)?name:'';}
     var remembered='';try{remembered=sessionStorage.getItem('bc-office-section')||'';}catch(_){}
