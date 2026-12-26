@@ -421,6 +421,11 @@
   #takePayReceiptActions:not([hidden]){display:grid;gap:8px;margin:12px 0}
   #takePayReceipt{text-decoration:none;display:block;box-sizing:border-box;text-align:center}
   .paytool-box{ max-width:520px; }
+  .square-payment-preview{max-width:520px}
+  .square-payment-preview .paytool-note:first-child{margin-top:0}
+  .square-payment-archive{max-width:520px;margin:0 16px 12px;border-top:1px solid var(--line)}
+  .square-payment-archive > summary{min-height:44px;padding:9px 2px;color:var(--green);font:19px 'Teko',sans-serif;cursor:pointer}
+  .square-payment-archive .paytool-body{padding:8px 0 0}
   .paytool-body{ padding:16px; overflow:auto; }
   .paytool-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
   .paytool-tab{ border:1.5px solid var(--line-strong); border-radius:11px; padding:11px 10px 9px; background:var(--note); color:var(--burgundy); cursor:pointer;
@@ -5006,7 +5011,8 @@
     var mount=$('takePayCard'); if(mount) mount.innerHTML='';
   }
   async function tpInitSquare(){
-    if(tpCard||tpLoading) return; tpLoading=true;
+    var archive=$('squarePaymentArchive');
+    if((archive&&!archive.open)||tpCard||tpLoading) return; tpLoading=true;
     var lastErr=null;
     try{
       for(var attempt=1;attempt<=3;attempt++){
@@ -7038,6 +7044,32 @@
     var searchable=values.join(' ').toLowerCase(), tokens=searchable.split(/[^0-9a-z.]+/);
     return terms.every(function(term){return /^\d+(?:\.\d+)?$/.test(term)?tokens.includes(term):searchable.includes(term);});
   }
+  var squarePaymentPreviewEnabled=new URLSearchParams(location.search).get('square-preview')==='1';
+  var squarePreviewAmount, squarePreviewInvoice, squarePreviewStatus, squarePreviewStart;
+  function mountSquarePaymentPreview(legacy){
+    var preview=cxEl('div','paytool-body square-payment-preview');
+    var note=cxEl('p','paytool-note','Test mode. No charge is made or recorded.');
+    var summary=cxEl('div','paytool-summary'), line=cxEl('div','paytool-line total');
+    squarePreviewInvoice=cxEl('p','paytool-note','Sample invoice');
+    squarePreviewAmount=cxEl('b','','$48.00');
+    line.append(cxEl('span','','Card payment'),squarePreviewAmount);
+    summary.append(line);
+    squarePreviewStatus=cxEl('div','paytool-status');
+    squarePreviewStatus.setAttribute('role','status');
+    squarePreviewStart=cxButton('Take card payment',async function(){
+      squarePreviewStatus.textContent='';
+      var approved=await appConfirm('Square would open with '+squarePreviewAmount.textContent+' ready to charge. Simulate an approved payment to see the return to Broch.',{
+        title:'Square handoff preview',confirmLabel:'Simulate approval',cancelLabel:'Cancel test'
+      });
+      squarePreviewStatus.textContent=approved?'Test payment approved. No invoice was updated.':'Test payment canceled.';
+    },'btn-wide');
+    preview.append(note,squarePreviewInvoice,summary,squarePreviewStart,squarePreviewStatus);
+    var archive=cxEl('details','square-payment-archive');
+    archive.id='squarePaymentArchive';
+    archive.append(cxEl('summary','','Payment methods archive'),legacy);
+    archive.addEventListener('toggle',function(){if(archive.open&&!$('takePayForm').hidden&&!$('takePaySubmit').disabled)tpInitSquare();});
+    salesPayments.append(preview,archive);
+  }
   function cxInvoiceMount(){
     if(cxInvoiceOverlay)return;
     cxInvoiceOverlay=cxEl('div','cx-overlay');cxInvoiceOverlay.hidden=true;cxInvoiceOverlay.setAttribute('role','dialog');cxInvoiceOverlay.setAttribute('aria-modal','true');cxInvoiceOverlay.setAttribute('aria-label','Invoices');
@@ -7078,7 +7110,10 @@
     salesPayments=cxEl('section','sales-pane sales-payments');
     var paymentHead=cxEl('div','sales-pane-head');
     paymentHead.append(cxEl('h3','','Payments'));
-    salesPayments.append(paymentHead,$('takePaySource').firstElementChild);
+    salesPayments.append(paymentHead);
+    var legacyPayments=$('takePaySource').firstElementChild;
+    if(squarePaymentPreviewEnabled)mountSquarePaymentPreview(legacyPayments);
+    else salesPayments.append(legacyPayments);
     grid.append(salesInvoices,salesPayments);box.append(salesNav,grid);cxInvoiceOverlay.append(box);document.body.append(cxInvoiceOverlay);
     cxInvoiceOverlay.setAttribute('aria-label','Sales');
     tpReset();
@@ -7134,7 +7169,15 @@
         tpReset();tpInvoiceNumber=draft.no||'';
         var invoiceRef=$('takePayInvoice');invoiceRef.textContent=tpInvoiceNumber?'Invoice '+tpInvoiceNumber+' · selected balance':'';invoiceRef.hidden=!tpInvoiceNumber;
         $('takePayAmount').value=(balance/100).toFixed(2);tpPaint();salesView('payments');
-        var amount=$('takePayAmount');amount.focus();amount.scrollIntoView({block:'nearest'});
+        if(squarePaymentPreviewEnabled){
+          squarePreviewInvoice.textContent=tpInvoiceNumber?'Invoice '+tpInvoiceNumber:'Selected invoice';
+          squarePreviewAmount.textContent=ivmMoney(balance);
+          squarePreviewStatus.textContent='';
+          squarePreviewStart.focus();
+          squarePreviewStart.scrollIntoView({block:'nearest'});
+        }else{
+          var amount=$('takePayAmount');amount.focus();amount.scrollIntoView({block:'nearest'});
+        }
       },'cx-button cx-quiet');holder.parentNode.insertBefore(pay,holder);}
     document.addEventListener('keydown',function(e){var surface=cxContactOverlay&&!cxContactOverlay.hidden?cxContactOverlay:cxInvoiceOverlay&&!cxInvoiceOverlay.hidden?cxInvoiceOverlay:null;if(!surface||surface.classList.contains('office-root')&&(e.key==='Tab'||!surface.contains(e.target))||surface.inert||$('histOverlay').classList.contains('show')||surface===cxInvoiceOverlay&&cxOverlay&&!cxOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(surface===cxContactOverlay)cxContactClose();else cxInvoicesClose();}else if(e.key==='Tab'){var nodes=Array.from(surface.querySelectorAll('button,a[href],summary,input,select')).filter(function(el){return !el.disabled&&!el.hidden&&el.getClientRects().length;});if(!nodes.length)return;var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
     if(CX_PAGE==='office'){var channel=sessionStorage.getItem('bc-open-contact-channel');if(channel==='text'){sessionStorage.removeItem('bc-open-contact-channel');textDraftOpen();}}
@@ -8155,7 +8198,7 @@
     var views={
       customers:{node:function(){return cxOverlay;},mount:function(){return cxOverlay;},refresh:function(){cxPaint();cxRefresh();}},
       shop:{node:function(){return ixUI;},mount:function(){ixMount();return ixUI;},refresh:function(){ixRender();ixSync();ixBuySync();if(!ixPoll)ixPoll=setInterval(function(){if(!document.hidden&&ixUI&&!ixUI.hidden){ixSync();ixBuySync();}},20000);}},
-      sales:{node:function(){return cxInvoiceOverlay;},mount:function(){cxInvoiceMount();salesView('invoices');return cxInvoiceOverlay;},refresh:function(){cxInvoicePaint();cxInvoicesRefresh();if(salesNav.dataset.view==='payments'&&!$('takePayForm').hidden&&!$('takePaySubmit').disabled)setTimeout(tpInitSquare,30);}}
+      sales:{node:function(){return cxInvoiceOverlay;},mount:function(){cxInvoiceMount();salesView(squarePaymentPreviewEnabled?'payments':'invoices');return cxInvoiceOverlay;},refresh:function(){cxInvoicePaint();cxInvoicesRefresh();if(salesNav.dataset.view==='payments'&&!$('takePayForm').hidden&&!$('takePaySubmit').disabled)setTimeout(tpInitSquare,30);}}
     };
     function hashSection(){var name=location.hash.slice(1);return Object.prototype.hasOwnProperty.call(views,name)?name:'';}
     var remembered='';try{remembered=sessionStorage.getItem('bc-office-section')||'';}catch(_){}
