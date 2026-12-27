@@ -5,6 +5,8 @@ import {readProtectedOrderManifest} from '../lib/order-intake.js';
 //
 // POST { action: "upload-url", key, contentType }  -> { ok, url, key, expiresIn }
 // POST { action: "view-urls",  keys: [ ... ] }     -> { ok, urls: { key: url } }
+// GET  ?action=download-share&key=...              -> redirect to signed attachment
+// POST { action: "share-video-url", key }          -> signed, inline video URL
 // POST { action: "delete", key }                   -> { ok, key }
 // POST { action: "list",    prefix }                -> { ok, files: [ {key,size,updated} ] }
 //
@@ -40,6 +42,26 @@ function badKey(key) {
   if (key.includes('..') || key.startsWith('/')) return true;
   return !ALLOWED_PREFIXES.some((p) => key.startsWith(p));
 }
+
+// Public File Share files only; never expose a new download route for orders,
+// fonts, private metadata, or other storage areas.
+function isSharedFile(key) {
+  if (badKey(key) || !key.startsWith('_share/')) return false;
+  const name = key.slice('_share/'.length);
+  return !!name && !name.startsWith('_') && !/[\/\\\x00-\x1f\x7f]/.test(name) &&
+    !/^kiosk_[a-f0-9]{48}_state\.json$/.test(name) && !/\.pending$/i.test(name);
+}
+
+function shareAttachmentName(key) {
+  const name = key.slice('_share/'.length)
+    .replace(/^kiosk_[a-f0-9]{48}_[a-f0-9]{32}_/, '').replace(/^\d+_/, '') || 'download';
+  const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  const utf8 = encodeURIComponent(name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  return 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + utf8;
+}
+
+const SHARE_VIDEO_TYPES = { mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime',
+  webm:'video/webm', ogv:'video/ogg', avi:'video/x-msvideo', mkv:'video/x-matroska' };
 
 function makeClient() {
   const endpoint = process.env.MINIO_ENDPOINT;
@@ -200,8 +222,12 @@ async function readBody(req) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
+  const directDownload = req.method === 'GET' && req.query?.action === 'download-share';
+  if (req.method !== 'POST' && !directDownload) {
     return res.status(405).json({ ok: false, error: 'Use POST.' });
+  }
+  if (directDownload && !isSharedFile(req.query.key)) {
+    return res.status(400).json({ ok: false, error: 'Invalid File Share download.' });
   }
 
   const setup = makeClient();
@@ -214,6 +240,24 @@ export default async function handler(req, res) {
     });
   }
   const { client, bucket } = setup;
+
+  // A normal browser download follows this redirect. The large file goes
+  // directly from MinIO to the browser download manager, not through Vercel
+  // or a JavaScript Blob. The signed headers preserve the original filename.
+  if (directDownload) {
+    try {
+      const key = req.query.key;
+      const url = await getSignedUrl(client, new GetObjectCommand({
+        Bucket: bucket, Key: key, ResponseContentDisposition: shareAttachmentName(key),
+        ResponseContentType: 'application/octet-stream',
+      }), { expiresIn: VIEW_TTL });
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Location', url);
+      return res.status(302).end();
+    } catch (err) {
+      return res.status(502).json({ ok: false, error: 'Could not prepare download. Please go back and try again.' });
+    }
+  }
 
   let body;
   try {
@@ -304,6 +348,22 @@ export default async function handler(req, res) {
         { expiresIn: UPLOAD_TTL }
       );
       return res.status(200).json({ ok: true, url, key, expiresIn: UPLOAD_TTL });
+    }
+
+    if (action === 'share-video-url') {
+      const key = body.key;
+      const ext = typeof key === 'string' ? key.split('.').pop().toLowerCase() : '';
+      if (!isSharedFile(key) || !Object.hasOwn(SHARE_VIDEO_TYPES, ext)) {
+        return res.status(400).json({ ok: false, error: 'Invalid File Share video.' });
+      }
+      // Supply a reliable media MIME even for older uploads stored as octet-stream.
+      // Native video requests can seek using byte ranges against the signed object.
+      const url = await getSignedUrl(client, new GetObjectCommand({
+        Bucket: bucket, Key: key, ResponseContentType: SHARE_VIDEO_TYPES[ext],
+        ResponseContentDisposition: 'inline',
+      }), { expiresIn: VIEW_TTL });
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ ok: true, url, expiresIn: VIEW_TTL });
     }
 
     if (action === 'view-urls') {
@@ -422,7 +482,7 @@ export default async function handler(req, res) {
     return res.status(400).json({
       ok: false,
       error: 'Unknown action.',
-      allowed: ['upload-photo', 'verify-photo', 'upload-url', 'view-urls', 'list', 'delete', 'cleanup-unused', 'storage-stats'],
+      allowed: ['upload-photo', 'verify-photo', 'upload-url', 'view-urls', 'share-video-url', 'list', 'delete', 'cleanup-unused', 'storage-stats'],
     });
   } catch (err) {
     return res.status(500).json({
