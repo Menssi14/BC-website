@@ -37,7 +37,7 @@ function element(tag='div') {
 }
 let resolveVideo, resolveOther, blobDownloads=0;
 const ctx=vm.createContext({
-  previewBody:element(),previewTitle:element(),previewOverlay:element(),
+  previewBody:element(),previewTitle:element(),previewOverlay:element(),_thumbCache:{},
   document:{createElement:element,body:element()},
   share:{
     videoUrl:()=>new Promise(r=>{resolveVideo=r;}),
@@ -51,6 +51,21 @@ vm.runInContext(section('  function isVideo(ext)', '  function escapeHtml(str)')
 vm.runInContext(section('  function downloadFile(fileName','  function shareFile('),ctx);
 vm.runInContext(section('  var previewRequest = 0;', '  previewClose.addEventListener'),ctx);
 const wait=()=>new Promise(r=>setImmediate(r));
+let thumbVideo, canvas, draws=0;
+const thumbCtx=vm.createContext({
+  document:{createElement(tag){
+    if(tag==='canvas'){
+      canvas={width:0,height:0,getContext:()=>({drawImage(){draws++;}}),toDataURL:()=> 'data:image/jpeg;base64,mock'};
+      return canvas;
+    }
+    thumbVideo=element(tag);
+    Object.assign(thumbVideo,{duration:300,videoWidth:1920,videoHeight:1080,readyState:1,seeking:false,currentTime:0});
+    return thumbVideo;
+  }},
+  share:{videoUrl:async()=>({data:{signedUrl:'https://nas.example.invalid/stream'}})},
+  setTimeout, clearTimeout, console
+});
+vm.runInContext(section('  function makeVideoThumb(name)', '  function hydrateThumbs(data)'),thumbCtx);
 (async()=>{
   const key='_share/1234_Cumpleaños 2026.mp4';
   let r=await request('GET',{action:'download-share',key});
@@ -73,10 +88,32 @@ const wait=()=>new Promise(r=>setImmediate(r));
   assert.equal(ctx.isPreviewable('webm'),true);
   assert.equal(ctx.isPreviewable('pdf'),true);
   assert.equal(ctx.isPreviewable('zip'),false);
+  const still=thumbCtx.makeVideoThumb('1234_Example.mp4');
+  await wait();
+  assert.equal(thumbVideo.src,'https://nas.example.invalid/stream#t=0.1');
+  assert.equal(thumbVideo.crossOrigin,'anonymous');
+  assert.equal(thumbVideo.preload,'metadata');
+  thumbVideo.listeners.loadedmetadata();
+  assert.equal(thumbVideo.currentTime,0.5);
+  thumbVideo.seeking=true;thumbVideo.readyState=2;
+  thumbVideo.listeners.loadeddata();
+  assert.equal(draws,0);
+  thumbVideo.seeking=false;thumbVideo.listeners.seeked();
+  assert.equal(await still,'data:image/jpeg;base64,mock');
+  assert.equal(draws,1);
+  assert.equal(canvas.width,480);assert.equal(canvas.height,270);
+  assert.ok(thumbVideo.paused && thumbVideo.loadCalled && thumbVideo.src==='');
+  const unavailable=thumbCtx.makeVideoThumb('1234_Example.mkv');
+  await wait();thumbVideo.listeners.error();
+  assert.equal(await unavailable,'');
+  assert.ok(thumbVideo.loadCalled);
+  assert.match(section('  function hydrateThumbs(data)', '  // ── Copy an image'),/if \(isVideo[\s\S]*?makeVideoThumb\(name\)[\s\S]*?return;[\s\S]*?share\.download/);
+  ctx._thumbCache['1234_Example.mp4']='data:image/jpeg;base64,mock';
   ctx.previewFile('1234_Example.mp4','Example.mp4');
   let video=ctx.previewBody.querySelector('video'), link=ctx.previewBody.querySelector('a');
   assert.ok(video.controls && video.playsInline);
   assert.equal(video.preload,'metadata');
+  assert.equal(video.poster,'data:image/jpeg;base64,mock');
   assert.match(link.href,/download-share/);
   resolveVideo({data:{signedUrl:'https://nas.example.invalid/video'},error:null});
   await wait();
@@ -99,5 +136,5 @@ const wait=()=>new Promise(r=>setImmediate(r));
   assert.equal(blobDownloads,1);
   resolveOther({data:{},error:null});
   await wait();assert.equal(ctx.previewBody.querySelector('img').src,'blob:test');
-  console.log('PASS: signed attachment redirect, Unicode filename, share-only scope, correct inline video MIME, native player controls, direct playback, link fallback, and cleanup. Mock storage only.');
+  console.log('PASS: streamed video thumbnails, frame seeking, thumbnail fallback and cleanup, signed attachment redirect, Unicode filename, share-only scope, correct inline video MIME, native player controls, direct playback, link fallback, and cleanup. Mock storage only.');
 })().catch(e=>{console.error(e);process.exit(1);});
