@@ -715,16 +715,66 @@ document.body.replaceChildren(frame);document.documentElement.style.visibility='
   .font-export-btn:hover { background: #fff; transform: translateY(-1px); }
   .font-export-btn:active { transform: translateY(0); }
   .font-export-btn[disabled] { opacity: 0.55; cursor: default; }
+  /* Fonts have their own loading state; the controls and other tools stay usable. */
   .font-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 216px;
+    padding: 28px 20px;
     text-align: center;
-    padding: 36px 20px;
+    background: var(--green-dark);
+    color: var(--cream-card);
+    border-radius: 4px;
     font-family: 'Teko', sans-serif;
-    font-style: italic;
-    font-size: 17px;
-    color: var(--green);
-    animation: pulse 1.4s ease infinite;
+    font-size: 20px;
+    line-height: 1.25;
+    margin-bottom: 12px;
   }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .font-loading[hidden], .font-loading [hidden] { display: none !important; }
+  .font-loading-title {
+    font-family: 'Schadow', 'Teko', sans-serif;
+    font-size: clamp(26px, 7vw, 34px);
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  .font-loading-progress {
+    display: block;
+    width: min(100%, 220px);
+    height: 7px;
+    margin: 8px auto;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 0;
+    background: rgba(255,255,255,.18);
+    appearance: none;
+    color: var(--cream-card);
+    accent-color: var(--cream-card);
+  }
+  .font-loading-progress::-webkit-progress-bar { background: rgba(255,255,255,.18); border-radius: 8px; }
+  .font-loading-progress::-webkit-progress-value { background: var(--cream-card); border-radius: 8px; }
+  .font-loading-progress::-moz-progress-bar { background: var(--cream-card); border-radius: 8px; }
+  .font-loading-progress:indeterminate {
+    background: linear-gradient(90deg, rgba(255,255,255,.18) 25%, var(--cream-card) 50%, rgba(255,255,255,.18) 75%);
+    background-size: 200% 100%;
+    animation: font-loading-motion 1.4s linear infinite;
+  }
+  @keyframes font-loading-motion { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .font-loading-progress:indeterminate { animation: none; }
+  }
+  .font-loading-retry {
+    min-height: 44px;
+    padding: 6px 20px;
+    border: 1px solid var(--cream-card);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--cream-card);
+    font: 500 18px 'Teko', sans-serif;
+    cursor: pointer;
+  }
   .font-empty {
     text-align: center;
     padding: 44px 20px;
@@ -1599,11 +1649,15 @@ body { padding-bottom: calc(var(--navh) + 24px + env(safe-area-inset-bottom, 0px
     </div>
 
     <div class="font-previews-head">
-      <span class="files-count" id="fontCount">0 fonts</span>
+      <span class="files-count" id="fontCount">Loading…</span>
     </div>
-    <div class="font-previews" id="fontPreviews">
-      <div class="font-loading">loading fonts...</div>
+    <div class="font-loading" id="fontLoadStatus">
+      <div class="font-loading-title" id="fontLoadTitle">Loading fonts</div>
+      <progress class="font-loading-progress" id="fontLoadProgress" aria-label="Font loading progress"></progress>
+      <div id="fontLoadDetail" role="status" aria-live="polite" aria-atomic="true">Connecting to the font library…</div>
+      <button class="font-loading-retry" id="fontLoadRetry" type="button" hidden>Try again</button>
     </div>
+    <div class="font-previews" id="fontPreviews" aria-busy="true"></div>
   </section>
 
   <!-- ===== DST VIEWER ===== -->
@@ -3284,6 +3338,11 @@ document.addEventListener('DOMContentLoaded', function() {
   var sizeValue         = document.getElementById('sizeValue');
   var fontPreviews      = document.getElementById('fontPreviews');
   var fontCount         = document.getElementById('fontCount');
+  var fontLoadStatus    = document.getElementById('fontLoadStatus');
+  var fontLoadTitle     = document.getElementById('fontLoadTitle');
+  var fontLoadProgress  = document.getElementById('fontLoadProgress');
+  var fontLoadDetail    = document.getElementById('fontLoadDetail');
+  var fontLoadRetry     = document.getElementById('fontLoadRetry');
   var leftChestFilter   = document.getElementById('leftChestFilter');
   var adminOverlay   = document.getElementById('adminOverlay');
   var adminClose     = document.getElementById('adminClose');
@@ -3305,6 +3364,8 @@ document.addEventListener('DOMContentLoaded', function() {
   // Existing category strings still work. A font gets an object only when extra settings are needed.
   var fontCategories = {};
   var fontsLoaded = false;   // fonts download only when the tab is first opened
+  var fontLoadState = 'idle';
+  var fontReloadQueued = false;
 
   /* Public tools: a focused share link opens just the requested tool. */
   var focusedTool = new URLSearchParams(location.search).get('tool');
@@ -3961,13 +4022,20 @@ document.addEventListener('DOMContentLoaded', function() {
     var filteredFonts = loadedFonts.filter(function(f) {
       return fontViewFilter !== 'leftChest' || fontLeftChestOf(f);
     });
-    fontCount.textContent = filteredFonts.length + (filteredFonts.length === 1 ? ' font' : ' fonts');
     if (leftChestFilter) {
       var active = fontViewFilter === 'leftChest';
       leftChestFilter.classList.toggle('active', active);
       leftChestFilter.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
 
+    // Typing or changing filters while the files download must not display a false empty state.
+    if (fontLoadState === 'idle' || fontLoadState === 'loading') return;
+    if (fontLoadState === 'error' && loadedFonts.length === 0) {
+      fontCount.textContent = 'Fonts unavailable';
+      fontPreviews.innerHTML = '';
+      return;
+    }
+    fontCount.textContent = filteredFonts.length + (filteredFonts.length === 1 ? ' font' : ' fonts');
     if (loadedFonts.length === 0) {
       fontPreviews.innerHTML =
         '<div class="font-empty">' +
@@ -4217,52 +4285,96 @@ document.addEventListener('DOMContentLoaded', function() {
     rest.sort(function(a, b) { return getFileName(a).localeCompare(getFileName(b)); });
     return sorted.concat(rest);
   }
-  function loadFontsFromSupabase() {
-    fontsLoaded = true;
-    // remember the old font data so we can release it once the new set renders
-    var oldUrls = loadedFonts.map(function(f) { return f.blobUrl; });
-    function releaseOld() {
-      oldUrls.forEach(function(u) { try { URL.revokeObjectURL(u); } catch(e) {} });
+  function showFontLoad(state, detail, finished, total) {
+    fontLoadState = state;
+    var loading = state === 'loading';
+    fontLoadStatus.hidden = state === 'ready';
+    fontPreviews.setAttribute('aria-busy', loading ? 'true' : 'false');
+    fontLoadTitle.textContent = loading ? 'Loading fonts' : 'Unable to load all fonts';
+    fontLoadDetail.textContent = detail || '';
+    fontLoadRetry.hidden = loading || state === 'ready';
+    fontLoadProgress.hidden = !loading;
+    if (total > 0) {
+      fontLoadProgress.max = total;
+      fontLoadProgress.value = finished;
+    } else {
+      fontLoadProgress.removeAttribute('value');
     }
-    Promise.all([loadFontOrder(), loadFontCategories()]).then(function() {
-      fontStore.list().then(function(result) {
-        if (result.error || !result.data || result.data.length === 0) {
-          loadedFonts = [];
-          renderFontPreviews();
-          releaseOld();
-          return;
-        }
-        var fontFiles = result.data.filter(function(f) {
-          return f.name && /\.(ttf|otf|woff2?)$/i.test(f.name);
-        });
-        if (fontFiles.length === 0) {
-          loadedFonts = [];
-          renderFontPreviews();
-          releaseOld();
-          return;
-        }
-        var newFonts = [];
-        var remaining = fontFiles.length;
-        fontFiles.forEach(function(f) {
-          fontStore.download(f.name).then(function(dl) {
-            remaining--;
-            if (!dl.error && dl.data) {
-              var blobUrl = URL.createObjectURL(dl.data);
-              var family = getFontFamilyId(f.name);
-              var displayName = getFontDisplayName(f.name);
-              injectFontFace(family, blobUrl);
-              newFonts.push({ name: displayName, family: family, blobUrl: blobUrl, fileName: f.name });
-            }
-            if (remaining === 0) {
-              loadedFonts = sortFontsByOrder(newFonts, function(f) { return f.fileName; });
-              renderFontPreviews();
-              releaseOld();
-            }
-          });
-        });
+    if (loading) fontCount.textContent = 'Loading…';
+  }
+  // Bound waits so a lost connection cannot leave the loading screen spinning forever.
+  function fontLoadTimeout(promise) {
+    var timer;
+    return Promise.race([
+      promise,
+      new Promise(function(_, reject) {
+        timer = setTimeout(function() { reject(new Error('Font request timed out')); }, 60000);
+      })
+    ]).finally(function() { clearTimeout(timer); });
+  }
+  function loadFontsFromSupabase() {
+    if (fontLoadState === 'loading') { fontReloadQueued = true; return; }
+    fontsLoaded = true;
+    showFontLoad('loading', 'Connecting to the font library…');
+    var oldUrls = loadedFonts.map(function(f) { return f.blobUrl; });
+    fontPreviews.innerHTML = '';
+    // Settings and the independent font listing can be requested at the same time.
+    Promise.all([fontLoadTimeout(loadFontOrder()), fontLoadTimeout(loadFontCategories()),
+      fontLoadTimeout(fontStore.list())]).then(function(results) {
+      var result = results[2];
+      if (result.error || !Array.isArray(result.data)) throw new Error('Font library unavailable');
+      var fontFiles = result.data.filter(function(f) {
+        return f.name && /\.(ttf|otf|woff2?)$/i.test(f.name);
       });
+      var completed = 0;
+      var total = fontFiles.length;
+      function progress() {
+        showFontLoad('loading', completed + ' of ' + total + ' fonts processed', completed, total);
+      }
+      if (total) progress();
+      return Promise.all(fontFiles.map(function(f) {
+        var blobUrl;
+        return fontLoadTimeout(fontStore.download(f.name)).then(function(dl) {
+          if (dl.error || !dl.data) throw new Error('Font download unavailable');
+          blobUrl = URL.createObjectURL(dl.data);
+          var family = getFontFamilyId(f.name);
+          injectFontFace(family, blobUrl);
+          // Wait for this actual face rather than showing fallback lettering.
+          var ready = document.fonts && document.fonts.load
+            ? fontLoadTimeout(document.fonts.load('64px "' + family + '"'))
+            : Promise.resolve();
+          return ready.then(function() {
+            return { name: getFontDisplayName(f.name), family: family, blobUrl: blobUrl, fileName: f.name };
+          });
+        }).catch(function() {
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+          return null;
+        }).then(function(font) {
+          completed++;
+          progress();
+          return font;
+        });
+      })).then(function(fonts) {
+        loadedFonts = sortFontsByOrder(fonts.filter(Boolean), function(f) { return f.fileName; });
+        oldUrls.forEach(function(u) { try { URL.revokeObjectURL(u); } catch(e) {} });
+        if (loadedFonts.length < total) {
+          showFontLoad('error', loadedFonts.length + ' of ' + total + ' fonts loaded. Please try again.');
+        } else {
+          showFontLoad('ready');
+        }
+        renderFontPreviews();
+      });
+    }).catch(function() {
+      showFontLoad('error', 'Could not reach the font library. Please try again.');
+      renderFontPreviews();
+    }).finally(function() {
+      if (fontReloadQueued) {
+        fontReloadQueued = false;
+        loadFontsFromSupabase();
+      }
     });
   }
+  fontLoadRetry.addEventListener('click', loadFontsFromSupabase);
 
   fontTextInput.addEventListener('input', renderFontPreviews);
   threadColor.addEventListener('input', function() { threadColorValue.textContent = threadColor.value.toUpperCase(); renderFontPreviews(); });
