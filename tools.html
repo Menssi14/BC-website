@@ -820,6 +820,7 @@ document.body.replaceChildren(frame);document.documentElement.style.visibility='
     padding: 18px;
   }
   .modal-overlay.open { display: flex; }
+  .modal-overlay.video-preview .modal-card { max-width: 1000px; }
   .modal-card {
     background: var(--cream);
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch' seed='4'/><feColorMatrix values='0 0 0 0 0.29 0 0 0 0 0.21 0 0 0 0 0.14 0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
@@ -867,6 +868,20 @@ document.body.replaceChildren(frame);document.documentElement.style.visibility='
   .modal-body { overflow: auto; flex: 1; padding: 22px 28px 28px; }
   .modal-body img { max-width: 100%; max-height: 60vh; object-fit: contain; display: block; margin: 0 auto; border: 0.5px solid var(--line-soft); border-radius: 3px; }
   .modal-body iframe { width: 100%; height: 60vh; border: 0.5px solid var(--line-soft); background: white; border-radius: 3px; }
+  .modal-body video {
+    display: block; width: 100%; max-height: 56vh; aspect-ratio: 16 / 9;
+    background: #000; object-fit: contain; border-radius: 4px;
+  }
+  .video-preview-status { text-align: center; color: var(--green); font-size: 18px; padding: 8px 0; }
+  .video-preview-status[hidden] { display: none; }
+  .video-preview-download {
+    display: flex; align-items: center; justify-content: center;
+    margin: 14px auto 0; min-height: 44px; width: 100%;
+    text-decoration: none; font: 500 18px 'Teko', sans-serif;
+    color: var(--cream-card); background: var(--green); border-radius: 4px;
+  }
+  a.fbtn { text-decoration: none; }
+  .file-item:focus-within .file-actions { opacity: 1; }
   .modal-body pre {
     width: 100%;
     font-family: 'Courier New', monospace;
@@ -3055,11 +3070,11 @@ try { window.parent.postMessage('BC_DST_READY', '*'); } catch(e) {}
 <input type="file" id="fileInput" multiple style="display:none" />
 
 <!-- Preview modal -->
-<div class="modal-overlay" id="previewOverlay">
+<div class="modal-overlay" id="previewOverlay" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
   <div class="modal-card">
     <div class="modal-head">
       <div class="modal-title" id="previewTitle"></div>
-      <button class="modal-close" id="previewClose">&times;</button>
+      <button class="modal-close" id="previewClose" aria-label="Close preview">&times;</button>
     </div>
     <div class="modal-body" id="previewBody">
       <div class="modal-loading">loading preview...</div>
@@ -3306,6 +3321,15 @@ document.addEventListener('DOMContentLoaded', function() {
         var list = [].concat(names);
         return Promise.all(list.map(function(n){ return call({ action:'delete', key: full(n) }); }))
           .then(function(){ return { data:{}, error:null }; }).catch(fail);
+      },
+      videoUrl: function(name){
+        return call({ action:'share-video-url', key:full(name) }).then(function(d){
+          if(!d.url) throw new Error('Video link unavailable');
+          return { data:{ signedUrl:d.url }, error:null };
+        }).catch(fail);
+      },
+      downloadUrl: function(name){
+        return API + '?action=download-share&key=' + encodeURIComponent(full(name));
       },
       createSignedUrl: function(name){
         return call({ action:'view-urls', keys:[ full(name) ] }).then(function(d){
@@ -3638,7 +3662,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (['jpg','jpeg','png','gif','webp','svg','bmp'].indexOf(ext) > -1) return '◇';
     if (ext === 'pdf') return '\uD83D\uDCC4';
     if (['zip','rar','7z','tar','gz'].indexOf(ext) > -1) return '▦';
-    if (['mp4','mov','avi','mkv','webm','m4v'].indexOf(ext) > -1) return '▷';
+    if (isVideo(ext)) return '▷';
     if (['mp3','wav','flac','aac','m4a','ogg'].indexOf(ext) > -1) return '\uD83C\uDFB5';
     if (['doc','docx'].indexOf(ext) > -1) return '\uD83D\uDCC4';
     if (['xls','xlsx','csv'].indexOf(ext) > -1) return '▤';
@@ -3652,8 +3676,11 @@ document.addEventListener('DOMContentLoaded', function() {
     if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
     return (bytes / 1048576).toFixed(1) + ' MB';
   }
+  function isVideo(ext) {
+    return ['mp4','m4v','mov','webm','ogv','avi','mkv'].indexOf(ext) > -1;
+  }
   function isPreviewable(ext) {
-    return ['jpg','jpeg','png','gif','webp','svg','pdf',
+    return isVideo(ext) || ['jpg','jpeg','png','gif','webp','svg','pdf',
             'txt','md','json','xml','csv','html','css','js','ts','py','log','yaml','yml'].indexOf(ext) > -1;
   }
   function escapeHtml(str) {
@@ -3811,6 +3838,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var ICONS = {
           view:  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20v-8M12 12L5 5M12 12l7-7"/><circle cx="12" cy="20" r="1.6"/></svg>',
           eye:   '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+          play:  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 5l13 7-13 7z" stroke-linejoin="round"/></svg>',
           share: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.2M8.3 13.2l7.4 4.2"/></svg>',
           clip:  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h3"/></svg>',
           link:  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9.5 14.5a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14.5 9.5a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
@@ -3822,12 +3850,12 @@ document.addEventListener('DOMContentLoaded', function() {
         var canClip = isImage && navigator.clipboard && window.ClipboardItem;
         var acts = '';
         if (isStitch)          acts += '<button class="fbtn btn-view" title="Open in the stitch viewer">' + ICONS.eye + '</button>';
-        else if (canPreview)   acts += '<button class="fbtn btn-preview" title="Preview">' + ICONS.eye + '</button>';
+        else if (canPreview)   acts += '<button class="fbtn btn-preview" title="' + (isVideo(ext) ? 'Play video' : 'Preview') + '" aria-label="' + (isVideo(ext) ? 'Play video' : 'Preview') + '">' + (isVideo(ext) ? ICONS.play : ICONS.eye) + '</button>';
         if (canClip)           acts += '<button class="fbtn btn-clip" title="Copy image — paste it anywhere">' + ICONS.clip + '</button>';
         acts += navigator.share
           ? '<button class="fbtn btn-share" title="Share">' + ICONS.share + '</button>'
           : '<button class="fbtn btn-copy" title="Copy link (good for 7 days)">' + ICONS.link + '</button>';
-        acts += '<button class="fbtn btn-dl" title="Download">' + ICONS.dl + '</button>';
+        acts += '<a class="fbtn btn-dl" href="' + share.downloadUrl(file.name) + '" title="Download" aria-label="Download">' + ICONS.dl + '</a>';
         if (showCast) acts += '<button class="fbtn btn-cast" title="Cast to TV">' + ICONS.cast + '</button>';
         acts += '<button class="fbtn danger btn-del" title="Delete">' + ICONS.del + '</button>';
 
@@ -3862,7 +3890,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (cp) cp.addEventListener('click', function() { copyFileLink(file.name, displayName, cp); });
         var sh = item.querySelector('.btn-share');
         if (sh) sh.addEventListener('click', function() { shareFile(file.name, displayName, sh); });
-        item.querySelector('.btn-dl').addEventListener('click', function() { downloadFile(file.name, displayName); });
+        // Download is a native link to the signed attachment redirect; no Blob or async click.
         if (showCast) {
           item.querySelector('.btn-cast').addEventListener('click', function() {
             castFile(file.name, displayName, item.querySelector('.btn-cast'));
@@ -3876,13 +3904,12 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function downloadFile(fileName, displayName) {
-    share.download(fileName).then(function(result) {
-      if (result.error) { alert('Download failed'); return; }
-      var url = URL.createObjectURL(result.data);
-      var a = document.createElement('a');
-      a.href = url; a.download = displayName; a.click();
-      URL.revokeObjectURL(url);
-    });
+    // Keep the file-card click path consistent with the native Download link.
+    var a = document.createElement('a');
+    a.href = share.downloadUrl(fileName);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function shareFile(fileName, displayName, btn) {
@@ -3938,12 +3965,87 @@ document.addEventListener('DOMContentLoaded', function() {
     document.body.removeChild(ta);
   }
 
+  var previewRequest = 0;
+  var previewObjectUrl = null;
+  function clearPreviewMedia() {
+    var video = previewBody.querySelector('video');
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    previewBody.innerHTML = '';
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+  }
+  function appendVideoDownload(fileName) {
+    var link = document.createElement('a');
+    link.className = 'video-preview-download';
+    link.href = share.downloadUrl(fileName);
+    link.textContent = 'Download video';
+    previewBody.appendChild(link);
+  }
+  function showVideoPreview(fileName, request) {
+    var player = document.createElement('video');
+    player.controls = true;
+    player.playsInline = true;
+    player.setAttribute('playsinline', '');
+    player.preload = 'metadata';
+    var status = document.createElement('div');
+    status.className = 'video-preview-status';
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading video…';
+    previewBody.innerHTML = '';
+    previewBody.appendChild(player);
+    previewBody.appendChild(status);
+    appendVideoDownload(fileName);
+    function unavailable() {
+      if (request !== previewRequest) return;
+      clearPreviewMedia();
+      var message = document.createElement('div');
+      message.className = 'no-preview';
+      message.textContent = 'This video could not be played in your browser. Download the original file instead.';
+      previewBody.appendChild(message);
+      appendVideoDownload(fileName);
+    }
+    function ready() {
+      if (request === previewRequest) status.hidden = true;
+    }
+    function buffering() {
+      if (request !== previewRequest) return;
+      status.textContent = 'Buffering video…';
+      status.hidden = false;
+    }
+    player.addEventListener('loadedmetadata', ready);
+    player.addEventListener('playing', ready);
+    player.addEventListener('canplay', ready);
+    player.addEventListener('waiting', buffering);
+    player.addEventListener('error', unavailable);
+    share.videoUrl(fileName).then(function(result) {
+      if (request !== previewRequest) return;
+      if (result.error || !result.data) { unavailable(); return; }
+      // Stream directly from NAS, with native byte ranges and controls.
+      // No full-video download, object URL, or JavaScript buffering.
+      player.src = result.data.signedUrl;
+    }).catch(unavailable);
+  }
   function previewFile(fileName, displayName) {
+    var request = ++previewRequest;
+    clearPreviewMedia();
     var ext = displayName.split('.').pop().toLowerCase();
     previewTitle.textContent = displayName;
-    previewBody.innerHTML = '<div class="modal-loading">loading preview...</div>';
+    previewBody.innerHTML = '<div class="modal-loading" role="status">Loading preview…</div>';
     previewOverlay.classList.add('open');
 
+    if (isVideo(ext)) {
+      // Widen the existing modal for a video, without altering other previews.
+      previewOverlay.classList.add('video-preview');
+      showVideoPreview(fileName, request);
+      return;
+    }
+    previewOverlay.classList.remove('video-preview');
     var isImage = ['jpg','jpeg','png','gif','webp','svg'].indexOf(ext) > -1;
     var isPdf   = ext === 'pdf';
     var isText  = ['txt','md','json','xml','csv','html','css','js','ts','py','log','yaml','yml'].indexOf(ext) > -1;
@@ -3951,31 +4053,31 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!isImage && !isPdf && !isText) {
       previewBody.innerHTML =
         '<div class="no-preview"><span class="big-mark">' + getFileIcon(fileName) + '</span>' +
-        '<p>No preview available for .' + ext + ' files</p></div>';
+        '<p>No preview available for this file</p></div>';
       return;
     }
 
     share.download(fileName).then(function(result) {
-      if (result.error) {
+      if (request !== previewRequest) return;
+      if (result.error || !result.data) {
         previewBody.innerHTML = '<div class="no-preview"><span class="big-mark">!</span><p>Preview failed</p></div>';
         return;
       }
       var blob = result.data;
-      var url  = URL.createObjectURL(blob);
       previewBody.innerHTML = '';
-
       if (isImage) {
+        previewObjectUrl = URL.createObjectURL(blob);
         var img = document.createElement('img');
-        img.src = url; img.alt = displayName;
-        img.onload = function() { URL.revokeObjectURL(url); };
+        img.src = previewObjectUrl; img.alt = displayName;
         previewBody.appendChild(img);
       } else if (isPdf) {
+        previewObjectUrl = URL.createObjectURL(blob);
         var iframe = document.createElement('iframe');
-        iframe.src = url;
+        iframe.src = previewObjectUrl;
         previewBody.appendChild(iframe);
       } else if (isText) {
         blob.text().then(function(txt) {
-          URL.revokeObjectURL(url);
+          if (request !== previewRequest) return;
           var pre = document.createElement('pre');
           var MAX = 8000;
           pre.textContent = txt.length > MAX
@@ -3988,8 +4090,10 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function closePreview() {
+    ++previewRequest;
     previewOverlay.classList.remove('open');
-    setTimeout(function() { previewBody.innerHTML = ''; }, 200);
+    previewOverlay.classList.remove('video-preview');
+    clearPreviewMedia();
   }
   previewClose.addEventListener('click', closePreview);
   previewOverlay.addEventListener('click', function(e) { if (e.target === previewOverlay) closePreview(); });
