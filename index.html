@@ -1615,15 +1615,29 @@ body.brand-refresh .design-callout {
   padding: clamp(22px, 3vw, 30px);
   background: radial-gradient(ellipse at 0 0, rgba(255, 255, 255, 0.66), transparent 80%), rgba(201, 195, 167, 0.48);
   border: 1px solid var(--brand-line);
-  border-top: 4px solid var(--grove);
+  position: relative;
   box-shadow: 0 10px 28px rgba(18, 32, 24, 0.06);
   border-radius: 4px;
   scroll-snap-align: center;
 }
 
+/* Inset appliqué seam, matching the Tools Fonts loading panel. */
+body.brand-refresh .design-callout::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1px dashed var(--grove);
+  border-radius: 2px;
+  opacity: .55;
+  pointer-events: none;
+}
+
 body.brand-refresh .design-callout:nth-child(2) {
   background: radial-gradient(ellipse at 0 0, rgba(255, 255, 255, 0.66), transparent 80%), rgba(125, 133, 97, 0.23);
-  border-top-color: var(--brown);
+}
+
+body.brand-refresh .design-callout:nth-child(2)::before {
+  border-color: var(--brown);
 }
 
 body.brand-refresh .design-callout h4 {
@@ -2241,6 +2255,7 @@ html.splash-seen body.site-loading { overflow: visible; }
     border-radius: 12px;
     scroll-snap-align: none;
   }
+  body.brand-refresh .services .design-callout::before { border-radius: 8px; }
   body.brand-refresh .services .design-callout h4 { font-size: 28px; line-height: 1.08; }
   body.brand-refresh .services .design-callout h4 small { margin-top: 6px; font-size: 14px; }
   body.brand-refresh .services .design-callout p { font-size: 19px; line-height: 1.3; }
