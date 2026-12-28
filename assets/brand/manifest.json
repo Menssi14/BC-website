@@ -96,6 +96,11 @@
           "name": "Social preview",
           "path": "broch-og.jpg",
           "purpose": "Existing website social image."
+        },
+        {
+          "name": "Homepage signature motion · Revision 4",
+          "path": "assets/brand/homepage-signature-v4.svg",
+          "purpose": "Owner-approved motion reference; use the vector paths and timing only. The live homepage retains its original background and live caption."
         }
       ]
     },

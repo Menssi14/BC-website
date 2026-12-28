@@ -81,6 +81,10 @@ Think of all workspaces as parts of **one Broch Custom app**, not separate mini-
 - Keep Sales and payments connected to real invoices, inventory and purchase flows connected to actual records. Use existing server routes, confirmation rules, payment calculations, and retry/reconciliation logic; never invent a reassuring success state. Keep daily work functioning offline/without AI where supported. See [Architecture](ARCHITECTURE.md) and [Automation](../AUTOMATION.md).
 - Preserve original invoice print layout, QR reliability/design, and user-facing links. The [QR standard](QR-DESIGN.md) is separate and mandatory where relevant.
 
+### Approved homepage opening (December 28, 2026)
+
+The owner approved Revision 4 of the signature opening. The original fixed background and all its shading are sacred; update only the motion/artwork in `#brand-loader` using the master [Revision 4 SVG reference](../assets/brand/homepage-signature-v4.svg). The pine, pen-written wordmark and gold stitches start together and end together (2325ms); responsive stitches follow the width of the lettering, not the regional caption. The homepage leaves immediately when ready even mid-stroke; no minimum time. Preserve the first-visit session rule, reduced-motion static mark and failure escape. See [Brand kit](BRAND-KIT.md) and `node tests/homepage-loading.cjs`. Do not apply the homepage sequence to Tools or other operational loaders.
+
 ### Approved Tools loading treatment (December 28, 2026)
 
 The owner's approved loading motif is the **stitched loading line** in `tools.html` (Fonts results panel): the original forest fabric, inset dashed gold seam, gold diagonal stitches, paper-colored needle and honest processed count. Keep the original Logo Light and divider on desktop; hide the duplicate wordmark and divider on phones because the header already identifies Broch. Center the status row and stitch line on the compact phone panel. This is the permanent reference for future loading treatments, not authorization to redesign unrelated pages.

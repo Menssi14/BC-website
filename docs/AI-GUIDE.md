@@ -17,6 +17,7 @@ Start here for any development or brand-design work. The owner wants one intuiti
 Read the [machine-readable master manifest](../assets/brand/manifest.json) first. Every listed path is relative to the repository root. It identifies the role of each file; no guessing asset names is necessary. Use the original files directly rather than recreating the logo, tracing screenshots, embedding redundant data URLs, or inventing a palette.
 
 - Original SVG wordmarks: `assets/brand/logo-light.svg` on dark surfaces and `assets/brand/logo-dark.svg` on light surfaces. Their transparent PNG derivatives are available for raster-only destinations. Preserve the exact colors and proportions.
+- Homepage opening: [Revision 4 SVG motion reference](../assets/brand/homepage-signature-v4.svg), integrated in the homepage only. The original homepage background/shading must remain untouched, and an actual ready page always exits the opening without waiting. The Tools loading treatment is separate.
 - Pine icon: `assets/brand/pine-tree.svg` (navigation logo), and `assets/brand/pine-favicon.png`.
 - Colors: `assets/brand/palette.json`. Public site, Orders/Office and QR surfaces have their own established color groups.
 - Textures: `assets/brand/backgrounds/`; full-resolution approved brown texture remains at `assets/qr/broch-qr-texture.png`. Legacy textures are labeled and not default choices.

@@ -18,6 +18,14 @@ The supplied Logo Light and Logo Dark are finished vector artwork. Use their ori
 
 Use the approved original brown texture (`assets/qr/broch-qr-texture.png`) for the homepage logo panel, dark business card, and branded standalone QR. Brown fallback: `#4C4037`; cream QR marks: `#FFF8F0`; gold accent: `#C7A87A`; supporting khaki: `#E5D8BF`. Preserve the wider website's established cream and green tones where already used.
 
+## Approved homepage opening (Revision 4)
+
+The permanent homepage signature animation is the owner-approved [Revision 4 motion study](../assets/brand/homepage-signature-v4.svg), integrated as inline artwork in `index.html` (`#brand-loader`). The reference SVG is for design review only; its proof background and outlined caption must never replace the live background or live Schadow caption. The original homepage loader's embedded, stationary 1024px JPEG, brown fallback, two radial highlights and vertical shading are retained exactly, including on mobile. Do not add a second texture, wash, video or fade-in.
+
+The separate pine and signature follow the supplied exact paths/clip silhouettes; the pine traces continuously left to right, while the pen follows the sequential letter strokes and lifts. Start the pine, name and gold seam together on one shared timeline (2325ms); finish them together. The gold row ends at the visible lettering edges and adapts stitch pitch on small screens. Keep the caption **RIO GRANDE VALLEY** in live Schadow. Preserve the original background from first paint until the overlay exits.
+
+This opening is decorative and must never delay a ready page. No minimum duration, extra hold, or waiting for animation completion. Preserve first-session-only display, cached/early bypass, reduced-motion static artwork and the six-second failure escape. End the opening immediately on actual readiness, releasing scroll and pointer input at once, with at most 160ms opacity fade. This is separate from the Tools Fonts loader.
+
 ## Signature appliqué stitch
 
 The owner approves a simple, restrained stitch as an optional Broch Custom decoration. Use it selectively where a framed section should feel sewn onto the underlying material, not as an obligatory border on every component. The reference is the inset dashed seam around the Fonts loader in `tools.html` and the Branding & design / Classes & training panels in `index.html`. Reuse a thin (1px) dashed line, about 9px inside the frame, in an existing muted brand color; follow the frame's corners. Keep it static, subtle and non-interactive. Preserve the original texture, normal functional borders and typography. Do not use solid top or side accent bars as decoration (including featured service panels and service dialogs). Use plain thin frames or the optional stitch instead; preserve functional status indicators and separators. Avoid extra ornament and decorative stitching on routine controls or dense operational lists.
