@@ -14,7 +14,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  }
  exact('assets/brand/fonts/schadow.woff2',/font-family:\s*'Schadow';\s*src: url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)/);
  exact('assets/brand/fonts/vintage-signature.otf',/font-family: "Vintage Signature";\s*src: url\("data:font\/otf;base64,([A-Za-z0-9+/=]+)/);
- exact('assets/brand/pine-tree.svg',/class="nav-brand-tree"[^>]*src="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/);
+ function exactInlineVector(path, cssClass) {
+   const original=fs.readFileSync(path,'utf8').match(/<svg\b[^>]*>([\s\S]*?)<\/svg>/);
+   const live=homepage.match(new RegExp('<svg\\b[^>]*class="'+cssClass+'"[^>]*>([\\s\\S]*?)<\\/svg>'));
+   assert(original && live,'Missing original inline artwork: '+path);
+   assert.equal(live[1],original[1],path+' inner artwork changed');
+   assert.equal(live[0].match(/viewBox="([^"]+)"/)[1],original[0].match(/viewBox="([^"]+)"/)[1],path+' viewBox changed');
+ }
+ exactInlineVector('assets/brand/pine-tree.svg','nav-brand-tree');
+ exactInlineVector('assets/brand/logo-light.svg','hero-wordmark');
  exact('assets/brand/pine-favicon.png',/<link rel="icon" type="image\/png" sizes="512x512" href="data:image\/png;base64,([A-Za-z0-9+/=]+)/);
  for(const [file,selector] of [['paper','body.brand-refresh'],['embroidery','body.brand-refresh .svc-item.service-embroidery'],['printing','body.brand-refresh .svc-item.service-printing'],['engraving','body.brand-refresh .svc-item.service-engraving']]){
    const escaped=selector.replace(/\./g,'\\.');
