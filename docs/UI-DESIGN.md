@@ -79,6 +79,12 @@ Think of all workspaces as parts of **one Broch Custom app**, not separate mini-
 - Keep Sales and payments connected to real invoices, inventory and purchase flows connected to actual records. Use existing server routes, confirmation rules, payment calculations, and retry/reconciliation logic; never invent a reassuring success state. Keep daily work functioning offline/without AI where supported. See [Architecture](ARCHITECTURE.md) and [Automation](../AUTOMATION.md).
 - Preserve original invoice print layout, QR reliability/design, and user-facing links. The [QR standard](QR-DESIGN.md) is separate and mandatory where relevant.
 
+### Approved Tools loading treatment (December 28, 2026)
+
+The owner's approved loading motif is the **stitched loading line** in `tools.html` (Fonts results panel): the original forest fabric, inset dashed gold seam, gold diagonal stitches, paper-colored needle and honest processed count. Keep the original Logo Light and divider on desktop; hide the duplicate wordmark and divider on phones because the header already identifies Broch. Center the status row and stitch line on the compact phone panel. This is the permanent reference for future loading treatments, not authorization to redesign unrelated pages.
+
+Use real loading states (connecting, known processed/total, ready, partial failure and retry). The needle can flex while waiting but the stitched length must never invent progress. No mandatory minimum animation duration or video asset; ready results replace the loader immediately. Pause decorative motion when hidden, support reduced motion and forced colors, retain the native accessible progress element, and never block controls. Preserve the existing homepage signature animation and File Share unless specifically requested. Validate changes with `node tests/font-loading.cjs`.
+
 ## 4. Pre-edit and release gate — mandatory for every UI change
 
 The owner is not asking to become a software designer or project manager. A requested edit authorizes implementation and routine push/deploy; use good judgment. Do not request approval for every minor choice, but do not treat a small feature request as permission to redesign unrelated screens, expose secrets, or change business records.
