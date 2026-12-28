@@ -8,6 +8,10 @@ You are maintaining the existing Broch Custom business app, not designing a new 
 
 For every design or development task, start with [the AI master guide](docs/AI-GUIDE.md) and [the approved asset manifest](assets/brand/manifest.json). Reuse existing source files, colors, textures and approved fonts rather than recreating them. The Office Admin Master Folder is driven by that manifest; maintain it as assets and guides change. Keep only brand/reference assets and nonsecret documentation here, never customer data or credentials.
 
+## Permanent brand details
+
+Use a simple, optional appliqué-style inset stitch selectively on suitable framed presentation surfaces; reuse the approved Fonts loader and homepage callouts. Do not stitch every control or add heavy accent stripes. Always spell out **Rio Grande Valley** in branded regional copy (never RGV or RGB); preserve technical color terms, proper names and Spanish translations. See [the brand kit](docs/BRAND-KIT.md).
+
 ## Permanent interface interaction rule
 
 Orders is the owner's approved baseline. Do not change its layout, controls, or workflow unless the owner specifically requests that Orders change. Do not add a search control. Trash opens by holding the Orders bottom tab; a short tap opens the board. Keep the separate Trash button removed. This is a specific navigation refinement, not permission for a broader Orders redesign.

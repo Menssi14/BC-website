@@ -40,6 +40,8 @@ The public website has its own approved forest/paper/sand colors; QR and busines
 
 **Logos:** use original Logo Dark on light backgrounds and Logo Light on dark surfaces, exactly as supplied; pine is a small secondary/navigation icon. Do not typeset a new logo, trace it, alter its colors or proportions, or paste a logo into every workspace header. The small existing BROCH CUSTOM eyebrow and Schadow section name are sufficient on working screens. Public presentation surfaces retain approved artwork and textures.
 
+**Optional appliqué detail:** the thin inset dashed seam of the approved Tools Fonts loader and homepage Branding & design / Classes & training panels is a reusable brand motif. Use it sparingly on suitable framed presentation surfaces, about 9px inset with a 1px dashed line in a muted existing brand color. Do not add stitching to every card, control, or list; keep functional borders and existing textures intact. Regional branded text always spells out Rio Grande Valley (see [brand kit](BRAND-KIT.md)).
+
 **Icons:** use the established restrained monochrome outline style (typically 20–24px glyph, about 1.8–2 stroke, existing inline icon sources); visual size may be small but hit area should be at least 44×44 CSS px. No emoji, filled clip-art, decorative colored tiles, repeated badges, or duplicate arrows. Keep existing approved guide icon paths and center them.
 
 ## 3. Screen anatomy: native-feeling, not a generic phone template

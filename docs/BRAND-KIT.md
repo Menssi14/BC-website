@@ -18,6 +18,14 @@ The supplied Logo Light and Logo Dark are finished vector artwork. Use their ori
 
 Use the approved original brown texture (`assets/qr/broch-qr-texture.png`) for the homepage logo panel, dark business card, and branded standalone QR. Brown fallback: `#4C4037`; cream QR marks: `#FFF8F0`; gold accent: `#C7A87A`; supporting khaki: `#E5D8BF`. Preserve the wider website's established cream and green tones where already used.
 
+## Signature appliqué stitch
+
+The owner approves a simple, restrained stitch as an optional Broch Custom decoration. Use it selectively where a framed section should feel sewn onto the underlying material, not as an obligatory border on every component. The reference is the inset dashed seam around the Fonts loader in `tools.html` and the Branding & design / Classes & training panels in `index.html`. Reuse a thin (1px) dashed line, about 9px inside the frame, in an existing muted brand color; follow the frame's corners. Keep it static, subtle and non-interactive. Preserve the original texture, normal functional borders and typography. Avoid thick accent stripes, extra ornament and decorative stitching on routine controls or dense operational lists.
+
+## Regional naming
+
+Always spell out **Rio Grande Valley** in Broch Custom public copy, captions, headings, receipts, exports, share text and other branded communications. Do not abbreviate the regional name as RGV or RGB; uppercase presentation such as RIO GRANDE VALLEY is fine where the established design uses it. Spanish copy may use Valle del Río Grande. This rule is for the region, not technical RGB color terminology or official identifiers and proper names.
+
 ## Business-card composition
 
 The export is 1400 × 800 with 52px rounded corners. It has one continuous brown background, without a separate QR tile or logo inside the embedded QR.
