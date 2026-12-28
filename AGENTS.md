@@ -10,7 +10,7 @@ For every design or development task, start with [the AI master guide](docs/AI-G
 
 ## Permanent brand details
 
-Use a simple, optional appliqué-style inset stitch selectively on suitable framed presentation surfaces; reuse the approved Fonts loader and homepage callouts. Do not stitch every control or add heavy accent stripes. Always spell out **Rio Grande Valley** in branded regional copy (never RGV or RGB); preserve technical color terms, proper names and Spanish translations. See [the brand kit](docs/BRAND-KIT.md).
+Use a simple, optional appliqué-style inset stitch selectively on suitable framed presentation surfaces; reuse the approved Fonts loader and homepage callouts. Do not stitch every control or use decorative solid top or side accent bars. Always spell out **Rio Grande Valley** in branded regional copy (never RGV or RGB); preserve technical color terms, proper names and Spanish translations. See [the brand kit](docs/BRAND-KIT.md).
 
 ## Permanent interface interaction rule
 
