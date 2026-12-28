@@ -98,7 +98,7 @@ export default async function handler(req, res) {
 
   const text = [
     hi, '', headingText, '', bodyText, '',
-    'Broch Custom · Edinburg, TX',
+    'Broch Custom · Rio Grande Valley',
     'Call or text: (956) 225-5859',
     'Email: brochcustom@gmail.com',
     '', 'brochcustom.com'
@@ -138,7 +138,7 @@ export default async function handler(req, res) {
               `<div style="font-family:${LABEL};font-size:11px;letter-spacing:.18em;color:#4A3424;text-transform:uppercase;margin:0 0 5px">Get in touch</div>` +
               `<div>Call or text <a href="tel:9562255859" style="color:#1F4D3E;text-decoration:none">(956) 225-5859</a></div>` +
               `<div>Email <a href="mailto:brochcustom@gmail.com" style="color:#1F4D3E;text-decoration:none">brochcustom@gmail.com</a></div>` +
-              `<div style="color:#4A3424">Edinburg, TX</div>` +
+              `<div style="color:#4A3424">Rio Grande Valley</div>` +
             `</td></tr>` +
           `</table>` +
         `</td></tr>` +
