@@ -1089,6 +1089,7 @@
 
   /* the two slides are a plain form: a label, then a dropdown or a box */
   .wz-row{ display:block; margin:0 0 14px; }
+  .wz-row[hidden], .wz-rhint[hidden]{ display:none !important; }
   .wz-rlbl{ display:block; margin:0 0 6px; font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.09em;
     text-transform:uppercase; color:rgba(var(--ink-rgb),.6); }
   .wz-rhint{ display:block; margin-top:5px; font-size:13px; color:rgba(var(--ink-rgb),.5); }
@@ -4092,6 +4093,7 @@
   // a dropdown that turns into a text box when "Other…" is picked
   /* One row: type it on the left, or tap the brown button on the right and
      pick from the list. Picking fills the box, so both ends stay in step. */
+  var wzPickSeq=0;
   function wzPick(label, list, field, onChange, hint, swatch){
     var wrap=wzEl('div','wz-combo');
     var dot=null;
@@ -4106,8 +4108,11 @@
       dot.style.borderStyle=hex?'solid':'dashed';
     }
     var box=wzEl('input','wz-cin');
+    box.id='wz-field-'+(++wzPickSeq);
     box.placeholder=label; box.autocapitalize='words'; box.autocomplete='off'; box.value=wz.b[field]||'';
-    box.addEventListener('input',function(){ wz.b[field]=box.value.trim(); sync(); paintDot(); if(onChange)onChange(); wzFoot(); });
+    // Do not write to the neighboring select or rebuild this input during typing.
+    box.addEventListener('input',function(){ wz.b[field]=box.value.trim(); paintDot(); if(onChange)onChange(false); wzFoot(); });
+    box.addEventListener('blur',function(){ if(onChange)onChange(true); });
     var sel=document.createElement('select'); sel.className='wz-csel'; sel.setAttribute('aria-label',label);
     var ph=document.createElement('option'); ph.value=''; ph.textContent=''; sel.appendChild(ph);
     list.forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
@@ -4116,11 +4121,14 @@
     sel.addEventListener('change',function(){
       if(!sel.value) return;
       wz.b[field]=sel.value; box.value=sel.value; sel.value='';
-      paintDot(); if(onChange)onChange(); wzFoot();
+      paintDot(); if(onChange)onChange(true); wzFoot();
     });
     sync(); paintDot();
     wrap.appendChild(box); wrap.appendChild(sel);
-    return wzRow(label, wrap, hint);
+    var row=wzEl('div','wz-row'), heading=wzEl('label','wz-rlbl',label);
+    heading.htmlFor=box.id; row.appendChild(heading); row.appendChild(wrap);
+    if(hint)row.appendChild(wzEl('span','wz-rhint',hint));
+    return row;
   }
   function wzNum(value, onChange){
     var w=wzEl('div','wz-num');
@@ -4213,15 +4221,27 @@
     /* ---------- slide 2: the items ---------- */
     items:function(p){
       var pa=wzPath();
-      p.appendChild(wzPick(pa.whatLabel, pa.what, 'surface', function(){
-        if(!wzNeedsSize()) wz.b.size='';
-        wzShow(wz.i,0);                       // the rest of the slide depends on this
-      }));
+      var placeRow=null, sizeRow=null, qtyHint=null, sizePaints=[];
+      // Keep the garment/color/material fields, quantity and scroll container in place.
+      // Only the dependent rows' visibility changes; don't discard sizes during partial typing.
+      function syncSurface(committed){
+        var sized=wzNeedsSize(), placed=wzNeedsPlace();
+        if(committed && !sized && wz.b.size){
+          wz.b.size='';
+          sizePaints.forEach(function(paint){ paint(); });
+        }
+        if(placeRow)placeRow.hidden=!placed;
+        if(sizeRow)sizeRow.hidden=!sized;
+        if(qtyHint)qtyHint.hidden=!sized;
+        label();
+      }
+      p.appendChild(wzPick(pa.whatLabel, pa.what, 'surface', syncSurface));
       if(pa.mats.length) p.appendChild(wzPick('Material', pa.mats, 'material'));
       if(pa.color) p.appendChild(wzPick('Color', COLORS.map(function(c){ return c.n; }), 'color', null, null, colorHex));
 
-      if(wzNeedsPlace()){
-        var list=wzList(wzPlaceListId()), grid=wzEl('div','wz-tiles');
+      if(pa.place){
+        // Caps and hats hide this row, so the mounted choices are the ordinary garment placements.
+        var list=wzList('placeList'), grid=wzEl('div','wz-tiles');
         function chosen(){ return placeTokens(wz.b.placement); }
         list.forEach(function(v){
           var t=wzEl('button','wz-tile'+(isUsualPlace(v)?'':' odd')); t.type='button';
@@ -4235,17 +4255,17 @@
           });
           paintT(); grid.appendChild(t);
         });
-        p.appendChild(wzRow(pa.where||'Where Does It Go?', grid, 'Tap every spot'));
+        placeRow=wzRow(pa.where||'Where Does It Go?', grid, 'Tap every spot'); p.appendChild(placeRow);
       }
 
       var add=wzEl('button','wz-add'); add.type='button';
       function label(){
-        var q=Math.max(1,parseInt(wz.b.qty,10)||1), sizes=wzSizes();
+        var q=Math.max(1,parseInt(wz.b.qty,10)||1), sizes=wzNeedsSize()?wzSizes():[];
         if(sizes.length>1) add.textContent='Add '+q+' \u00d7 '+sizes.length+' Sizes ('+(q*sizes.length)+')';
         else add.textContent='Add '+q+' \u00d7 '+(sizes[0]||wz.b.surface||'Item');
       }
       // sizes: tap as many as you need, then add them all in one go
-      if(wzNeedsSize()){
+      {
         var slist=wzSizeList(), sgrid=wzEl('div','wz-tiles wz-sizes');
         slist.forEach(function(v){
           var t=wzEl('button','wz-tile'); t.type='button';
@@ -4257,12 +4277,13 @@
             sel.sort(function(a,b){ return slist.indexOf(a)-slist.indexOf(b); });
             wz.b.size=sel.join(', '); paintS(); label(); wzFoot();
           });
-          paintS(); sgrid.appendChild(t);
+          sizePaints.push(paintS); paintS(); sgrid.appendChild(t);
         });
-        p.appendChild(wzRow('Size', sgrid, 'Tap every size you need'));
+        sizeRow=wzRow('Size', sgrid, 'Tap every size you need'); p.appendChild(sizeRow);
       }
-      p.appendChild(wzRow('How Many', wzNum(Math.max(1,parseInt(wz.b.qty,10)||1), function(v){ wz.b.qty=String(v); label(); wzFoot(); }), wzNeedsSize()?'Of each size':''));
-      label(); p.appendChild(add);
+      var qtyRow=wzRow('How Many', wzNum(Math.max(1,parseInt(wz.b.qty,10)||1), function(v){ wz.b.qty=String(v); label(); wzFoot(); }), 'Of each size');
+      qtyHint=qtyRow.querySelector('.wz-rhint'); p.appendChild(qtyRow);
+      syncSurface(false); p.appendChild(add);
 
       var list2=wzEl('div','wz-items'); p.appendChild(list2);
       function paintList(){

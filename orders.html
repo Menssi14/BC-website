@@ -1035,6 +1035,7 @@
 
   /* the two slides are a plain form: a label, then a dropdown or a box */
   .wz-row{ display:block; margin:0 0 14px; }
+  .wz-row[hidden], .wz-rhint[hidden]{ display:none !important; }
   .wz-rlbl{ display:block; margin:0 0 6px; font-family:'Teko',sans-serif; font-size:15px; letter-spacing:.09em;
     text-transform:uppercase; color:rgba(var(--ink-rgb),.6); }
   .wz-rhint{ display:block; margin-top:5px; font-size:13px; color:rgba(var(--ink-rgb),.5); }
@@ -4325,11 +4326,12 @@
       dot.style.background=hex||'transparent'; dot.style.borderStyle=hex?'solid':'dashed';
     }
     var box=wzEl('input','wz-cin');
+    box.id='wz-field-'+(++wzPickSeq);
     box.placeholder=label; box.autocapitalize='words'; box.autocomplete='off'; box.value=wz.b[field]||'';
     var button=wzEl('button','wz-pick-button','Pick'); button.type='button';
     button.setAttribute('aria-label','Choose '+label.toLowerCase());
     button.setAttribute('aria-expanded','false');
-    var menu=wzEl('div','wz-pick-menu'); menu.id='wz-pick-'+(++wzPickSeq); menu.hidden=true;
+    var menu=wzEl('div','wz-pick-menu'); menu.id='wz-pick-'+wzPickSeq; menu.hidden=true;
     menu.setAttribute('role','group'); menu.setAttribute('aria-label',label+' choices');
     button.setAttribute('aria-controls',menu.id);
     function close(){ menu.hidden=true; button.setAttribute('aria-expanded','false'); }
@@ -4344,14 +4346,16 @@
     button.addEventListener('keydown',function(e){
       if(e.key==='ArrowDown'){ e.preventDefault(); open(); var first=menu.querySelector('.chosen')||menu.querySelector('button'); if(first)first.focus(); }
     });
-    box.addEventListener('input',function(){ wz.b[field]=box.value.trim(); paint(); paintDot(); if(onChange)onChange(); wzFoot(); });
+    // Keep the actual input and pane mounted: replacing them on iOS dismisses the keyboard.
+    box.addEventListener('input',function(){ wz.b[field]=box.value.trim(); paint(); paintDot(); if(onChange)onChange(false); wzFoot(); });
+    box.addEventListener('blur',function(){ if(onChange)onChange(true); });
     list.forEach(function(v){
       var option=wzEl('button','wz-pick-option'); option.type='button'; option.dataset.value=v;
       if(swatch){ var chip=wzEl('span','wz-pick-swatch'); chip.style.background=swatch(v)||'transparent'; chip.setAttribute('aria-hidden','true'); option.appendChild(chip); }
       option.appendChild(wzEl('span',null,v));
       option.addEventListener('click',function(){
-        wz.b[field]=v; box.value=v; close(); paint(); paintDot(); button.focus();
-        if(onChange)onChange(); wzFoot();
+        wz.b[field]=v; box.value=v; close(); paint(); paintDot(); button.focus({preventScroll:true});
+        if(onChange)onChange(true); wzFoot();
       });
       menu.appendChild(option);
     });
@@ -4365,7 +4369,10 @@
     });
     root.addEventListener('focusout',function(e){ if(!root.contains(e.relatedTarget))close(); });
     paint(); paintDot(); wrap.appendChild(box); wrap.appendChild(button); root.appendChild(wrap); root.appendChild(menu);
-    return wzRow(label, root, hint);
+    var row=wzEl('div','wz-row'), heading=wzEl('label','wz-rlbl',label);
+    heading.htmlFor=box.id; row.appendChild(heading); row.appendChild(root);
+    if(hint)row.appendChild(wzEl('span','wz-rhint',hint));
+    return row;
   }
   function wzNum(value, onChange){
     var w=wzEl('div','wz-num');
@@ -4525,15 +4532,27 @@
     /* ---------- slide 2: the items ---------- */
     items:function(p){
       var pa=wzPath();
-      p.appendChild(wzPick(pa.whatLabel, pa.what, 'surface', function(){
-        if(!wzNeedsSize()) wz.b.size='';
-        wzShow(wz.i,0);                       // the rest of the slide depends on this
-      }));
+      var placeRow=null, sizeRow=null, qtyHint=null, sizePaints=[];
+      // Keep the garment/color/material fields, quantity and scroll container in place.
+      // Only the dependent rows' visibility changes; don't discard sizes during partial typing.
+      function syncSurface(committed){
+        var sized=wzNeedsSize(), placed=wzNeedsPlace();
+        if(committed && !sized && wz.b.size){
+          wz.b.size='';
+          sizePaints.forEach(function(paint){ paint(); });
+        }
+        if(placeRow)placeRow.hidden=!placed;
+        if(sizeRow)sizeRow.hidden=!sized;
+        if(qtyHint)qtyHint.hidden=!sized;
+        label();
+      }
+      p.appendChild(wzPick(pa.whatLabel, pa.what, 'surface', syncSurface));
       if(pa.mats.length) p.appendChild(wzPick('Material', pa.mats, 'material'));
       if(pa.color) p.appendChild(wzPick('Color', COLORS.map(function(c){ return c.n; }), 'color', null, null, colorHex));
 
-      if(wzNeedsPlace()){
-        var list=wzList(wzPlaceListId()), grid=wzEl('div','wz-tiles');
+      if(pa.place){
+        // Caps and hats hide this row, so the mounted choices are the ordinary garment placements.
+        var list=wzList('placeList'), grid=wzEl('div','wz-tiles');
         function chosen(){ return placeTokens(wz.b.placement); }
         list.forEach(function(v){
           var t=wzEl('button','wz-tile'+(isUsualPlace(v)?'':' odd')); t.type='button';
@@ -4547,18 +4566,18 @@
           });
           paintT(); grid.appendChild(t);
         });
-        p.appendChild(wzRow(pa.where||'Where Does It Go?', grid, 'Tap every spot'));
+        placeRow=wzRow(pa.where||'Where Does It Go?', grid, 'Tap every spot'); p.appendChild(placeRow);
       }
 
       var add=wzEl('button','wz-add'); add.type='button';
       function label(){
-        var q=Math.max(1,parseInt(wz.b.qty,10)||1), sizes=wzSizes();
+        var q=Math.max(1,parseInt(wz.b.qty,10)||1), sizes=wzNeedsSize()?wzSizes():[];
         if(sizes.length>1) add.textContent='Add '+q+' \u00d7 '+sizes.length+' Sizes ('+(q*sizes.length)+')';
         else add.textContent='Add '+q+' \u00d7 '+(sizes[0]||wz.b.surface||'Item');
       }
       // Sizes: one accordion is open at a time. Adult starts open, but
       // switching to Youth/Toddler does not clear sizes already selected.
-      if(wzNeedsSize()){
+      {
         var sizeGroups=[
           {name:'Adult', sizes:['Adult XS','Adult S','Adult M','Adult L','Adult XL','Adult 2XL','Adult 3XL','Adult 4XL','Adult 5XL']},
           {name:'Youth', sizes:['Youth XS','Youth S','Youth M','Youth L','Youth XL']},
@@ -4591,14 +4610,15 @@
               sel.sort(function(a,b){ return slist.indexOf(a)-slist.indexOf(b); });
               wz.b.size=sel.join(', '); paintS(); label(); wzFoot();
             });
-            paintS(); sgrid.appendChild(t);
+            sizePaints.push(paintS); paintS(); sgrid.appendChild(t);
           });
           panel.appendChild(sgrid); box.appendChild(panel); groupsWrap.appendChild(box);
         });
-        p.appendChild(wzRow('Size', groupsWrap, 'Tap every size you need'));
+        sizeRow=wzRow('Size', groupsWrap, 'Tap every size you need'); p.appendChild(sizeRow);
       }
-      p.appendChild(wzRow('How Many', wzNum(Math.max(1,parseInt(wz.b.qty,10)||1), function(v){ wz.b.qty=String(v); label(); wzFoot(); }), wzNeedsSize()?'Of each size':''));
-      label(); p.appendChild(add);
+      var qtyRow=wzRow('How Many', wzNum(Math.max(1,parseInt(wz.b.qty,10)||1), function(v){ wz.b.qty=String(v); label(); wzFoot(); }), 'Of each size');
+      qtyHint=qtyRow.querySelector('.wz-rhint'); p.appendChild(qtyRow);
+      syncSurface(false); p.appendChild(add);
 
       var list2=wzEl('div','wz-items'); p.appendChild(list2);
       function paintList(){
