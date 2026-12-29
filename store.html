@@ -1278,7 +1278,7 @@ var storeOpening = (function () {
           <div class="app-name" id="drop-name" aria-live="polite"></div>
           <div class="app-price" id="drop-price"></div>
         </div>
-        <button type="button" class="app-add" id="drop-add" onclick="openSizeSheet()">Add To Cart</button>
+        <button type="button" class="app-add" id="drop-add" onclick="openSizeSheet()">Add to cart</button>
       </div>
       <p class="app-note" id="drop-note"></p>
     </div>
@@ -1342,7 +1342,7 @@ var storeOpening = (function () {
   </div>
 </dialog>
 
-  <!-- SIZE SHEET — only after Add To Cart -->
+  <!-- SIZE SHEET — only after Add to cart -->
   <dialog id="size-sheet" aria-label="Choose a size">
     <div class="sheet">
       <div class="sheet-grab" aria-hidden="true"></div>
@@ -1359,7 +1359,7 @@ var storeOpening = (function () {
       <div class="sheet-sizes" id="ss-sizes"></div>
       <div class="sheet-foot">
         <div class="sheet-total" id="ss-total"></div>
-        <button type="button" class="sheet-go" id="ss-go" onclick="addDropToCart()" disabled>Add To Cart</button>
+        <button type="button" class="sheet-go" id="ss-go" onclick="addDropToCart()" disabled>Add to cart</button>
       </div>
     </div>
   </dialog>
@@ -1454,7 +1454,7 @@ var storeOpening = (function () {
           <small id="dtf-tier-label"></small>
           <strong id="dtf-total">$0.00</strong>
         </div>
-        <button class="dtfs-add" id="dtf-add" type="button" onclick="addDtfToCart()" disabled>Add to Bag</button>
+        <button class="dtfs-add" id="dtf-add" type="button" onclick="addDtfToCart()" disabled>Add to cart</button>
       </footer>
     </div>
   </dialog>
@@ -1463,7 +1463,7 @@ var storeOpening = (function () {
   <dialog id="cart-dialog">
     <div class="dialog-card">
       <button class="dialog-close" onclick="this.closest('dialog').close()" aria-label="Close">&times;</button>
-      <p class="label">Your bag</p>
+      <p class="label">Your cart</p>
       <h3 class="dialog-title">Review Your <em>Order</em></h3>
       <div id="cart-items"></div>
       <div class="cart-totals" id="cart-totals" hidden>
@@ -1869,7 +1869,7 @@ var storeOpening = (function () {
         <div class="card-desc">${escapeHtml(p.desc || '')}</div>
         <div class="card-price" id="price-${p.id}">${fmt(p.price)}</div>
         ${variants}
-        <button class="add-btn" onclick="addToCart('${p.id}')">Add to bag</button>
+        <button class="add-btn" onclick="addToCart('${p.id}')">Add to cart</button>
         ${p.mock3dState ? `<button class="btn-3d" id="btn3d-${p.id}" onclick="open3D('${p.id}')">See it in 3D</button>` : ''}
         ${adminBtns}
       </div>`;
@@ -1992,7 +1992,7 @@ var storeOpening = (function () {
     const wrap = $('cart-items');
     wrap.innerHTML = '';
     if (!cart.length) {
-      wrap.innerHTML = '<div class="cart-empty">Your bag is empty.</div>';
+      wrap.innerHTML = '<div class="cart-empty">Your cart is empty.</div>';
       $('cart-totals').hidden = true;
       $('checkout-btn').disabled = true;
       if ($('dtf-min-note')) $('dtf-min-note').hidden = true;
@@ -4182,7 +4182,7 @@ var storeOpening = (function () {
     const st = $('drop-admin-status'); if (st && isAdmin && dropErrors.length && !st.textContent) st.textContent = dropErrors.slice(-3).join(' · ');
   }
 
-  // ── size is asked here, after Add To Cart ──
+  // ── size is asked here, after Add to cart ──
   function openSizeSheet() {
     const d = dropList[dropIdx]; if (!d) return;
     const dlg = $('size-sheet');
@@ -4349,7 +4349,7 @@ var storeOpening = (function () {
         oi: { size: dropSize, color: col ? col.label : dropColor, surface: 'Shirt', material: dropMat, placement: 'Front' } });
     }
     updateCartCount(); flashCart();
-    btn.disabled = false; btn.textContent = 'Add To Cart';
+    btn.disabled = false; btn.textContent = 'Add to cart';
     $('size-sheet').close();
     openCart();
   }
@@ -4930,9 +4930,9 @@ var storeOpening = (function () {
       closeDtfOrder(); openCart();
     }catch(err){
       console.error('[DTF add]',err);
-      dtfSay('Something went wrong adding this to the bag. Please try again.');
+      dtfSay('Something went wrong adding this to the cart. Please try again.');
     }
-    btn.textContent='Add to Bag'; btn.disabled=false;
+    btn.textContent='Add to cart'; btn.disabled=false;
   }
 
   // dropping a file straight onto the panel
@@ -5096,7 +5096,7 @@ var storeOpening = (function () {
         <label for="dtf-admin-minorder">Smallest DTF order</label>
         <input type="number" id="dtf-admin-minorder" min="0" step="0.01" inputmode="decimal" placeholder="10.00">
         <span class="label" style="display:block;margin-top:5px">
-          The transfers in a bag must add up to at least this before checkout. Set it to 0 to turn it off.
+          The transfers in a cart must add up to at least this before checkout. Set it to 0 to turn it off.
         </span>
       </div>
 

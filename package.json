@@ -9,9 +9,10 @@
   },
   "scripts": {
     "test:qr": "node tests/qr.cjs",
-    "test:workspace": "node tests/ai-contract.cjs && node tests/ai-providers.cjs && node tests/assistant-order.cjs && node tests/customer-history.cjs && node tests/customer-identity.cjs && node tests/customer-profile-ui.cjs && node tests/selective-capture-release.cjs && node tests/employee-notifications.cjs && node tests/store-library.cjs && node tests/thread-colors.cjs && node tests/database-connection.mjs && node tests/public-intake.mjs && node tests/public-intake-all.mjs && node tests/inventory-ui.cjs && node tests/orders-tab.cjs && node tests/office-navigation.cjs && node tests/office-controls.cjs && node tests/quick-message.cjs && node tests/invoice-payments.cjs && node tests/master-folder.cjs && node tests/homepage-loading.cjs && node tests/store-loading.cjs",
+    "test:workspace": "node tests/ai-contract.cjs && node tests/ai-providers.cjs && node tests/assistant-order.cjs && node tests/customer-history.cjs && node tests/customer-identity.cjs && node tests/customer-profile-ui.cjs && node tests/selective-capture-release.cjs && node tests/employee-notifications.cjs && node tests/store-library.cjs && node tests/thread-colors.cjs && node tests/database-connection.mjs && node tests/public-intake.mjs && node tests/public-intake-all.mjs && node tests/inventory-ui.cjs && node tests/orders-tab.cjs && node tests/office-navigation.cjs && node tests/office-controls.cjs && node tests/quick-message.cjs && node tests/invoice-payments.cjs && node tests/master-folder.cjs && node tests/homepage-loading.cjs && node tests/store-loading.cjs && node tests/website-copy.cjs",
     "test:homepage-loading": "node tests/homepage-loading.cjs",
-    "test:store-loading": "node tests/store-loading.cjs"
+    "test:store-loading": "node tests/store-loading.cjs",
+    "test:website-copy": "node tests/website-copy.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.80"
