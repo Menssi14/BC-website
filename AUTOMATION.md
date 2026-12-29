@@ -24,9 +24,13 @@ Real customer identity stays separate from disposable order titles. Title inputs
 
 Validated invoice customer fields supply reachable contacts, including older invoices. Unaccepted website quotes, incomplete identities and records with neither a valid phone nor email are skipped rather than queued for review. Conflicts in otherwise eligible evidence enter Customers → Review contact details. Users can choose an existing customer, create a contact with the original phone/email, or ask the assistant. AI reads candidates through get_contact_candidates and proposes link_customer_record. Conflicting existing contact ownership is blocked. Customer links do not rewrite billing snapshots. No name-only merges occur.
 
+## Quick AI orders
+
+Order creation is independent of customer identity. From the Orders AI shortcut, propose a new order immediately from supplied details, with one existing Save/Skip review. Use a structured order only when known garment details pass validation; otherwise convert to a text-only NOTE/READ order and retain quantities, known garment details, notes and photos. No required saved or newly created customer, missing sizes, materials, prices or deadlines. Leave unknown fields unset; optionally link an existing verified customer when the staff member explicitly asks. The manual Save order directly action stays usable without AI. After a single reviewed order save/skip, show the result locally without another model call; retain the last confirmed order ID as optional follow-up context, never replay it. Invoice, stock and messaging validation are unchanged.
+
 ## Availability and recovery
 
-Assistant requests are kept locally under bc-assistant-draft-v1. Restoring a draft never submits it or replays writes. Interrupted requests tell users to check previously completed changes. Quota/network failures offer manual tools; automatic retries are paused. AI on/off affects only AI. The regular app does not require an AI key or an AI response.
+Assistant requests are kept locally under bc-assistant-draft-v1. Restoring a draft never submits it or replays writes. Interrupted requests tell users to check previously completed changes. Only genuine rate limits pause model calls for the reported retry interval. Transient provider/request errors restore the unsaved request to the composer; a new prompt or explicit retry starts from complete prior turns, not an unfinished tool exchange. If any change already succeeded or a send is uncertain, do not retry the original task automatically. Completed changes remain visible. Quota/network failures offer the existing no-model order action and regular tools; no automatic paid retries. AI on/off affects only AI. The regular app does not require an AI key or an AI response.
 
 ## Customer messages
 
