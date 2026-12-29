@@ -1004,13 +1004,13 @@
   html.store-booting, html.store-booting body { overflow:hidden !important; background:#F2EADD; }
   #store-boot { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:20px;
     background-color:var(--cream); background-image:var(--bg-cream); background-size:600px 600px; background-repeat:repeat;
-    color:var(--paper); opacity:1; visibility:visible; transition:opacity .28s ease, visibility .28s ease; }
+    color:#faf8f3; opacity:1; visibility:visible; transition:opacity .28s ease, visibility .28s ease; }
   #store-boot.done { opacity:0; visibility:hidden; pointer-events:none; }
   .store-boot-card { position:relative; width:min(100%, 720px); box-sizing:border-box; display:grid;
     grid-template-columns:188px 1px minmax(0,1fr); gap:32px; align-items:center;
-    padding:40px; background-color:var(--forest-deep);
+    padding:40px; background-color:var(--forest-deep,#122018);
     background-image:linear-gradient(rgba(18,32,24,.22),rgba(18,32,24,.22)),url('/assets/brand/backgrounds/forest.jpg');
-    background-size:auto,768px 768px; background-repeat:repeat; border-radius:4px; color:var(--paper); }
+    background-size:auto,768px 768px; background-repeat:repeat; border-radius:4px; color:#faf8f3; }
   .store-boot-card::before { content:''; position:absolute; inset:9px; pointer-events:none;
     border:1px dashed rgba(199,168,122,.55); border-radius:2px; }
   .store-boot-logo { display:block; width:100%; height:auto; }
@@ -1025,13 +1025,13 @@
     background:repeating-linear-gradient(118deg,transparent 0 3px,var(--stitch-gold) 3px 5px,transparent 5px 8px);
     transition:width .25s ease; }
   .shop-stitch-needle { position:absolute; top:4px; left:var(--completion); width:29px; height:20px;
-    overflow:visible; transform:translate(-100%,-65%); transform-origin:right 65%; color:var(--paper);
+    overflow:visible; transform:translate(-100%,-65%); transform-origin:right 65%; color:#faf8f3;
     transition:left .25s ease; animation:shop-needle 1.36s ease-in-out infinite; }
   @keyframes shop-needle { 50% { transform:translate(-100%,-65%) rotate(7deg); } }
   .shop-stitch[data-complete="true"] .shop-stitch-needle { visibility:hidden; animation:none; }
-  .glb-loader { color:var(--forest); }
-  .glb-loader .shop-stitch { max-width:160px; width:55%; margin-top:0; color:var(--forest); }
-  .glb-loader .shop-stitch-needle { color:var(--forest); }
+  .glb-loader { color:var(--forest,#2c4637); }
+  .glb-loader .shop-stitch { max-width:160px; width:55%; margin-top:0; color:var(--forest,#2c4637); }
+  .glb-loader .shop-stitch-needle { color:var(--forest,#2c4637); }
   .glb-loader .shop-stitch-fill { --stitch-gold:#b28b5b; }
   @media (max-width:600px) {
     .store-boot-card { grid-template-columns:minmax(0,1fr); width:min(100%,360px);
