@@ -1104,56 +1104,30 @@ body.brand-refresh .footer-brand-name {
   text-transform: uppercase;
 }
 
-.brand-loader .loader-seam {
-  --bc-seam-width: 653.592px;
-  display: block;
-  width: calc(var(--bc-signature-width) * .9337028825);
-  height: 16px;
-  overflow: visible;
-  margin: calc(var(--bc-caption-size) * 1.65 - 8px) auto 0;
-}
-
-/* Revision 4: independent continuous pine, sequential pen strokes, and responsive seam.
+/* Revision 4: independent continuous pine and sequential pen strokes.
    One shared start class. Movement is decorative and never determines readiness. */
 @media (prefers-reduced-motion: no-preference) {
   #brand-loader #bcSigWriting .bcSigPen {
     stroke-dashoffset: var(--travel);
     opacity: 0;
   }
-  #brand-loader #bcSigGate { transform: translateX(calc(-1 * var(--bc-seam-width, 0px))); }
-  #brand-loader #bcSigTrack { opacity: 1; }
   #brand-loader #bcSigCaption { opacity: .70; }
   @keyframes bcSigWrite {
     0% { stroke-dashoffset: var(--travel); opacity: 0; }
     .05% { opacity: 1; }
     100% { stroke-dashoffset: 0; opacity: 1; }
   }
-  @keyframes bcSigPull { from { transform: translateX(0); } to { transform: translateX(var(--bc-seam-width)); } }
-  @keyframes bcSigReveal { from { transform: translateX(calc(-1 * var(--bc-seam-width))); } to { transform: translateX(0); } }
-  @keyframes bcSigTuck { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes bcSigTilt { from { transform: rotate(0deg); } to { transform: rotate(7deg); } }
   @keyframes bcSigSet { from { opacity: .70; } to { opacity: 1; } }
   #brand-loader.is-drawing #bcSigWriting .bcSigPen {
     animation: bcSigWrite var(--ms) cubic-bezier(.333333,.193333,.666667,.806667) var(--at) both;
   }
-  #brand-loader.is-drawing #bcSigBlank { animation: bcSigPull 2325ms cubic-bezier(.333333,.19,.666667,.81) both; }
-  #brand-loader.is-drawing #bcSigGate { animation: bcSigReveal 2325ms cubic-bezier(.333333,.19,.666667,.81) both; }
-  #brand-loader.is-drawing #bcSigNeedle {
-    animation: bcSigPull 2325ms cubic-bezier(.333333,.19,.666667,.81) both, bcSigTuck 125ms ease-in-out 2200ms both;
-  }
-  #brand-loader.is-drawing #bcSigRock {
-    transform-origin: 0 0;
-    transform-box: view-box;
-    animation: bcSigTilt 453.33ms ease-in-out 5.128676 alternate both;
-  }
   #brand-loader.is-drawing #bcSigCaption { animation: bcSigSet 395ms ease-in-out both; }
-  #brand-loader.is-drawing.is-leaving :is(.bcSigPen, #bcSigBlank, #bcSigGate, #bcSigNeedle, #bcSigRock, #bcSigCaption) {
+  #brand-loader.is-drawing.is-leaving :is(.bcSigPen, #bcSigCaption) {
     animation-play-state: paused;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   #brand-loader #bcSigWriting .bcSigPen { stroke-dashoffset: 0; opacity: 1; }
-  #brand-loader #bcSigTrack, #brand-loader #bcSigNeedle { opacity: 0; }
 }
 
 /* Safe areas affect only placement, never the approved background. */
@@ -2291,20 +2265,6 @@ body.brand-refresh .footer-fine {
 </g></g>
 </svg>
     <p class="brand-loader-caption" id="bcSigCaption">Rio Grande Valley</p>
-    <svg id="brand-seam" class="loader-seam" viewBox="0 -8 653.592 16" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<clipPath id="bcSigWindow" clipPathUnits="userSpaceOnUse"><rect id="bcSigGate" x="0" y="-8" width="653.592" height="16"/></clipPath>
-<clipPath id="bcSigEmpty"><rect id="bcSigBlank" x="0" y="-8" width="653.592" height="16"/></clipPath>
-</defs>
-<g id="bcSigSeam" stroke-linecap="round" fill="none">
-<g clip-path="url(#bcSigEmpty)" id="bcSigTrack" opacity="0"><path d="M0 0H653.592" stroke="#f7f4ec" stroke-width="1.82" stroke-dasharray="5.2 6.5" opacity=".41" id="bcSigGuide"/></g>
-<g clip-path="url(#bcSigWindow)"><path stroke="#c7a87a" stroke-width="3.64" d="M1.446 4.03l4.29 -8.06M8.628 4.03l4.29 -8.06M15.811 4.03l4.29 -8.06M22.993 4.03l4.29 -8.06M30.175 4.03l4.29 -8.06M37.358 4.03l4.29 -8.06M44.540 4.03l4.29 -8.06M51.722 4.03l4.29 -8.06M58.905 4.03l4.29 -8.06M66.087 4.03l4.29 -8.06M73.269 4.03l4.29 -8.06M80.452 4.03l4.29 -8.06M87.634 4.03l4.29 -8.06M94.816 4.03l4.29 -8.06M101.999 4.03l4.29 -8.06M109.181 4.03l4.29 -8.06M116.363 4.03l4.29 -8.06M123.546 4.03l4.29 -8.06M130.728 4.03l4.29 -8.06M137.910 4.03l4.29 -8.06M145.093 4.03l4.29 -8.06M152.275 4.03l4.29 -8.06M159.457 4.03l4.29 -8.06M166.640 4.03l4.29 -8.06M173.822 4.03l4.29 -8.06M181.004 4.03l4.29 -8.06M188.187 4.03l4.29 -8.06M195.369 4.03l4.29 -8.06M202.551 4.03l4.29 -8.06M209.734 4.03l4.29 -8.06M216.916 4.03l4.29 -8.06M224.098 4.03l4.29 -8.06M231.281 4.03l4.29 -8.06M238.463 4.03l4.29 -8.06M245.645 4.03l4.29 -8.06M252.828 4.03l4.29 -8.06M260.010 4.03l4.29 -8.06M267.192 4.03l4.29 -8.06M274.375 4.03l4.29 -8.06M281.557 4.03l4.29 -8.06M288.739 4.03l4.29 -8.06M295.922 4.03l4.29 -8.06M303.104 4.03l4.29 -8.06M310.286 4.03l4.29 -8.06M317.469 4.03l4.29 -8.06M324.651 4.03l4.29 -8.06M331.833 4.03l4.29 -8.06M339.016 4.03l4.29 -8.06M346.198 4.03l4.29 -8.06M353.380 4.03l4.29 -8.06M360.563 4.03l4.29 -8.06M367.745 4.03l4.29 -8.06M374.927 4.03l4.29 -8.06M382.110 4.03l4.29 -8.06M389.292 4.03l4.29 -8.06M396.474 4.03l4.29 -8.06M403.657 4.03l4.29 -8.06M410.839 4.03l4.29 -8.06M418.021 4.03l4.29 -8.06M425.204 4.03l4.29 -8.06M432.386 4.03l4.29 -8.06M439.568 4.03l4.29 -8.06M446.751 4.03l4.29 -8.06M453.933 4.03l4.29 -8.06M461.115 4.03l4.29 -8.06M468.298 4.03l4.29 -8.06M475.480 4.03l4.29 -8.06M482.662 4.03l4.29 -8.06M489.845 4.03l4.29 -8.06M497.027 4.03l4.29 -8.06M504.209 4.03l4.29 -8.06M511.392 4.03l4.29 -8.06M518.574 4.03l4.29 -8.06M525.756 4.03l4.29 -8.06M532.939 4.03l4.29 -8.06M540.121 4.03l4.29 -8.06M547.303 4.03l4.29 -8.06M554.486 4.03l4.29 -8.06M561.668 4.03l4.29 -8.06M568.850 4.03l4.29 -8.06M576.033 4.03l4.29 -8.06M583.215 4.03l4.29 -8.06M590.397 4.03l4.29 -8.06M597.580 4.03l4.29 -8.06M604.762 4.03l4.29 -8.06M611.944 4.03l4.29 -8.06M619.127 4.03l4.29 -8.06M626.309 4.03l4.29 -8.06M633.491 4.03l4.29 -8.06M640.674 4.03l4.29 -8.06M647.856 4.03l4.29 -8.06" id="bcSigSewn"/></g>
-<g id="bcSigNeedle" opacity="0"><g transform="scale(1.482)" id="bcSigNeedleScale"><g id="bcSigRock">
-<g transform="rotate(38)"><path d="M0 0 Q-7 -1 -23 -2.25 C-27 -2.6 -27 2.6 -23 2.25 Q-7 1 0 0Z" fill="#faf8f3"/><path d="M-23 0H-19" stroke="#122018" stroke-width="1.6"/></g>
-<path d="M-1 0 C-12 0 -17 -13 -25 -7 C-36 -1 -36 -21 -17.336 -13.545" stroke="#c7a87a" stroke-width="1.65"/>
-</g></g></g>
-</g>
-</svg>
   </div>
 </div>
 <script id="brand-loader-lifecycle">
@@ -2318,7 +2278,6 @@ body.brand-refresh .footer-fine {
   var ready = document.readyState === 'complete', sequenceDone = reduced.matches;
   var finished = false, painted = false, frame = 0, escape = 0, sequenceTimer = 0;
   var openingDuration = 2325;
-  var observer = null, resize = null;
 
   function hide() {
     loader.hidden = true;
@@ -2330,8 +2289,6 @@ body.brand-refresh .footer-fine {
     window.clearTimeout(escape);
     window.clearTimeout(sequenceTimer);
     window.cancelAnimationFrame(frame);
-    if (observer) observer.disconnect();
-    if (resize) window.removeEventListener('resize', resize);
     document.body.classList.remove('site-loading');
     loader.setAttribute('aria-hidden', 'true');
     // Reduced motion and a genuine failure may exit immediately.
@@ -2356,65 +2313,8 @@ body.brand-refresh .footer-fine {
   });
 
   try {
-    var signature = document.getElementById('brand-signature');
     var pine = document.getElementById('bcSigPine');
-    var seam = document.getElementById('brand-seam');
-    var gate = document.getElementById('bcSigGate');
-    var blank = document.getElementById('bcSigBlank');
-    var guide = document.getElementById('bcSigGuide');
-    var sewn = document.getElementById('bcSigSewn');
-    var needle = document.getElementById('bcSigNeedle');
-    var needleScale = document.getElementById('bcSigNeedleScale');
-    var W = 0, k = 1;
-    function sizeSeam() {
-      var S = signature.getBoundingClientRect().width;
-      if (!S) return;
-      W = S * 4211 / 4510;
-      k = 1 + .30 * Math.max(0, Math.min(1, (S - 340) / 360));
-      var count = Math.max(1, Math.round(W / (5.5 * k)));
-      var pitch = W / count;
-      var d = [];
-      for (var i = 0; i < count; i++) {
-        var x = (i + .5) * pitch;
-        d.push('M' + (x - 1.65*k).toFixed(3) + ' ' + (3.1*k).toFixed(3) +
-          'L' + (x + 1.65*k).toFixed(3) + ' ' + (-3.1*k).toFixed(3));
-      }
-      seam.setAttribute('viewBox', '0 -8 ' + W + ' 16');
-      seam.style.setProperty('--bc-seam-width', W + 'px');
-      gate.setAttribute('width', W);
-      blank.setAttribute('width', W);
-      guide.setAttribute('d', 'M0 0H' + W);
-      guide.setAttribute('stroke-width', 1.4*k);
-      guide.setAttribute('stroke-dasharray', (4*k) + ' ' + (5*k));
-      sewn.setAttribute('d', d.join(''));
-      sewn.setAttribute('stroke-width', 2.8*k);
-      scaleNeedle(0);
-    }
-    function scaleNeedle(distance) {
-      // Clamp the loose thread inside the phone viewport, without moving its tip.
-      var left = seam.getBoundingClientRect().left;
-      needleScale.setAttribute('transform','scale(' + Math.min(1.14*k, Math.max(0, (left + distance - 3)/36)) + ')');
-    }
-    function followNeedle() {
-      if (finished || reduced.matches) return;
-      // CSS supplies the shared travel timeline. Read its current translation
-      // only to size the independent needle/thread around the same tip.
-      var transform = getComputedStyle(needle).transform;
-      var distance = 0;
-      if (transform !== 'none') {
-        if (typeof DOMMatrixReadOnly !== 'undefined') distance = new DOMMatrixReadOnly(transform).m41;
-        else {
-          var values = transform.slice(transform.indexOf('(') + 1, -1).split(',');
-          distance = Number(values[values.length === 16 ? 12 : 4]) || 0;
-        }
-      }
-      scaleNeedle(distance);
-      if (distance < W - .01) frame = window.requestAnimationFrame(followNeedle);
-    }
-    sizeSeam();
-    resize = function () { if (!finished) sizeSeam(); };
-    if (window.ResizeObserver) { observer = new ResizeObserver(resize); observer.observe(signature); }
-    else window.addEventListener('resize', resize);
+    if (!pine) { finish(true); return; }
 
     // The original background paints first. Start every motion layer together
     // on the next frame; a cached load may be ready, but cannot skip this intro.
@@ -2425,7 +2325,7 @@ body.brand-refresh .footer-fine {
         painted = true;
         if (!reduced.matches) {
           // Observe the full-length pine animation rather than timing page load.
-          // All three approved tracks end together; briefly show the final mark.
+          // Both approved tracks end together; briefly show the final mark.
           pine.addEventListener('animationend', function (event) {
             if (event.animationName !== 'bcSigWrite' || finished) return;
             window.clearTimeout(sequenceTimer);
@@ -2433,7 +2333,6 @@ body.brand-refresh .footer-fine {
           }, { once: true });
           loader.classList.add('is-drawing');
           sequenceTimer = window.setTimeout(completeSequence, openingDuration + 180);
-          frame = window.requestAnimationFrame(followNeedle);
         } else {
           sequenceDone = true;
           finish(false);

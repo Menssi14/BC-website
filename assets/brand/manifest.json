@@ -100,7 +100,7 @@
         {
           "name": "Homepage signature motion · Revision 4",
           "path": "assets/brand/homepage-signature-v4.svg",
-          "purpose": "Owner-approved motion reference; use the vector paths and timing only. The live homepage retains its original background and live caption."
+          "purpose": "Owner-approved motion reference; use the vector paths and timing only. The live homepage retains its original background and live caption; omit the prototype's animated seam and needle."
         }
       ]
     },

@@ -10,7 +10,7 @@ For every design or development task, start with [the AI master guide](docs/AI-G
 
 ## Permanent brand details
 
-Use a simple, optional appliqué-style inset stitch selectively on suitable framed presentation surfaces; reuse the approved Fonts loader and combined homepage Branding & training callout. Do not stitch every control or use decorative solid top or side accent bars. Always use **Rio Grande Valley** as the branded location (never RGV, RGB or a city-only brand label); keep accurate city data for postal addresses, taxes, shipping, maps and specific pickup instructions. Preserve technical color terms, proper names and Spanish translations. See [the brand kit](docs/BRAND-KIT.md).
+Use a simple, optional appliqué-style inset stitch selectively on suitable framed presentation surfaces; reuse the approved Fonts loader and combined homepage Branding & training callout. Do not stitch every control or use decorative solid top or side accent bars. The main homepage opening is only the signature, pine, and regional caption: no stitched progress line or needle there. The shirt store uses the Fonts loader’s restrained stitched treatment, tied to actual loading stages. Always use **Rio Grande Valley** as the branded location (never RGV, RGB or a city-only brand label); keep accurate city data for postal addresses, taxes, shipping, maps and specific pickup instructions. Preserve technical color terms, proper names and Spanish translations. See [the brand kit](docs/BRAND-KIT.md).
 
 ## Permanent interface interaction rule
 

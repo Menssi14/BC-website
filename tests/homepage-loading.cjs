@@ -16,7 +16,7 @@ assert(!/var (?:PACE|BOUNDS)\b|brand-loader-progress|queueLoaderFinish/.test(htm
 assert.match(html,/transition: opacity 160ms ease/);
 assert.match(html,/aria-label="Broch Custom is loading"/);
 assert.match(html,/id="brand-signature"[^>]*aria-hidden="true"/);
-assert.match(html,/id="brand-seam"[^>]*aria-hidden="true"/);
+assert(!/id="brand-seam"|id="bcSigNeedle"|loader-seam|followNeedle/.test(html), "Homepage has no stitch animation");
 assert.match(html,/animation-play-state: paused/);
 assert.match(html,/loader-unlock 0s 6\.8s/);
 assert.match(html,/loader-failsafe 0s 6\.8s/);
@@ -27,10 +27,10 @@ assert(!html.includes('id="bcSigGround"'));
 function setup({width=390,height=844,seen=false,complete=false,reduced=false,blocked=false,broken=false}={}) {
   const classes=(...names)=>{const set=new Set(names);return {contains:n=>set.has(n),add:n=>set.add(n),remove:n=>set.delete(n)}};
   const nodes={}; const S=Math.min(.88*width,700,1.22*height);
-  for(const id of ['brand-loader','brand-signature','bcSigPine','brand-seam','bcSigGate','bcSigBlank','bcSigGuide','bcSigSewn','bcSigNeedle','bcSigNeedleScale']) {
+  for(const id of ['brand-loader','brand-signature','bcSigPine']) {
     nodes[id]={attrs:{},hidden:false,classList:classes(),style:{setProperty(k,v){this[k]=v}},setAttribute(k,v){this.attrs[k]=String(v)},events:{},addEventListener(k,fn){this.events[k]=fn},getBoundingClientRect(){return {width:S,left:(width-S*4211/4510)/2}}};
   }
-  if(broken)delete nodes.bcSigSewn;
+  if(broken)delete nodes.bcSigPine;
   const body={classList:classes('site-loading')};
   const events={},timers=new Map(),frames=new Map();let next=1;
   const window={matchMedia:()=>({matches:reduced}),sessionStorage:{setItem(){if(blocked)throw Error('storage denied')}},
@@ -63,13 +63,7 @@ function assertExited(t) {
   assert(t.nodes['brand-loader'].hidden);
 }
 for(const [width,height] of [[360,800],[390,844],[430,920],[768,1024],[1440,900],[844,390]]) {
-  const t=setup({width,height});const w=t.S*4211/4510;
-  assert.equal(+t.nodes.bcSigGate.attrs.width,w);assert.equal(+t.nodes.bcSigBlank.attrs.width,w);
-  const count=(t.nodes.bcSigSewn.attrs.d.match(/M/g)||[]).length;
-  const k=1+.30*Math.max(0,Math.min(1,(t.S-340)/360));
-  assert.equal(count,Math.round(w/(5.5*k)));
-  if(width===390)assert.equal(count,58);
-  if(width===1440)assert.equal(count,91);
+  const t=setup({width,height});
   // A fast page load before the first paint must leave the opening visible.
   t.events.load();assertVisible(t);start(t);assertVisible(t);
   endAnimation(t);assertExited(t);
@@ -86,4 +80,4 @@ const reduced=setup({reduced:true});reduced.runFrame();reduced.runFrame();assert
 const reducedCached=setup({reduced:true,complete:true});assert(reducedCached.nodes['brand-loader'].hidden);
 const slow=setup();start(slow);slow.runTimer(6000);assertExited(slow);
 const restored=setup();start(restored);restored.events.pageshow({persisted:true});assertExited(restored);
-console.log('PASS: full v4 intro even before-paint cached/repeat readiness, synchronized timing, responsive stitches, safe reduced-motion, delayed readiness and failure escape, inline wordmark.');
+console.log('PASS: full v4 intro even before-paint cached/repeat readiness, synchronized pine and signature without stitches, safe reduced-motion, delayed readiness and failure escape, inline wordmark.');
