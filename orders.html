@@ -1414,9 +1414,9 @@
         <div class="ivm-add-main">
           <button type="button" class="ivm-add-other" id="ivmAddOther">+ Other</button>
           <div class="ivm-presets" aria-label="Service presets">
-            <button type="button" class="ivm-preset" data-ivm-desc="Embroidery">Embroidery</button>
+            <button type="button" class="ivm-preset" data-ivm-desc="Embroidery">E · Embroidery</button>
             <button type="button" class="ivm-preset" data-ivm-desc="Printing">Printing</button>
-            <button type="button" class="ivm-preset" data-ivm-desc="Engraving">Engraving</button>
+            <button type="button" class="ivm-preset" data-ivm-desc="Engraving">L · Engraving</button>
           </div>
         </div>
         <div class="ivm-fees" aria-label="Quick setup fees">
@@ -2316,11 +2316,19 @@
   function smartPad(n,w){ return String(n).padStart(w||2,'0'); }
   function smartTypeCode(o){
     var t=String((o&&o.type)||'Other');
-    if(t==='Embroidery')return 'EM';
-    if(t==='Engraving')return 'EN';
+    if(t==='Embroidery')return 'E';
+    if(t==='Engraving')return 'L';
     if(t==='Printed'||t==='DTF'||t==='Print'||t==='Printing')return 'P';
     if(t==='Multi')return 'M';
     return 'O';
+  }
+  // Legacy order numbers remain usable as references; only their visible prefix changes.
+  function smartVisibleId(id,type){
+    var value=String(id||'');
+    return value.replace(/^(ON-)?(EM|EN)(-\d{8}-\d{4}(?:-\d+)?)$/,function(match,online,code,tail){
+      var current=type==='Embroidery'?'E':type==='Engraving'?'L':(code==='EM'?'E':'L');
+      return (online||'')+current+tail;
+    });
   }
   function smartDisplayCode(o){
     if(!o || o.type==='NOTE' || o.isQuote) return '';
@@ -4044,7 +4052,7 @@
     }
     if(o.custEmail) fact('Email', cxOrderPerson(o).email);
     fact('Kind', o.type==='NOTE'?'Note':o.type);
-    if(!o.isQuote && o.type!=='NOTE'){ smartEnsure(o); fact('Order ID', o.smartId||'—'); }
+    if(!o.isQuote && o.type!=='NOTE'){ smartEnsure(o); fact('Order ID', smartVisibleId(o.smartId,o.type)||'—'); }
     fact('Stage', o.stage||'New');
     if(!o.isQuote && o.type!=='NOTE'){ var shirtsBought=(o.buyStatus||'needed')==='bought'; fact('Shirts', shirtsBought?'Bought':'Not bought', shirtsBought?'good':'warn'); }
     var di=dueInfo(o); if(di) fact('Due', di.txt, di.over?'warn':'');
@@ -4190,7 +4198,21 @@
   // the regular editor starts with.
   function wzBegin(){
     if(!editing){ editing=newOrderObject(wz.type); if(wz.minimalist) editing.minimalist=true; return; }
-    if(editing.type!==wz.type){ clearNewDraft(editing.type); editing.type=wz.type; livePersist(); }
+    if(editing.type!==wz.type){
+      clearNewDraft(editing.type); editing.type=wz.type;
+      // The kind can change while composing a new order. Keep its key, but make
+      // the generated service prefix reflect the selected kind before saving.
+      if((editing.isNew||editing.drafting)&&smartEligible(editing)){
+        var prior=editing.smartId,wanted=smartIdFor(editing,editing.createdAt||Date.now());
+        if(prior&&prior!==wanted){
+          if(!editing.smart||typeof editing.smart!=='object')editing.smart={};
+          if(!Array.isArray(editing.smart.aliases))editing.smart.aliases=[];
+          if(editing.smart.aliases.indexOf(prior)<0)editing.smart.aliases.push(prior);
+        }
+        editing.smartId=wanted;smartEnsure(editing);
+      }
+      livePersist();
+    }
   }
   function wzSizes(){ return String(wz.b.size||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
   function wzItem(one){
@@ -4763,7 +4785,7 @@
     if(core) core.style.display=showCore?'flex':'none';
     if(showCore){
       smartEnsure(o);
-      if(oid) oid.textContent=o.smartId||'—';
+      if(oid) oid.textContent=smartVisibleId(o.smartId,o.type)||'—';
       if(pbtn){
         var pb=(o.buyStatus||'needed')==='bought';
         pbtn.textContent=pb?'Shirts Bought':'Shirts Not Bought';
@@ -5975,6 +5997,21 @@
   var ivm=null, ivmPdf=null, _ivmPdfJob=0, _ivmSaveT=null, _ivmTreeP=null, _ivmFontsP=null;
 
   // ── numbers, money and dates ──
+  // Decorate known service descriptions without modifying stored invoice numbers/items.
+  function ivmServiceCode(desc){
+    var value=String(desc||'').trim();
+    if(/^(?:(?:E|EM)\s*[·:-]\s*)?embroidery$/i.test(value))return 'E';
+    if(/^(?:(?:L|EN)\s*[·:-]\s*)?(?:laser\s+)?engraving$/i.test(value))return 'L';
+    return '';
+  }
+  function ivmServiceLabel(desc){
+    var code=ivmServiceCode(desc);
+    return code==='E'?'E · Embroidery':code==='L'?'L · Laser engraving':String(desc||'').trim();
+  }
+  function ivmServiceCodes(invoice){
+    var codes=(invoice.items||[]).map(function(it){return ivmServiceCode(it&&it.desc);});
+    return ['E','L'].filter(function(code){return codes.indexOf(code)>=0;}).join(' · ');
+  }
   function ivmNumber(d){ return 'INV-'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes()); }
   function ivmBlank(){
     var d=new Date(), base=ivmNumber(d), no=base, n=2, taken=ivmMergeLists(_ivmCloud,ivmLocalRecent()).map(function(r){ return r.no; });
@@ -6270,7 +6307,7 @@
     var ctx=document.createElement('canvas').getContext('2d'), F=IVM_F;
     var T=ivmTotals(x), bill=ivmBillLines(ctx,x), rows=[];
     x.items.filter(ivmItemHas).forEach(function(it){
-      ctx.font='400 18px '+F.serif; var d=ivmWrap(ctx,(it.desc||'').trim()||'Item',IVM_COL.descW);
+      ctx.font='400 18px '+F.serif; var d=ivmWrap(ctx,ivmServiceLabel(it.desc)||'Item',IVM_COL.descW);
       ctx.font='400 15px '+F.serif; var t=(it.detail||'').trim()?ivmWrap(ctx,it.detail.trim(),IVM_COL.descW):[];
       var q=ivmQty(it.qty), p=ivmCents(it.price);
       rows.push({ d:d, t:t, q:q, p:p, a:Math.round(q*p), h:15+d.length*23+t.length*19+13 });
@@ -6644,11 +6681,11 @@
   function historyPaint(){
     var list=$('orderHistoryList');if(!list||!$('orderHistoryOverlay').classList.contains('show'))return;
     var q=$('orderHistorySearch').value.trim().toLowerCase(),rows=Object.keys(historyRecords).map(function(k){return historyRecords[k];}).sort(function(a,b){return b.archivedAt-a.archivedAt;});
-    rows=rows.filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q)>=0;});
+    rows=rows.filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q)>=0||smartVisibleId(r.orderId,r.type).toLowerCase().indexOf(q)>=0;});
     $('orderHistoryStatus').textContent=rows.length+' record'+(rows.length===1?'':'s')+' · '+historyStatus;list.innerHTML='';
     if(!rows.length){var empty=document.createElement('p');empty.textContent=q?'No matching orders.':'Completed orders will be kept here permanently as text.';list.appendChild(empty);return;}
     rows.forEach(function(r){var details=document.createElement('details');details.className='history-record';var summary=document.createElement('summary');summary.textContent=(r.title||r.name||'Order')+' · '+r.status+' · '+new Date(r.archivedAt).toLocaleDateString();details.appendChild(summary);
-      var text=document.createElement('pre');var parts=[r.orderId?'Order: '+r.orderId:'',r.type?'Service: '+r.type:'',r.name?'Customer: '+r.name:'',r.phone?'Phone: '+r.phone:'',r.email?'Email: '+r.email:'','Started: '+new Date(r.createdAt).toLocaleString(),r.status+': '+new Date(r.archivedAt).toLocaleString(),r.due?'Due: '+r.due:'',r.payment?'Payment: '+r.payment:'',r.balance?'Balance: $'+r.balance:''];
+      var text=document.createElement('pre');var parts=[r.orderId?'Order: '+smartVisibleId(r.orderId,r.type):'',r.type?'Service: '+r.type:'',r.name?'Customer: '+r.name:'',r.phone?'Phone: '+r.phone:'',r.email?'Email: '+r.email:'','Started: '+new Date(r.createdAt).toLocaleString(),r.status+': '+new Date(r.archivedAt).toLocaleString(),r.due?'Due: '+r.due:'',r.payment?'Payment: '+r.payment:'',r.balance?'Balance: $'+r.balance:''];
       if(r.items.length){var grouped={};r.items.forEach(function(it){var line=[it.size,it.color,it.material,it.surface,it.placement,it.name].filter(Boolean).join(' · ')||'Item';grouped[line]=(grouped[line]||0)+1;});parts.push('\nItems:');Object.keys(grouped).forEach(function(k){parts.push(grouped[k]+' × '+k);});}
       if(r.notes)parts.push('\nNotes:\n'+r.notes);text.textContent=parts.filter(Boolean).join('\n');details.appendChild(text);list.appendChild(details);
     });
@@ -7069,7 +7106,7 @@
   function cxInvoicePaint(){
     if(!cxInvoiceOverlay||cxInvoiceOverlay.hidden)return;var rows=cxInvoiceRows();cxInvoiceList.replaceChildren();cxInvoiceStatus.textContent=rows.length+' invoice'+(rows.length===1?'':'s')+' · newest first · hold to delete';
     if(!rows.length){cxInvoiceList.append(cxEl('p','cx-empty','No invoices yet. Tap + to create one.'));return;}
-    rows.forEach(function(row){var x=row.data,p=cxForInvoice(x),name=p?cxLabel(p):(x.cust&&(x.cust.company||x.cust.name))||'No customer selected',button=cxButton('',function(){cxInvoiceEdit(row);},'cx-person cx-invoice-row'),info=cxEl('span','cx-invoice-info'),meta=cxEl('span','cx-invoice-meta');info.append(cxEl('strong','',name),cxEl('small','',row.no+(p?'':' · customer not confirmed')));var at=cxInvoiceTime(row);meta.append(cxEl('strong','',ivmMoney(row.total||0)),cxEl('small','',at?new Date(at).toLocaleDateString():x.date||''));button.append(info,meta);cxInvoiceHold(button,row);cxInvoiceList.append(button);});
+    rows.forEach(function(row){var x=row.data,p=cxForInvoice(x),name=p?cxLabel(p):(x.cust&&(x.cust.company||x.cust.name))||'No customer selected',button=cxButton('',function(){cxInvoiceEdit(row);},'cx-person cx-invoice-row'),info=cxEl('span','cx-invoice-info'),meta=cxEl('span','cx-invoice-meta');info.append(cxEl('strong','',name),cxEl('small','',(ivmServiceCodes(x)?ivmServiceCodes(x)+' · ':'')+row.no+(p?'':' · customer not confirmed')));var at=cxInvoiceTime(row);meta.append(cxEl('strong','',ivmMoney(row.total||0)),cxEl('small','',at?new Date(at).toLocaleDateString():x.date||''));button.append(info,meta);cxInvoiceHold(button,row);cxInvoiceList.append(button);});
   }
   function cxInvoicesClose(){if(cxInvoiceOverlay)cxInvoiceOverlay.hidden=true;document.body.style.overflow=cxInvoiceOverflow;if(cxInvoiceFocus&&cxInvoiceFocus.isConnected)cxInvoiceFocus.focus();}
   function cxInvoicesOpen(){
