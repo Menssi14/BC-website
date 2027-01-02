@@ -1449,7 +1449,7 @@
  .text-compose-count{font:16px/1.3 'Teko',sans-serif;color:var(--burgundy);}
  .text-compose-body .btn-wide:disabled{opacity:.5;cursor:not-allowed;}
 </style>
-<style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}.office-settings{grid-column:1/-1}</style>
+<style id="order-history-styles">.history-box{max-width:850px}.history-search{display:flex;gap:10px;padding:16px}.history-search input{flex:1;min-width:0;margin:0}.history-search button{background:var(--green);color:var(--cream);border:0;border-radius:10px;padding:8px 14px;font:18px 'Teko',sans-serif}#orderHistoryStatus{padding:0 16px 12px;font:16px 'Teko',sans-serif;color:var(--burgundy)}#orderHistoryList{flex:1;min-height:0;overflow:auto;padding:0 16px 20px}.history-record{border:1px solid var(--line-strong);border-radius:12px;margin:0 0 10px;background:var(--note);color:var(--burgundy)}.history-record summary{padding:14px;cursor:pointer;font:21px 'Teko',sans-serif}.history-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.4 'Teko',sans-serif;margin:0;padding:0 14px 16px}.history-tabs{display:flex;border-bottom:1px solid var(--line);padding:0 16px;gap:12px}.history-tabs button{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--burgundy);font:20px Teko,sans-serif;cursor:pointer}.history-tabs button[aria-pressed="true"]{border-bottom-color:var(--green);color:var(--green);font-weight:500}.history-edit-title{overflow-wrap:anywhere}.history-edit-meta{display:block;margin-left:18px;font:16px/1.25 Teko,sans-serif;color:var(--muted);overflow-wrap:anywhere}.history-record pre.history-edit-entry{border-top:1px solid var(--line);padding-top:12px}.history-edit-pages{display:flex;gap:8px;padding:0 14px 14px;flex-wrap:wrap}.history-edit-page{min-height:44px;padding:8px 14px;font:18px Teko,sans-serif;color:var(--green);border:1px solid var(--line-strong);border-radius:10px;background:var(--note);cursor:pointer}.office-settings{grid-column:1/-1}</style>
 <style id="contact-name-list">
  #contactsList.contacts-body{display:flex;flex-direction:column;gap:8px;}
  .contact-record{border:1px solid var(--line-strong);border-radius:12px;background:var(--note);color:var(--burgundy);min-width:0;flex:none;}
@@ -1506,6 +1506,7 @@
 <link rel="stylesheet" href="/assets/customer-profile.css?v=20261221-compact">
 <script src="/assets/customer-history.js"></script>
 <script src="/assets/order-audit.js?v=20270102"></script>
+<script src="/assets/order-audit-history.js?v=20270102"></script>
 <script src="/assets/invoice-payments.js"></script>
 <script src="/assets/customer-identity.js?v=20261221-capture"></script>
 <link rel="stylesheet" href="/assets/inventory-ui.css?v=20261222-two-views">
@@ -1855,7 +1856,7 @@
 
 
 
-<div class="overlay" id="orderHistoryOverlay"><div class="hist-box history-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="orderHistoryTitle"><div class="hist-head"><span class="hist-title" id="orderHistoryTitle">Order History</span><button class="icon-btn" type="button" id="orderHistoryClose" aria-label="Close order history">&times;</button></div><div class="history-search"><input class="email-to" id="orderHistorySearch" type="search" placeholder="Search customer, order or notes" aria-label="Search order history"><button id="orderHistoryRefresh" type="button">Refresh</button></div><div id="orderHistoryStatus" role="status" aria-live="polite"></div><div id="orderHistoryList"></div></div></div>
+<div class="overlay" id="orderHistoryOverlay"><div class="hist-box history-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="orderHistoryTitle"><div class="hist-head"><span class="hist-title" id="orderHistoryTitle">Order History</span><button class="icon-btn" type="button" id="orderHistoryClose" aria-label="Close order history">&times;</button></div><div class="history-tabs" role="group" aria-label="Order history view"><button type="button" id="orderHistoryArchiveTab" aria-pressed="true">History</button><button type="button" id="orderHistoryEditsTab" aria-pressed="false">Edit log</button></div><div class="history-search"><input class="email-to" id="orderHistorySearch" type="search" placeholder="Search customer, order or notes" aria-label="Search order history"><button id="orderHistoryRefresh" type="button">Refresh</button></div><div id="orderHistoryStatus" role="status" aria-live="polite"></div><div id="orderHistoryList"></div></div></div>
 <div class="overlay" id="sendTextOverlay">
   <div class="hist-box text-compose-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="sendTextTitle">
     <div class="hist-head"><span class="hist-title" id="sendTextTitle">Send Text</span><button class="icon-btn" id="sendTextClose" type="button" aria-label="Close text composer">&times;</button></div>
@@ -2963,7 +2964,7 @@
     if(!e || typeof e.id!=='string' || !e.id || !isFinite(e.at) || e.at<=0 || typeof e.key!=='string' || ['trash','restore','delete'].indexOf(e.action)<0)return;
     if(lifeNewer(e,_orderLife[e.id]))_orderLife[e.id]=e;
     var current=_orderLife[e.id];
-    if(current.action==='delete')_deletedIds[e.id]=true; else delete _deletedIds[e.id];
+    if(current.action==='delete'){_deletedIds[e.id]=true;if(historyAuditView)historyAuditView.remove(e.id);} else delete _deletedIds[e.id];
   }
   function lifeLocalRead(){
     try{var cached=JSON.parse(localStorage.getItem(LIFE_CACHE)||'{}');Object.keys(cached).forEach(function(id){lifeRemember(cached[id]);});}catch(_){}
@@ -6543,7 +6544,9 @@
       return (online||'')+current+tail;
     });
   }
+  var historyAuditView=null;
   function historyPaint(){
+    if(historyAuditView&&historyAuditView.isActive())return;
     var list=$('orderHistoryList');if(!list||!$('orderHistoryOverlay').classList.contains('show'))return;
     var q=$('orderHistorySearch').value.trim().toLowerCase(),rows=Object.keys(historyRecords).map(function(k){return historyRecords[k];}).sort(function(a,b){return b.archivedAt-a.archivedAt;});
     rows=rows.filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q)>=0||smartVisibleId(r.orderId,r.type).toLowerCase().indexOf(q)>=0;});
@@ -6555,12 +6558,35 @@
       if(r.notes)parts.push('\nNotes:\n'+r.notes);text.textContent=parts.filter(Boolean).join('\n');details.appendChild(text);list.appendChild(details);
     });
   }
+  // Order edit history lives on the order; read current storage, never a separate archive.
+  async function orderAuditReadOrders(){
+    if(!sb)throw Error('Orders are offline.');
+    var response=await downloadOrdersWithLifecycle();
+    if(!response||response.error||!response.data)throw Error('Could not read current orders.');
+    var data=JSON.parse(await response.data.text());
+    if(!data||!Array.isArray(data.orders))throw Error('Could not read current orders.');
+    return data.orders.filter(function(o){return o&&o.id&&!_deletedIds[o.id];}).map(function(o){return lifeApply(migrate(o));});
+  }
+  async function orderAuditReadOrder(id){
+    var rows=await orderAuditReadOrders(),order=rows.find(function(o){return o.id===id;});
+    if(!order)throw Error('Order not found. Permanently deleted orders have no edit log.');
+    return order;
+  }
   if($('orderHistoryOpen')){
-    $('orderHistoryOpen').addEventListener('click',function(){$('orderHistoryOverlay').classList.add('show');historyPaint();historyRead();$('orderHistorySearch').focus();});
-    $('orderHistoryClose').addEventListener('click',function(){$('orderHistoryOverlay').classList.remove('show');$('orderHistoryOpen').focus();});
+    historyAuditView=BrochOrderAuditHistory.mount({list:$('orderHistoryList'),status:$('orderHistoryStatus'),search:$('orderHistorySearch'),readOrders:orderAuditReadOrders,readOrder:orderAuditReadOrder,isDeleted:function(id){return !!_deletedIds[id];},title:function(o){return autoTitle(o)||o.title||'Untitled order';},number:function(o){return smartVisibleId(o.smartId||'',o.type);}});
+    function historySelectView(edits){
+      $('orderHistoryArchiveTab').setAttribute('aria-pressed',String(!edits));
+      $('orderHistoryEditsTab').setAttribute('aria-pressed',String(edits));
+      $('orderHistorySearch').placeholder=edits?'Find a current order':'Search customer, order or notes';
+      if(edits)historyAuditView.open();else{historyAuditView.close();historyPaint();historyRead();}
+    }
+    $('orderHistoryOpen').addEventListener('click',function(){$('orderHistoryOverlay').classList.add('show');historySelectView(false);$('orderHistorySearch').focus();});
+    $('orderHistoryClose').addEventListener('click',function(){historyAuditView.close();$('orderHistoryOverlay').classList.remove('show');$('orderHistoryOpen').focus();});
     $('orderHistoryOverlay').addEventListener('click',function(e){if(e.target===this)$('orderHistoryClose').click();});
-    $('orderHistorySearch').addEventListener('input',historyPaint);
-    $('orderHistoryRefresh').addEventListener('click',historyRead);
+    $('orderHistoryArchiveTab').addEventListener('click',function(){if(historyAuditView.isActive())historySelectView(false);});
+    $('orderHistoryEditsTab').addEventListener('click',function(){if(!historyAuditView.isActive())historySelectView(true);});
+    $('orderHistorySearch').addEventListener('input',function(){if(historyAuditView.isActive())historyAuditView.paint();else historyPaint();});
+    $('orderHistoryRefresh').addEventListener('click',function(){if(historyAuditView.isActive())historyAuditView.refresh();else historyRead();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('orderHistoryOverlay').classList.contains('show'))$('orderHistoryClose').click();});
   }
   window.addEventListener('online',function(){historyFlush().catch(function(){});});
@@ -7289,83 +7315,9 @@
   }
   function emMount(){if(emOverlay)return;emOverlay=cxEl('div','cx-overlay');emOverlay.hidden=true;emOverlay.setAttribute('role','dialog');emOverlay.setAttribute('aria-modal','true');emOverlay.setAttribute('aria-label','Admin');var box=cxEl('div','cx-workspace'),head=cxEl('header','cx-head');head.append(cxEl('h2','','Admin'),cxButton('Done',emClose,'cx-button cx-quiet'));emStatus=cxEl('div','cx-sync');emStatus.setAttribute('role','status');emBody=cxEl('div','em-content');box.append(head,emStatus,emBody);emOverlay.append(box);document.body.append(emOverlay);emOverlay.onclick=function(e){if(e.target===emOverlay)emClose();};document.addEventListener('keydown',function(e){if(emOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();emClose();}else if(e.key==='Tab'){var all=Array.from(emOverlay.querySelectorAll('button,input')).filter(function(n){return !n.disabled&&n.getClientRects().length;});var first=all[0],last=all[all.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);}
   async function emCanLeave(){if(emSending){emSyncStatus('Finishing the notification send…');return false;}return !emDirty||await appConfirm('Your employee changes have not been saved.',{title:'Discard changes?',confirmLabel:'Discard changes',cancelLabel:'Keep editing',destructive:true});}
-  async function emClose(){if(!(await emCanLeave()))return false;emDirty=false;if(emView==='order-edits'){emBody.replaceChildren();emView='admin';}emOverlay.hidden=true;document.body.style.overflow=emOverflow;if(emPrevious&&emPrevious.isConnected)emPrevious.focus();return true;}
+  async function emClose(){if(!(await emCanLeave()))return false;emDirty=false;emOverlay.hidden=true;document.body.style.overflow=emOverflow;if(emPrevious&&emPrevious.isConnected)emPrevious.focus();return true;}
   function emOpen(){emMount();emPrevious=document.activeElement;emOverflow=document.body.style.overflow;document.body.style.overflow='hidden';emOverlay.hidden=false;emAdmin();emOverlay.querySelector('button').focus();emSync();fetch('/api/quote?employeeAlerts=1',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(x){emDelivery=x&&x.employeeAlerts?'New quote alerts connected'+(x.sms&&x.email?' · SMS and email':x.sms?' · SMS':x.email?' · email':' · delivery needs configuration'):'Quote alerts need the updated quote server file';if(emView==='employees'&&!emDirty)emEmployees();}).catch(function(){emDelivery='Could not check quote alert connection';});}
-  function emAdmin(){emDirty=false;emView='admin';emStatus.hidden=false;emOverlay.querySelector('.cx-workspace').classList.add('em-small');emBody.replaceChildren();emBody.append(cxButton('Storage',emStorage,'cx-person em-admin-row'),cxButton('Employees',emEmployees,'cx-person em-admin-row'),cxButton('Order edit log',emOrderEdits,'cx-person em-admin-row'),cxButton('Health Check',async function(){if(await emClose())$('healthOpen').click();},'cx-person em-admin-row'));}
-
-  // Order edit history lives on the order; read current storage, never a separate archive.
-  async function orderAuditReadOrders(){
-    if(!sb)throw Error('Orders are offline.');
-    var response=await downloadOrdersWithLifecycle();
-    if(!response||response.error||!response.data)throw Error('Could not read current orders.');
-    var data=JSON.parse(await response.data.text());
-    if(!data||!Array.isArray(data.orders))throw Error('Could not read current orders.');
-    return data.orders.filter(function(o){return o&&o.id&&!_deletedIds[o.id];}).map(function(o){return lifeApply(migrate(o));});
-  }
-  async function orderAuditReadOrder(id){
-    var rows=await orderAuditReadOrders(),order=rows.find(function(o){return o.id===id;});
-    if(!order)throw Error('Order not found. Permanently deleted orders have no edit log.');
-    return order;
-  }
-  function emAuditShell(back,label){
-    emDirty=false;emView='order-edits';emStatus.hidden=true;
-    emOverlay.querySelector('.cx-workspace').classList.add('em-small');
-    var content=cxEl('div');
-    emBody.replaceChildren(cxButton(back,back==='‹ Admin'?emAdmin:emOrderEdits,'cx-button cx-back'),cxEl('h2','',label),content);
-    return content;
-  }
-  function emAuditActive(content){return emView==='order-edits'&&!emOverlay.hidden&&emBody.contains(content);}
-  async function emOrderEdits(){
-    var content=emAuditShell('‹ Admin','Order edit log');
-    content.append(cxEl('p','cx-empty','Reading current orders…'));
-    try{
-      var rows=(await orderAuditReadOrders()).map(function(o){
-        return {id:o.id,title:autoTitle(o)||o.title||'Untitled order',number:smartVisibleId(o.smartId||'',o.type),trashed:!!o.trashed,count:BrochOrderAudit.page(o,1).total,updated:o.updatedAt||o.createdAt||0};
-      }).sort(function(a,b){return b.updated-a.updated;});
-      if(!emAuditActive(content))return;
-      var form=cxEl('div','cx-form'),search=cxEl('input'),list=cxEl('div');
-      search.type='search';search.placeholder='Find an order';search.setAttribute('aria-label','Find an order');
-      search.autocomplete='off';form.append(search);
-      function paint(){
-        list.replaceChildren();
-        var q=search.value.trim().toLowerCase(),matches=rows.filter(function(o){return !q||[o.title,o.number,o.trashed?'trash':''].join(' ').toLowerCase().includes(q);});
-        if(!matches.length){list.append(cxEl('p','cx-empty','No matching orders.'));return;}
-        matches.forEach(function(o){
-          var row=cxButton('',function(){emOrderEditDetail(o.id);},'cx-person em-row');
-          row.append(cxEl('strong','',o.title),cxEl('small','',[o.number,o.trashed?'Trash':'',o.count?o.count+' saved '+(o.count===1?'entry':'entries'):'No recorded edits'].filter(Boolean).join(' · ')));
-          list.append(row);
-        });
-      }
-      search.addEventListener('input',paint);
-      content.replaceChildren(form,list);paint();
-    }catch(e){if(emAuditActive(content))content.replaceChildren(cxEl('p','cx-empty',e.message||'Could not read orders.'),cxButton('Retry',emOrderEdits));}
-  }
-  function emAuditValue(value){return value===''?'(empty)':typeof value==='boolean'?(value?'Yes':'No'):String(value);}
-  async function emOrderEditDetail(id,before){
-    var content=emAuditShell('‹ Order edit log','Saved changes');
-    content.append(cxEl('p','cx-empty','Reading order…'));
-    try{
-      var o=await orderAuditReadOrder(id),page=BrochOrderAudit.page(o,25,before);
-      if(!emAuditActive(content))return;
-      var info=cxEl('p','em-storage-caption',[smartVisibleId(o.smartId||'',o.type),o.trashed?'Trash':'',page.total+' saved '+(page.total===1?'entry':'entries')].filter(Boolean).join(' · '));
-      content.replaceChildren(cxEl('h3','',autoTitle(o)||o.title||'Untitled order'),info);
-      if(!page.records.length)content.append(cxEl('p','cx-empty','No recorded edits yet. Changes saved before tracking began are not available.'));
-      page.records.forEach(function(e){
-        var event=cxEl('div','em-storage-summary'),date=new Date(e.at).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
-        event.append(cxEl('strong','',e.kind==='created'?'Order first saved':date+' CT'),cxEl('p','em-storage-caption',e.kind==='created'?date+' CT · '+e.source:e.source));
-        e.changes.forEach(function(c){
-          var block=cxEl('div','em-storage-row');block.style.display='block';
-          var detail=cxEl('p','',emAuditValue(c.before)+' → '+emAuditValue(c.after));
-          detail.style.whiteSpace='pre-wrap';detail.style.overflowWrap='anywhere';
-          block.append(cxEl('strong','',c.field),detail);event.append(block);
-        });
-        content.append(event);
-      });
-      if(page.next)content.append(cxButton('Earlier changes',function(){emOrderEditDetail(id,page.next);}));
-      if(before)content.append(cxButton('Latest changes',function(){emOrderEditDetail(id);}));
-      content.append(cxEl('p','em-storage-foot','Saved changes only. The log is removed when the order is permanently deleted.'));
-    }catch(e){if(emAuditActive(content))content.replaceChildren(cxEl('p','cx-empty',e.message||'Could not read order.')); }
-  }
+  function emAdmin(){emDirty=false;emView='admin';emStatus.hidden=false;emOverlay.querySelector('.cx-workspace').classList.add('em-small');emBody.replaceChildren();emBody.append(cxButton('Storage',emStorage,'cx-person em-admin-row'),cxButton('Employees',emEmployees,'cx-person em-admin-row'),cxButton('Health Check',async function(){if(await emClose())$('healthOpen').click();},'cx-person em-admin-row'));}
 
   // BEGIN ADMIN STORAGE VIEW — read only; cached readings live in memory only.
   var emStorageSummary=null,emStorageBusy=false,emStorageError='';
