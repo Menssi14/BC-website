@@ -59,3 +59,9 @@ Before a release:
 5. Record what actually passed versus what was not tested, verify deployment separately from a push, and keep a straightforward rollback. If production status is not verified, say so. Preserve approved branding and phone-like interface.
 
 The goal is not to make the most complex system. It is to let Broch Custom start small, add/remove capabilities over time, and keep the business running when a particular service changes.
+
+### Order edit log (order-owned, read-only)
+
+Both Orders and Office's shared merge-and-save path compare the normalized, freshly downloaded order against the actual merged record that will be uploaded. `assets/order-audit.js` stores an append-only list of saved observations in each order's `editLog`: save time, app surface, changed fields with old/new values, and grouped item counts. It records only successfully saved snapshots, not unsaved keystrokes, and does not reconstruct earlier edits. Photo contents/keys and phone/email values are not included. Staff identity is not available from the shared app session. Existing last-write-wins synchronization and client clocks still apply; this is not a tamper-proof audit service. Refresh older open app sessions after deployment.
+
+The log lives only in the order JSON; it is carried through normal merges and recoverable Trash, but permanent deletion/expiration removes it with the order. Do not duplicate it in the permanent ordinary completed-order history, manual workspace backup exports, local drafts, pending AI order data, or any separate archive. The existing business milestone history and lifecycle tombstones remain unchanged. The read-only Admin > Order edit log and assistant tool read current orders from storage and reject permanent deletions; no new infrastructure or extra AI request is needed for recording.

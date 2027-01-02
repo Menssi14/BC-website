@@ -10,7 +10,7 @@ const c={console,crypto:webcrypto,AbortController,Promise,Date,Map,Set,JSON,Math
  ixEl(){return {setAttribute(){},remove(){},append(){},textContent:''}},ixBtn(){return {}},
  baRoot:{hidden:false},baInput:{value:'',focus(){}},baFeed:{append(){}},hyDraftSave:(text,mode,state)=>{drafts.push({text,mode,state});return true},
  hyContextText:()=>'',hyFallback(){},getOrder:id=>c.state.orders.find(o=>o.id===id)};
-vm.createContext(c);vm.runInContext(html.slice(html.indexOf('  // Broch Assistant.'),html.indexOf('  // End Broch Assistant.')),c);
+vm.createContext(c);vm.runInContext(fs.readFileSync('assets/order-audit.js','utf8'),c);vm.runInContext(html.slice(html.indexOf('  // Broch Assistant.'),html.indexOf('  // End Broch Assistant.')),c);
 c.baMode='order';c.baFresh.orders=true;c.baFresh.customers=false;
 c.baPhotosPaint=()=>{};c.baBusyPaint=()=>{};c.baScroll=()=>{};c.baStopDictation=()=>{};
 c.baMessage=(role,text)=>{messages.push({role,text});return {append(){}}};

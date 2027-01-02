@@ -45,3 +45,7 @@ Owner-supplied logo pair (December 18): use `assets/brand/logo-light.svg` exactl
 
 
 Read `docs/BRAND-KIT.md` before visual changes. Only Schadow, Teko, and Vintage Signature are approved. Use Schadow for the business-card regional caption and banner-inspired service line; keep contact details in Teko. Center the two columns on the documented axes. Preserve the approved logo vectors and continuous texture.
+
+## Permanent order edit log retention rule
+
+The order edit log belongs to the order. Keep it embedded in the order record, including while in recoverable Trash; permanently delete the log when the order is permanently deleted or expires. Never copy that edit log into a separate archive, local draft, manual backup export, or customer history. Keep the normal Orders UI unchanged; expose read-only history under Admin and the assistant on explicit request. Never reconstruct missing historical edits or claim individual employee attribution without actual identity.

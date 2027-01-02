@@ -53,3 +53,5 @@ Each recipient gets a unique request ID through the existing messaging routes. G
 ## Existing persistence
 
 Keep existing IDs and schemas: _orders/orders.json and its lifecycle journal; _customers/events-v2; _invoices/invoices.json; _office/inventory-events-v2; _office/need-to-buy.json. Permanent deletion, charges, quote acceptance and stock deduction remain outside the assistant's automatic powers.
+
+Order edit history is read-only via `get_order_edit_history(orderId, limit, before)` after an explicit request and exact order search. No write action or new service is added. The log is stored only inside the order record, available while in Trash, and removed upon permanent deletion. Manual access: long-press Sales → Admin → Order edit log (no AI credits).

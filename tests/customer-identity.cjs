@@ -10,7 +10,7 @@ const c={console,crypto:webcrypto,TextEncoder,Blob,Promise,Date,JSON,Math,Object
  appConfirm:async()=>{confirmations++;return allow;},_deletedIds:{},_orderLife:{},_lifePending:{},historyRecords:{},
  ivmLocalRecent:()=>[],ivmMergeLists:(...a)=>a.flat()};
 vm.createContext(c);
-for(const name of ['customer-history','customer-identity'])vm.runInContext(fs.readFileSync('assets/'+name+'.js','utf8'),c);
+for(const name of ['customer-history','customer-identity','order-audit'])vm.runInContext(fs.readFileSync('assets/'+name+'.js','utf8'),c);
 vm.runInContext(html.slice(html.indexOf('  // CUSTOMER WORKSPACE V2'),html.indexOf('  // END CUSTOMER WORKSPACE V2')),c);
 c.cxPaint=()=>{};c.cxSync=async()=>{};
 vm.runInContext(html.slice(html.indexOf('  function hySuspectIdentity('),html.indexOf('  function hySource(')),c);

@@ -1,0 +1,72 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const clone=x=>JSON.parse(JSON.stringify(x));
+const sandbox={crypto:require('node:crypto').webcrypto};
+vm.runInNewContext(fs.readFileSync('assets/order-audit.js','utf8'),sandbox);
+const A=sandbox.BrochOrderAudit;
+const shirt={surface:'T-shirt',size:'M',color:'Black',name:'Alex'};
+const old={id:'o1',title:'Original',type:'Printed',items:[shirt],body:'Old note',images:['secret-photo-key'],stage:'New',custPhone:'5551230000',trashed:false};
+const edited={...old,title:'Updated',items:[shirt,{...shirt,name:'Sam'}],body:'New note',stage:'Design Ready',images:['new-secret-key'],custPhone:'5559870000'};
+const baseline=A.capture([old]);
+assert.equal(A.prepare(baseline,[old],100,'Orders')[0].editLog,undefined);
+const saved=A.prepare(baseline,[edited],101,'Orders');
+assert.equal(edited.editLog,undefined,'failed uploads must not mutate local edit logs');
+const e=saved[0].editLog[0];
+assert.equal(e.at,101);
+assert.equal(e.kind,'edited');
+assert.equal(e.source,'Orders');
+for(const [field,before,after] of [['Title','Original','Updated'],['Quantity',1,2],['Notes','Old note','New note'],['Stage','New','Design Ready']]){
+ const c=e.changes.find(c=>c.field===field);assert(c,field);assert.equal(c.before,before);assert.equal(c.after,after);
+}
+assert(e.changes.some(c=>c.field.includes('name: Sam')&&c.before===0&&c.after===1));
+assert(e.changes.some(c=>c.field==='Phone'&&c.after==='Changed / set'));
+assert(e.changes.some(c=>c.field==='Attachments'&&c.after.includes('changed')));
+assert(!JSON.stringify(e).includes('secret'));assert(!JSON.stringify(e).includes('555'));
+A.commit([edited],saved);
+assert.equal(edited.editLog.length,1);
+assert.equal(A.prepare(A.capture(saved),[edited],102,'Office')[0].editLog.length,1,'no-op save does not add a log');
+const trashed={...edited,trashed:true,trashReason:'deleted'};
+const inTrash=A.prepare(A.capture(saved),[trashed],103,'Office')[0];
+assert.equal(inTrash.editLog.length,2);
+assert(inTrash.editLog[1].changes.some(c=>c.field==='Trash'&&c.after===true));
+const restored=A.prepare(A.capture([inTrash]),[{...inTrash,trashed:false,trashReason:''}],104,'Orders')[0];
+assert.equal(restored.editLog.length,3);
+assert.equal(A.page(restored,1).records[0].at,104);
+assert.equal(A.page(restored,1,A.page(restored,1).next).records[0].at,103);
+assert.equal(A.without(restored).editLog,undefined);
+assert.equal(A.prepare(A.capture([restored]),[],105,'Orders').length,0,'permanent deletion removes record and log together');
+const stale=clone(edited);A.merge(stale,restored);assert.equal(stale.editLog.length,3);
+A.merge(stale,restored);assert.equal(stale.editLog.length,3,'merge deduplication');
+const created=A.prepare(A.capture([]),[old],106,'Office')[0];assert.equal(created.editLog[0].kind,'created');
+const reordered={...edited,items:edited.items.slice().reverse()};assert.equal(A.prepare(A.capture([edited]),[reordered],107,'Orders')[0].editLog.length,1,'reordering identical rows is not a content edit');
+assert.equal(A.prepare(null,[old],108,'Orders')[0].editLog,undefined,'missing cloud baseline must not invent history');
+const privateNote={...old,body:'data:image/png;base64,PRIVATE_IMAGE_CONTENT'};
+assert(!JSON.stringify(A.prepare(baseline,[privateNote],109,'Orders')[0].editLog).includes('PRIVATE_IMAGE_CONTENT'));
+
+(async()=>{
+ for(const page of ['orders','office']){
+  const source=fs.readFileSync(page+'.html','utf8');
+  assert(source.includes('/assets/order-audit.js'));
+  assert(source.includes('BrochOrderAudit.without(editing)'));
+  assert(source.includes('state.orders.map(BrochOrderAudit.without)'));
+  const snapshot=source.slice(source.indexOf('function historySnapshot('),source.indexOf('function historyCache('));
+  assert(!snapshot.includes('editLog'),'permanent business summaries exclude edit history');
+  const merge=source.slice(source.indexOf('  function lifeMergeOrder('),source.indexOf('  function lifeBatches('));
+  const save=source.slice(source.indexOf('  function _mergeAndUpload('),source.indexOf('  function showInitialLoading('));
+  const ctx={BrochOrderAudit:A,state:{orders:[clone(edited)],daily:{},inv:{}},_orderLife:{},_deletedIds:{},_freshness:o=>o.updatedAt||0,migrate:o=>o,lifeApply:o=>o,lifeApplyState:()=>{ctx.state.orders=ctx.state.orders.filter(o=>!ctx._deletedIds[o.id]);return false;},_loadOk:true,_saving:true,_needsSave:true,_cloudDaily:null,_cloudInv:null,render(){},syncShow(){},cxScheduleCapture(){},flushArtCleanup(){},Blob,Date,BUCKET:'fake',ORDERS_FILE:'orders.json'};
+  ctx.state.orders[0].updatedAt=2;delete ctx.state.orders[0].editLog;
+  let uploaded,fail=true;
+  ctx.sb={storage:{from(){return {async upload(_,blob){uploaded=JSON.parse(await blob.text());return fail?{error:Error('simulated failure')}:{};}};}}};
+  vm.createContext(ctx);vm.runInContext(merge+save,ctx);
+  const cloud=[{...clone(old),updatedAt:1}];
+  let ok=await new Promise(r=>ctx._mergeAndUpload(clone(cloud),r));assert.equal(ok,false);assert.equal(ctx.state.orders[0].editLog,undefined);
+  fail=false;ok=await new Promise(r=>ctx._mergeAndUpload(clone(cloud),r));assert.equal(ok,true);assert.equal(ctx.state.orders[0].editLog.length,1);assert.equal(uploaded.orders[0].editLog.length,1);
+  const prior=uploaded.orders;ctx._deletedIds.o1=true;ctx.state.orders=[];
+  ok=await new Promise(r=>ctx._mergeAndUpload(clone(prior),r));assert.equal(ok,true);assert.equal(uploaded.orders.length,0);
+ }
+ const {WORKSPACE_CONTRACT}=await import('../lib/ai/contract.js');
+ assert(WORKSPACE_CONTRACT.tools.some(t=>t.name==='get_order_edit_history'&&t.parameters.required.includes('orderId')));
+ assert(!WORKSPACE_CONTRACT.actions.includes('get_order_edit_history'));
+ console.log('PASS: actual saved edits, item quantities/names, no-op/failure, merge, Trash/restore, permanent deletion, privacy, paging, backup exclusion, both real save paths and read-only AI contract.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

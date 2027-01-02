@@ -1505,6 +1505,7 @@
 <link rel="stylesheet" href="/assets/customer-history.css">
 <link rel="stylesheet" href="/assets/customer-profile.css?v=20261221-compact">
 <script src="/assets/customer-history.js"></script>
+<script src="/assets/order-audit.js?v=20270102"></script>
 <script src="/assets/invoice-payments.js"></script>
 <script src="/assets/customer-identity.js?v=20261221-capture"></script>
 <link rel="stylesheet" href="/assets/inventory-ui.css?v=20261222-two-views">
@@ -2424,14 +2425,14 @@
       localStorage.setItem(draftKey(editing.type),JSON.stringify({
         v:1,
         savedAt:Date.now(),
-        editing:editing,
+        editing:BrochOrderAudit.without(editing),
         builder:builder
       }));
     }catch(e){
       // Large photos can exceed localStorage. Preserve all typed order details
       // and item selections even if browser storage cannot hold the photos.
       try{
-        var safe=JSON.parse(JSON.stringify(editing));
+        var safe=JSON.parse(JSON.stringify(BrochOrderAudit.without(editing)));
         safe.images=[];
         localStorage.setItem(draftKey(editing.type),JSON.stringify({
           v:1,
@@ -3002,6 +3003,7 @@
   }
   function lifeMergeOrder(m,c){
     var winner=_freshness(c)>_freshness(m)?migrate(c):m;
+    BrochOrderAudit.merge(winner,m,c);
     if(_orderLife[winner.id])return lifeApply(winner);
     // Legacy records have no action journal yet. Trash wins over content edits;
     // only the explicit Restore/Undo controls create a restoring journal event.
@@ -3150,6 +3152,7 @@
         if(done)done(false);
         return;
       }
+      var auditBefore=BrochOrderAudit.capture(cloud,migrate);
       if(Array.isArray(cloud)){
         _loadOk=true;
         var mine = {};
@@ -3167,7 +3170,8 @@
         if(_cloudInv)mergeInv(_cloudInv);
       }
       if(lifeApplyState())render();
-      var blob=new Blob([JSON.stringify({v:10,orders:state.orders,daily:state.daily,inv:state.inv})],{type:'application/json'});
+      var audited=BrochOrderAudit.prepare(auditBefore,state.orders,Date.now(),'Office');
+      var blob=new Blob([JSON.stringify({v:10,orders:audited,daily:state.daily,inv:state.inv})],{type:'application/json'});
       sb.storage.from(BUCKET).upload(ORDERS_FILE,blob,{upsert:true,cacheControl:'0'}).then(function(r){
         _saving=false;
         if(r&&r.error){
@@ -3175,6 +3179,7 @@
           syncShow('⚠ Not saved — keep app open','fail');
           if(done)done(false);
         }else{
+          BrochOrderAudit.commit(state.orders,audited);
           _needsSave=false;
           syncShow('✓ Saved — safe to close app','ok');cxScheduleCapture();
           if(done)done(true);
@@ -6679,7 +6684,7 @@
   function cxButton(label,fn,cls){var b=cxEl('button',cls||'cx-button',label);b.type='button';b.onclick=fn;return b;}
   function cxField(label,value,type){var l=cxEl('label','cx-field'),s=cxEl('span','',label),i=cxEl(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.value=value||'';l.append(s,i);return {root:l,input:i};}
   var cxOverlay,cxBody,cxSearch,cxListBox,cxDetail,cxSyncLabel,cxContactBar,cxPreviousFocus=null,cxPreviousOverflow='';
-  function cxBackup(){var value={format:'broch-workspace-backup-v2',createdAt:new Date().toISOString(),customerEvents:cxEvents,customers:cxProfiles,links:cxLinks,orders:state.orders,invoices:typeof ivmRecent==='function'?ivmRecent():[],history:typeof historyRecords==='undefined'?{}:historyRecords};var blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=cxEl('a');a.href=url;a.download='broch-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);}
+  function cxBackup(){var value={format:'broch-workspace-backup-v2',createdAt:new Date().toISOString(),customerEvents:cxEvents,customers:cxProfiles,links:cxLinks,orders:state.orders.map(BrochOrderAudit.without),invoices:typeof ivmRecent==='function'?ivmRecent():[],history:typeof historyRecords==='undefined'?{}:historyRecords};var blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=cxEl('a');a.href=url;a.download='broch-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);}
   function cxDeletedList(){return Object.values(cxProfiles).filter(function(p){return p.deletedAt&&!p.mergedInto;}).sort(function(a,b){return b.deletedAt-a.deletedAt;});}
   async function cxDelete(p){
     if(!cxResolve(p.id)||!(await appConfirm('Their orders and invoices will stay. You can restore this customer from Deleted customers.',{title:'Delete '+cxLabel(p)+'?',confirmLabel:'Delete customer',destructive:true})))return;
@@ -7284,9 +7289,83 @@
   }
   function emMount(){if(emOverlay)return;emOverlay=cxEl('div','cx-overlay');emOverlay.hidden=true;emOverlay.setAttribute('role','dialog');emOverlay.setAttribute('aria-modal','true');emOverlay.setAttribute('aria-label','Admin');var box=cxEl('div','cx-workspace'),head=cxEl('header','cx-head');head.append(cxEl('h2','','Admin'),cxButton('Done',emClose,'cx-button cx-quiet'));emStatus=cxEl('div','cx-sync');emStatus.setAttribute('role','status');emBody=cxEl('div','em-content');box.append(head,emStatus,emBody);emOverlay.append(box);document.body.append(emOverlay);emOverlay.onclick=function(e){if(e.target===emOverlay)emClose();};document.addEventListener('keydown',function(e){if(emOverlay.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();emClose();}else if(e.key==='Tab'){var all=Array.from(emOverlay.querySelectorAll('button,input')).filter(function(n){return !n.disabled&&n.getClientRects().length;});var first=all[0],last=all[all.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);}
   async function emCanLeave(){if(emSending){emSyncStatus('Finishing the notification send…');return false;}return !emDirty||await appConfirm('Your employee changes have not been saved.',{title:'Discard changes?',confirmLabel:'Discard changes',cancelLabel:'Keep editing',destructive:true});}
-  async function emClose(){if(!(await emCanLeave()))return false;emDirty=false;emOverlay.hidden=true;document.body.style.overflow=emOverflow;if(emPrevious&&emPrevious.isConnected)emPrevious.focus();return true;}
+  async function emClose(){if(!(await emCanLeave()))return false;emDirty=false;if(emView==='order-edits'){emBody.replaceChildren();emView='admin';}emOverlay.hidden=true;document.body.style.overflow=emOverflow;if(emPrevious&&emPrevious.isConnected)emPrevious.focus();return true;}
   function emOpen(){emMount();emPrevious=document.activeElement;emOverflow=document.body.style.overflow;document.body.style.overflow='hidden';emOverlay.hidden=false;emAdmin();emOverlay.querySelector('button').focus();emSync();fetch('/api/quote?employeeAlerts=1',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(x){emDelivery=x&&x.employeeAlerts?'New quote alerts connected'+(x.sms&&x.email?' · SMS and email':x.sms?' · SMS':x.email?' · email':' · delivery needs configuration'):'Quote alerts need the updated quote server file';if(emView==='employees'&&!emDirty)emEmployees();}).catch(function(){emDelivery='Could not check quote alert connection';});}
-  function emAdmin(){emDirty=false;emView='admin';emStatus.hidden=false;emOverlay.querySelector('.cx-workspace').classList.add('em-small');emBody.replaceChildren();emBody.append(cxButton('Storage',emStorage,'cx-person em-admin-row'),cxButton('Employees',emEmployees,'cx-person em-admin-row'),cxButton('Health Check',async function(){if(await emClose())$('healthOpen').click();},'cx-person em-admin-row'));}
+  function emAdmin(){emDirty=false;emView='admin';emStatus.hidden=false;emOverlay.querySelector('.cx-workspace').classList.add('em-small');emBody.replaceChildren();emBody.append(cxButton('Storage',emStorage,'cx-person em-admin-row'),cxButton('Employees',emEmployees,'cx-person em-admin-row'),cxButton('Order edit log',emOrderEdits,'cx-person em-admin-row'),cxButton('Health Check',async function(){if(await emClose())$('healthOpen').click();},'cx-person em-admin-row'));}
+
+  // Order edit history lives on the order; read current storage, never a separate archive.
+  async function orderAuditReadOrders(){
+    if(!sb)throw Error('Orders are offline.');
+    var response=await downloadOrdersWithLifecycle();
+    if(!response||response.error||!response.data)throw Error('Could not read current orders.');
+    var data=JSON.parse(await response.data.text());
+    if(!data||!Array.isArray(data.orders))throw Error('Could not read current orders.');
+    return data.orders.filter(function(o){return o&&o.id&&!_deletedIds[o.id];}).map(function(o){return lifeApply(migrate(o));});
+  }
+  async function orderAuditReadOrder(id){
+    var rows=await orderAuditReadOrders(),order=rows.find(function(o){return o.id===id;});
+    if(!order)throw Error('Order not found. Permanently deleted orders have no edit log.');
+    return order;
+  }
+  function emAuditShell(back,label){
+    emDirty=false;emView='order-edits';emStatus.hidden=true;
+    emOverlay.querySelector('.cx-workspace').classList.add('em-small');
+    var content=cxEl('div');
+    emBody.replaceChildren(cxButton(back,back==='‹ Admin'?emAdmin:emOrderEdits,'cx-button cx-back'),cxEl('h2','',label),content);
+    return content;
+  }
+  function emAuditActive(content){return emView==='order-edits'&&!emOverlay.hidden&&emBody.contains(content);}
+  async function emOrderEdits(){
+    var content=emAuditShell('‹ Admin','Order edit log');
+    content.append(cxEl('p','cx-empty','Reading current orders…'));
+    try{
+      var rows=(await orderAuditReadOrders()).map(function(o){
+        return {id:o.id,title:autoTitle(o)||o.title||'Untitled order',number:smartVisibleId(o.smartId||'',o.type),trashed:!!o.trashed,count:BrochOrderAudit.page(o,1).total,updated:o.updatedAt||o.createdAt||0};
+      }).sort(function(a,b){return b.updated-a.updated;});
+      if(!emAuditActive(content))return;
+      var form=cxEl('div','cx-form'),search=cxEl('input'),list=cxEl('div');
+      search.type='search';search.placeholder='Find an order';search.setAttribute('aria-label','Find an order');
+      search.autocomplete='off';form.append(search);
+      function paint(){
+        list.replaceChildren();
+        var q=search.value.trim().toLowerCase(),matches=rows.filter(function(o){return !q||[o.title,o.number,o.trashed?'trash':''].join(' ').toLowerCase().includes(q);});
+        if(!matches.length){list.append(cxEl('p','cx-empty','No matching orders.'));return;}
+        matches.forEach(function(o){
+          var row=cxButton('',function(){emOrderEditDetail(o.id);},'cx-person em-row');
+          row.append(cxEl('strong','',o.title),cxEl('small','',[o.number,o.trashed?'Trash':'',o.count?o.count+' saved '+(o.count===1?'entry':'entries'):'No recorded edits'].filter(Boolean).join(' · ')));
+          list.append(row);
+        });
+      }
+      search.addEventListener('input',paint);
+      content.replaceChildren(form,list);paint();
+    }catch(e){if(emAuditActive(content))content.replaceChildren(cxEl('p','cx-empty',e.message||'Could not read orders.'),cxButton('Retry',emOrderEdits));}
+  }
+  function emAuditValue(value){return value===''?'(empty)':typeof value==='boolean'?(value?'Yes':'No'):String(value);}
+  async function emOrderEditDetail(id,before){
+    var content=emAuditShell('‹ Order edit log','Saved changes');
+    content.append(cxEl('p','cx-empty','Reading order…'));
+    try{
+      var o=await orderAuditReadOrder(id),page=BrochOrderAudit.page(o,25,before);
+      if(!emAuditActive(content))return;
+      var info=cxEl('p','em-storage-caption',[smartVisibleId(o.smartId||'',o.type),o.trashed?'Trash':'',page.total+' saved '+(page.total===1?'entry':'entries')].filter(Boolean).join(' · '));
+      content.replaceChildren(cxEl('h3','',autoTitle(o)||o.title||'Untitled order'),info);
+      if(!page.records.length)content.append(cxEl('p','cx-empty','No recorded edits yet. Changes saved before tracking began are not available.'));
+      page.records.forEach(function(e){
+        var event=cxEl('div','em-storage-summary'),date=new Date(e.at).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
+        event.append(cxEl('strong','',e.kind==='created'?'Order first saved':date+' CT'),cxEl('p','em-storage-caption',e.kind==='created'?date+' CT · '+e.source:e.source));
+        e.changes.forEach(function(c){
+          var block=cxEl('div','em-storage-row');block.style.display='block';
+          var detail=cxEl('p','',emAuditValue(c.before)+' → '+emAuditValue(c.after));
+          detail.style.whiteSpace='pre-wrap';detail.style.overflowWrap='anywhere';
+          block.append(cxEl('strong','',c.field),detail);event.append(block);
+        });
+        content.append(event);
+      });
+      if(page.next)content.append(cxButton('Earlier changes',function(){emOrderEditDetail(id,page.next);}));
+      if(before)content.append(cxButton('Latest changes',function(){emOrderEditDetail(id);}));
+      content.append(cxEl('p','em-storage-foot','Saved changes only. The log is removed when the order is permanently deleted.'));
+    }catch(e){if(emAuditActive(content))content.replaceChildren(cxEl('p','cx-empty',e.message||'Could not read order.')); }
+  }
 
   // BEGIN ADMIN STORAGE VIEW — read only; cached readings live in memory only.
   var emStorageSummary=null,emStorageBusy=false,emStorageError='';
@@ -7847,6 +7926,7 @@
   function baFreshRequired(kind){baAssert(baFresh[kind],'The latest '+kind+' did not load. Retry the connection before saving changes.');}
   function baReadTool(name,a){
     a=a||{};
+    if(name==='get_order_edit_history')return orderAuditReadOrder(a.orderId).then(function(o){return Object.assign({fresh:true,order:{id:o.id,title:autoTitle(o)||o.title||'Untitled order',trashed:!!o.trashed}},BrochOrderAudit.page(o,Math.max(1,Math.min(10,Number(a.limit)||5)),a.before));});
     if(name==='get_customer_history'){baCustomer(a.customerId);return Object.assign({fresh:!!baFresh.customers},chRead(a.customerId,a.limit,a.before));}
     if(name==='get_record'&&a.entity==='threads'){var thread=threadCatalog.get(a.id);baAssert(thread,'Thread color not found.');return {fresh:!!baFresh.threads,thread:thread};}
     if(name==='search_records'&&a.entity==='threads'){
@@ -7870,7 +7950,7 @@
       var q=baText(a.query,200).toLowerCase(),digits=q.replace(/\D/g,''),rows=[],limit=Math.max(1,Math.min(50,Number(a.limit)||20));
       if(a.entity==='employees')rows=emRows().filter(function(p){return !q||[p.name,p.phone,p.email].join(' ').toLowerCase().includes(q)||digits.length>=4&&cxPhone(p.phone).includes(digits);}).map(baEmployee);
       else if(a.entity==='customers')rows=cxList().filter(function(p){var text=[p.name,p.company].concat(p.aliases,p.phones,p.emails).join(' ').toLowerCase();return !q||text.includes(q)||digits.length>=4&&p.phones.some(function(n){return cxPhone(n).includes(digits);});}).map(baPerson);
-      else if(a.entity==='orders')rows=state.orders.filter(function(o){if(o.trashed&&!a.includeTrash)return false;var p=cxForOrder(o);return (!a.customerId||p&&p.id===a.customerId)&&(!q||[o.title,o.body,o.stage,o.type,o.due,p&&cxLabel(p)].join(' ').toLowerCase().includes(q));}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).map(function(o){return baOrder(o,false);});
+      else if(a.entity==='orders')rows=state.orders.filter(function(o){if(o.trashed&&!a.includeTrash)return false;var p=cxForOrder(o);return (!a.customerId||p&&p.id===a.customerId)&&(!q||[o.title,o.body,o.stage,o.type,o.due,o.id,o.smartId,smartVisibleId(o.smartId,o.type),p&&cxLabel(p)].join(' ').toLowerCase().includes(q));}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).map(function(o){return baOrder(o,false);});
       else if(a.entity==='inventory')rows=ixRows().filter(function(r){return (!a.lowStockOnly||r.target>r.qty)&&(!q||[ixName(r.variant),ixDetail(r.variant)].join(' ').toLowerCase().includes(q));}).map(function(r){return {id:ixKey(r.variant),variant:r.variant,style:ixName(r.variant),onShelf:r.qty,target:r.target};});
       else if(a.entity==='purchases')rows=ixBuyRows(false).filter(function(p){return !q||[p.line.item,p.line.notes,p.list.label].join(' ').toLowerCase().includes(q);}).map(function(p){return baPurchaseRow(p.list,p.line);});
       else if(a.entity==='invoices')rows=ivmRecent().filter(function(r){var p=cxForInvoice(r.data);return (!a.customerId||p&&p.id===a.customerId)&&(!q||[r.no,r.name,p&&cxLabel(p)].join(' ').toLowerCase().includes(q));}).map(function(r){return baInvoice(r,false);});
@@ -7971,9 +8051,9 @@
     }else throw Error('That change is not supported.');
     baAssert(fields.length,'No changes were supplied.');return plan;
   }
-  function baCacheOrder(o){try{localStorage.setItem('bc-ai-order-pending:'+o.id,JSON.stringify(o));}catch(_){throw Error('Device storage is full. The order change was not applied.');}}
+  function baCacheOrder(o){try{localStorage.setItem('bc-ai-order-pending:'+o.id,JSON.stringify(BrochOrderAudit.without(o)));}catch(_){throw Error('Device storage is full. The order change was not applied.');}}
   async function baSaveOrder(o){
-    try{localStorage.setItem('bc-ai-order-pending:'+o.id,JSON.stringify(o));}catch(_){throw Error('Device storage is full. Keep this page open and save the order through Orders.');}
+    try{localStorage.setItem('bc-ai-order-pending:'+o.id,JSON.stringify(BrochOrderAudit.without(o)));}catch(_){throw Error('Device storage is full. Keep this page open and save the order through Orders.');}
     render();clearTimeout(_saveTimer);_saveTimer=null;var ok=await new Promise(function(resolve){saveNow(resolve);});if(ok)try{localStorage.removeItem('bc-ai-order-pending:'+o.id);}catch(_){}return !!ok;
   }
   async function baRecover(){if(!sb)return;var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.startsWith('bc-ai-order-pending:'))keys.push(k);}if(!keys.length)return;await baRefresh();if(!baFresh.orders)return;for(var key of keys){try{var o=JSON.parse(localStorage.getItem(key));if(!o||!o.id)continue;var current=getOrder(o.id);if(_deletedIds[o.id]){localStorage.removeItem(key);continue;}if(current)state.orders[state.orders.indexOf(current)]=lifeMergeOrder(current,o);else state.orders.unshift(o);var recovered=getOrder(o.id),ok=await baSaveOrder(recovered);/* Cached customer IDs stay unassigned until a confirmed relationship exists. */if(!ok)break;}catch(_){break;}}}
@@ -7986,7 +8066,7 @@
       baPending={cancel:function(){if(!save.disabled)finish({saved:false,cancelled:true});},saving:function(){return saving;}};save.focus({preventScroll:true});
     });}
   async function baDownloadInvoice(no,label){var row=ivmRecent().find(function(r){return r.no===no;});if(!row){label.textContent='This invoice is no longer available.';return;}try{label.textContent='Preparing PDF…';await ivmFonts();var snap=baClone(row.data),plan=ivmPlan(snap),jpegs=[];for(var i=0;i<plan.pages.length;i++)jpegs.push(await ivmJpeg(ivmDraw(snap,plan,i,IVM_EXPORT)));var url=URL.createObjectURL(ivmPdfBlob(jpegs,'Invoice '+no)),a=ixEl('a');a.href=url;a.download=ivmFileName(snap);document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);label.textContent='PDF downloaded.';}catch(_){label.textContent='Could not make the PDF. Open the invoice and try again.';}}
-  async function baTool(call){try{if(call.name!=='propose_change')return baWorkspace.read(call.name,call.args);var fingerprint=JSON.stringify(call.args);if(baTurnDone.has(fingerprint))return baTurnDone.get(fingerprint);var result=await baWorkspace.requestChange(call.args);baTurnDone.set(fingerprint,result);return result;}catch(e){return {error:e.message,saved:false};}}
+  async function baTool(call){try{if(call.name!=='propose_change')return await baWorkspace.read(call.name,call.args);var fingerprint=JSON.stringify(call.args);if(baTurnDone.has(fingerprint))return baTurnDone.get(fingerprint);var result=await baWorkspace.requestChange(call.args);baTurnDone.set(fingerprint,result);return result;}catch(e){return {error:e.message,saved:false};}}
   // Keep complete turns only. Never send an orphan tool call/response or re-run an approved action.
   function baCompactHistory(){
     while(baHistory.length>20||JSON.stringify(baHistory).length>250000){

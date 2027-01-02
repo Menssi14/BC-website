@@ -1291,6 +1291,7 @@
 <link rel="stylesheet" href="/assets/customer-history.css">
 <link rel="stylesheet" href="/assets/customer-profile.css?v=20261221-compact">
 <script src="/assets/customer-history.js"></script>
+<script src="/assets/order-audit.js?v=20270102"></script>
 <script src="/assets/invoice-payments.js"></script>
 <script src="/assets/customer-identity.js?v=20261221-capture"></script>
 <script src="/assets/orders-tab.js?v=20261222-hold-trash"></script>
@@ -2221,14 +2222,14 @@
       localStorage.setItem(draftKey(editing.type),JSON.stringify({
         v:1,
         savedAt:Date.now(),
-        editing:editing,
+        editing:BrochOrderAudit.without(editing),
         builder:builder
       }));
     }catch(e){
       // Large photos can exceed localStorage. Preserve all typed order details
       // and item selections even if browser storage cannot hold the photos.
       try{
-        var safe=JSON.parse(JSON.stringify(editing));
+        var safe=JSON.parse(JSON.stringify(BrochOrderAudit.without(editing)));
         safe.images=[];
         localStorage.setItem(draftKey(editing.type),JSON.stringify({
           v:1,
@@ -3042,6 +3043,7 @@
   }
   function lifeMergeOrder(m,c){
     var winner=_freshness(c)>_freshness(m)?migrate(c):m;
+    BrochOrderAudit.merge(winner,m,c);
     if(_orderLife[winner.id])return lifeApply(winner);
     // Legacy records have no action journal yet. Trash wins over content edits;
     // only the explicit Restore/Undo controls create a restoring journal event.
@@ -3190,6 +3192,7 @@
         if(done)done(false);
         return;
       }
+      var auditBefore=BrochOrderAudit.capture(cloud,migrate);
       if(Array.isArray(cloud)){
         _loadOk=true;
         var mine = {};
@@ -3207,7 +3210,8 @@
         if(_cloudInv){ mergeInv(_cloudInv); if($('invOverlay')&&$('invOverlay').classList.contains('show')) renderInv(); }
       }
       if(lifeApplyState())render();
-      var blob=new Blob([JSON.stringify({v:11,orders:state.orders,daily:state.daily,inv:state.inv})],{type:'application/json'});
+      var audited=BrochOrderAudit.prepare(auditBefore,state.orders,Date.now(),'Orders');
+      var blob=new Blob([JSON.stringify({v:11,orders:audited,daily:state.daily,inv:state.inv})],{type:'application/json'});
       sb.storage.from(BUCKET).upload(ORDERS_FILE,blob,{upsert:true,cacheControl:'0'}).then(function(r){
         _saving=false;
         if(r&&r.error){
@@ -3215,6 +3219,7 @@
           syncShow('⚠ Not saved — keep app open','fail');
           if(done)done(false);
         }else{
+          BrochOrderAudit.commit(state.orders,audited);
           _needsSave=false;
           syncShow('✓ Saved — safe to close app','ok');cxScheduleCapture();
           if(done)done(true);
@@ -6799,7 +6804,7 @@
   function cxButton(label,fn,cls){var b=cxEl('button',cls||'cx-button',label);b.type='button';b.onclick=fn;return b;}
   function cxField(label,value,type){var l=cxEl('label','cx-field'),s=cxEl('span','',label),i=cxEl(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.value=value||'';l.append(s,i);return {root:l,input:i};}
   var cxOverlay,cxBody,cxSearch,cxListBox,cxDetail,cxSyncLabel,cxPreviousFocus=null,cxPreviousOverflow='';
-  function cxBackup(){var value={format:'broch-workspace-backup-v2',createdAt:new Date().toISOString(),customerEvents:cxEvents,customers:cxProfiles,links:cxLinks,orders:state.orders,invoices:typeof ivmRecent==='function'?ivmRecent():[],history:typeof historyRecords==='undefined'?{}:historyRecords};var blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=cxEl('a');a.href=url;a.download='broch-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);}
+  function cxBackup(){var value={format:'broch-workspace-backup-v2',createdAt:new Date().toISOString(),customerEvents:cxEvents,customers:cxProfiles,links:cxLinks,orders:state.orders.map(BrochOrderAudit.without),invoices:typeof ivmRecent==='function'?ivmRecent():[],history:typeof historyRecords==='undefined'?{}:historyRecords};var blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=cxEl('a');a.href=url;a.download='broch-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);}
   function cxDeletedList(){return Object.values(cxProfiles).filter(function(p){return p.deletedAt&&!p.mergedInto;}).sort(function(a,b){return b.deletedAt-a.deletedAt;});}
   async function cxDelete(p){
     if(!cxResolve(p.id)||!(await appConfirm('Their orders and invoices will stay. You can restore this customer from Deleted customers.',{title:'Delete '+cxLabel(p)+'?',confirmLabel:'Delete customer',destructive:true})))return;
